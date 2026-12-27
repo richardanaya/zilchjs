@@ -95,7 +95,7 @@ OBJ_PVAL_BASE  = 0x1DC00 # f64[1024] (0x1DC00..0x1FBFF)
 RES_TAG        = 0xFF00
 RES_VAL        = 0xFF08
 
-TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM, TAG_BIGINT = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
@@ -154,6 +154,8 @@ TK_SWITCH   = 67
 TK_CASE     = 68
 TK_DEFAULT  = 69
 TK_INSTOF   = 70
+TK_SPREAD   = 71  # ...
+TK_BIGINT   = 72  # 123n
 
 # Bytecode Opcodes
 OP_HALT, OP_PUSH_UNDEF, OP_PUSH_NULL, OP_PUSH_TRUE, OP_PUSH_FALSE, OP_PUSH_NUM = 0, 1, 2, 3, 4, 5
@@ -240,6 +242,11 @@ OP_FOR_OF_INIT = 84 # pushes index 0 above arr on stack
 OP_FOR_OF_NEXT = 85 # + u8 sym + u16 exit_pc
 OP_SET_ADD    = 86 # (set_arr, val) -> adds if not present, pushes set_arr
 OP_SET_HAS    = 87 # (set_arr, val) -> bool
+# Milestone 3: BigInt, Spread, String.split, JSON.parse
+OP_PUSH_BIGINT = 88 # + u16 const_idx -> pushes TAG_BIGINT
+OP_ARR_SPREAD  = 89 # (dst_arr, src_arr) -> appends all elements of src_arr to dst_arr
+OP_STR_SPLIT   = 90 # (str, sep_str) -> Array of substrings
+OP_JSON_PARSE  = 91 # (str) -> parses JSON primitive/string/array/number
 
 # Function indices
 FN_LEAF_IS_WS          = 0

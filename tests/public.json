@@ -155,6 +155,12 @@
 
     { "expr": "let s1 = Symbol(); let s2 = Symbol(); s1 !== s2 && typeof s1 === \"symbol\";", "expect": true },
     { "expr": "let sum = 0; for (let x of [10, 20, 12]) { sum += x; } sum;", "expect": 42 },
-    { "expr": "let s = new Set(); s.add(10); s.add(20); s.add(10); s.has(20) && !s.has(99) && s.length === 2;", "expect": true }
+    { "expr": "let s = new Set(); s.add(10); s.add(20); s.add(10); s.has(20) && !s.has(99) && s.length === 2;", "expect": true },
+
+    { "expr": "10n + 32n", "expect": 42 },
+    { "expr": "let a = [1, 2]; let b = [...a, 3, 4]; b.length === 4 && b[2] === 3;", "expect": true },
+    { "expr": "let p = \"a,b,c\".split(\",\"); p.length === 3 && p[1] === \"b\";", "expect": true },
+    { "expr": "JSON.parse(\"42\") + (JSON.parse(\"true\") ? 1 : 0)", "expect": 43 },
+    { "expr": "JSON.parse('\"hello\"')", "expect": "hello" }
   ]
 }
