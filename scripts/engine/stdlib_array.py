@@ -340,3 +340,64 @@ def build_stdlib_arr_keys() -> WasmFunc:
 
     f.local_get(NID)
     return f
+
+
+# --- from stdlib_arr_entries.py ---
+def build_stdlib_arr_entries() -> WasmFunc:
+    """stdlib_arr_entries(arr_id: i32) -> i32: returns a new DOD array of [index, value] pairs."""
+    # params: 0=arr_id; locals: 1=len, 2=soff, 3=out_id, 4=out_off, 5=i, 6=pair_id, 7=pair_off, 8=res
+    f = WasmFunc([I32], [I32], [(8, I32)])
+    ARR, LEN, SOFF, OUT_ID, OUT_OFF, I, PAIR_ID, PAIR_OFF, RES = range(9)
+
+    # Load length and element offset of source array
+    f.i32_const(ARR_LEN_BASE).local_get(ARR).i32_const(2).i32_shl().i32_add().i32_load().local_set(LEN)
+    f.i32_const(ARR_OFF_BASE).local_get(ARR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SOFF)
+
+    # Allocate outer result array of length LEN, reserving max(len, 16) slots
+    f.i32_const(ST_ARR_COUNT).i32_load().local_set(OUT_ID)
+    f.i32_const(ST_ARR_ELEM_N).i32_load().local_set(OUT_OFF)
+    f.i32_const(ARR_LEN_BASE).local_get(OUT_ID).i32_const(2).i32_shl().i32_add().local_get(LEN).i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(OUT_ID).i32_const(2).i32_shl().i32_add().local_get(OUT_OFF).i32_store()
+    f.i32_const(ST_ARR_COUNT).local_get(OUT_ID).i32_const(1).i32_add().i32_store()
+
+    f.local_get(LEN).local_set(RES)
+    f.local_get(RES).i32_const(16).i32_lt_s().if_()
+    f.i32_const(16).local_set(RES)
+    f.end()
+    f.i32_const(ST_ARR_ELEM_N).local_get(OUT_OFF).local_get(RES).i32_add().i32_store()
+
+    # Loop i = 0..len-1
+    f.i32_const(0).local_set(I)
+    f.block().loop()
+    f.local_get(I).local_get(LEN).i32_ge_s().br_if(1)
+
+    # Allocate 2-element pair array
+    f.i32_const(ST_ARR_COUNT).i32_load().local_set(PAIR_ID)
+    f.i32_const(ST_ARR_ELEM_N).i32_load().local_set(PAIR_OFF)
+    f.i32_const(ARR_LEN_BASE).local_get(PAIR_ID).i32_const(2).i32_shl().i32_add().i32_const(2).i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(PAIR_ID).i32_const(2).i32_shl().i32_add().local_get(PAIR_OFF).i32_store()
+    f.i32_const(ST_ARR_COUNT).local_get(PAIR_ID).i32_const(1).i32_add().i32_store()
+    f.i32_const(ST_ARR_ELEM_N).local_get(PAIR_OFF).i32_const(2).i32_add().i32_store()
+
+    # pair[0] = (TAG_NUM, f64(i))
+    f.i32_const(ARR_ETAG_BASE).local_get(PAIR_OFF).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(PAIR_OFF).i32_const(3).i32_shl().i32_add()
+    f.local_get(I).f64_convert_i32_s().f64_store()
+
+    # pair[1] = (ARR_ETAG_BASE[src_off + i], ARR_EVAL_BASE[src_off + i])
+    f.i32_const(ARR_ETAG_BASE).local_get(PAIR_OFF).i32_const(1).i32_add().i32_add()
+    f.i32_const(ARR_ETAG_BASE).local_get(SOFF).local_get(I).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(PAIR_OFF).i32_const(1).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(ARR_EVAL_BASE).local_get(SOFF).local_get(I).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+
+    # out[i] = (TAG_ARR, f64(pair_id))
+    f.i32_const(ARR_ETAG_BASE).local_get(OUT_OFF).local_get(I).i32_add().i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(OUT_OFF).local_get(I).i32_add().i32_const(3).i32_shl().i32_add()
+    f.local_get(PAIR_ID).f64_convert_i32_s().f64_store()
+
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+
+    f.local_get(OUT_ID)
+    return f

@@ -54,7 +54,7 @@ from engine.stdlib_date import (
 from engine.stdlib_array import (
     build_stdlib_arr_splice, build_stdlib_arr_to_reversed,
     build_stdlib_arr_copy_within, build_stdlib_arr_to_sorted,
-    build_stdlib_arr_with, build_stdlib_arr_to_spliced, build_stdlib_arr_keys,
+    build_stdlib_arr_with, build_stdlib_arr_to_spliced, build_stdlib_arr_keys, build_stdlib_arr_entries,
 )
 from engine.stdlib_string import (
     build_stdlib_str_replace_all, build_stdlib_num_to_radix, build_stdlib_num_to_fixed,
@@ -209,6 +209,7 @@ def main():
         ("stdlib_str_idx_from",  build_stdlib_str_indexof_from(), 3),                 # (i32, i32, i32) -> i32
         ("stdlib_is_proto_of",   build_stdlib_is_proto_of(),  4),                     # (i32, i32) -> i32
         ("stdlib_arr_keys",      build_stdlib_arr_keys(),     0),                     # (i32) -> i32
+        ("stdlib_arr_entries",   build_stdlib_arr_entries(),  0),                     # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

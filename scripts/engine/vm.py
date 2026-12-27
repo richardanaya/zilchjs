@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 169  # opcodes 0..168
+    NUM_OPS = 170  # opcodes 0..169
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2722,6 +2722,15 @@ def build_vm_exec() -> WasmFunc:
     f.i32_add().i32_store()
     push_val(lambda: f.i32_const(TAG_ARR), lambda: f.local_get(ARGC).f64_convert_i32_s())
     br_dispatch(168)
+
+    # 169: OP_ARR_ENTRIES (arr -> [[0, a[0]], ...])
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_ARR_ENTRIES).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(169)
 
     # $default (unknown opcode)
     f.end()

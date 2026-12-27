@@ -344,6 +344,7 @@ OP_IS_PROTO_OF = 165 # (proto, obj) -> bool via stdlib_is_proto_of
 OP_ARR_KEYS    = 166 # (arr) -> [0, 1, ..., len-1] via stdlib_arr_keys
 OP_TYPEOF_VAR  = 167 # + u8 sym_id: safe typeof on global var (TAG_TDZ -> "undefined")
 OP_LOAD_ARGS   = 168 # () -> JS Array of current function frame's arguments
+OP_ARR_ENTRIES = 169 # (arr) -> [[0, a[0]], [1, a[1]], ...] via stdlib_arr_entries
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -468,10 +469,11 @@ FN_STDLIB_PARSE_INT     = 118
 FN_STDLIB_STR_IDX_FROM  = 119
 FN_STDLIB_IS_PROTO_OF   = 120
 FN_STDLIB_ARR_KEYS      = 121
-FN_LEX                  = 122
-FN_PARSE_EXPR           = 123
-FN_PARSE_STMT           = 124
-FN_VM_EXEC              = 125
-FN_EVAL                 = 126
+FN_STDLIB_ARR_ENTRIES   = 122
+FN_LEX                  = 123
+FN_PARSE_EXPR           = 124
+FN_PARSE_STMT           = 125
+FN_VM_EXEC              = 126
+FN_EVAL                 = 127
 
 
