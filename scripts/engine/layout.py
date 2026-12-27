@@ -38,6 +38,7 @@ ST_JOB_HEAD    = 0xFE08
 ST_JOB_TAIL    = 0xFE0C
 ST_F32_COUNT   = 0xFED0
 ST_F32_PTR     = 0xFED4
+ST_SYMBOL_ID   = 0xFED8
 # Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
 F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
 TA_KIND_BASE   = 0x200C0 # u8[32]  (0=f32, 1=u8, 2=i32, 3=f64)
@@ -94,7 +95,7 @@ OBJ_PVAL_BASE  = 0x1DC00 # f64[1024] (0x1DC00..0x1FBFF)
 RES_TAG        = 0xFF00
 RES_VAL        = 0xFF08
 
-TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
@@ -233,6 +234,12 @@ OP_ARR_JOIN   = 79 # (arr, sep_str) -> joined string
 OP_STR_SLICE  = 80 # (str, start, end) -> sliced string
 OP_INSTOF     = 81 # (obj, ctor_fn) -> bool (walks OBJ_PROTO_BASE == FN_PROTO_BASE[ctor])
 OP_STR_TRIM   = 82 # (str) -> trimmed string
+# Milestone 2: Symbol, for..of, Set/Map
+OP_NEW_SYM    = 83 # pushes unique TAG_SYM
+OP_FOR_OF_INIT = 84 # pushes index 0 above arr on stack
+OP_FOR_OF_NEXT = 85 # + u8 sym + u16 exit_pc
+OP_SET_ADD    = 86 # (set_arr, val) -> adds if not present, pushes set_arr
+OP_SET_HAS    = 87 # (set_arr, val) -> bool
 
 # Function indices
 FN_LEAF_IS_WS          = 0

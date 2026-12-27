@@ -151,6 +151,10 @@
     { "expr": "let n = 42; `val=${n}!`;", "expect": "val=42!" },
     { "expr": "let { a, b } = { a: 10, b: 32 }; a + b;", "expect": 42 },
     { "expr": "let [x, y] = [15, 27]; x + y;", "expect": 42 },
-    { "expr": "\"  hello  \".trim()", "expect": "hello" }
+    { "expr": "\"  hello  \".trim()", "expect": "hello" },
+
+    { "expr": "let s1 = Symbol(); let s2 = Symbol(); s1 !== s2 && typeof s1 === \"symbol\";", "expect": true },
+    { "expr": "let sum = 0; for (let x of [10, 20, 12]) { sum += x; } sum;", "expect": 42 },
+    { "expr": "let s = new Set(); s.add(10); s.add(20); s.add(10); s.has(20) && !s.has(99) && s.length === 2;", "expect": true }
   ]
 }
