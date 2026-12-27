@@ -40,6 +40,8 @@ ST_F32_COUNT   = 0xFED0
 ST_F32_PTR     = 0xFED4
 ST_SYMBOL_ID   = 0xFED8
 ST_GC_CURSOR   = 0xFEDC
+ST_HEAP_PTR    = 0xFEE0
+HEAP_BASE      = 0x30000  # Page 4+ dynamic heap (grows via memory.grow up to 128 pages = 8 MB)
 # Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
 F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
 TA_KIND_BASE   = 0x200C0 # u8[32]  (0=f32, 1=u8, 2=i32, 3=f64)
@@ -282,11 +284,13 @@ FN_STR_ALLOC            = 24
 FN_STR_CONCAT           = 25
 FN_STR_EQ               = 26
 FN_GC_MARK              = 27
-FN_STDLIB_ARR_SORT      = 28
-FN_LEX                  = 29
-FN_PARSE_EXPR           = 30
-FN_PARSE_STMT           = 31
-FN_VM_EXEC              = 32
-FN_EVAL                 = 33
+FN_HEAP_GROW            = 28
+FN_HEAP_ALLOC           = 29
+FN_STDLIB_ARR_SORT      = 30
+FN_LEX                  = 31
+FN_PARSE_EXPR           = 32
+FN_PARSE_STMT           = 33
+FN_VM_EXEC              = 34
+FN_EVAL                 = 35
 
 

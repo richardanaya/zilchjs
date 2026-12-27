@@ -168,7 +168,7 @@
       "range_id": "gc_mark",
       "kind": "leaf",
       "capacity": 256,
-      "used_length": 192,
+      "used_length": 599,
       "allowed_edges": []
     },
     {
@@ -218,7 +218,7 @@
       "range_id": "vm_exec",
       "kind": "function",
       "capacity": 12288,
-      "used_length": 13215,
+      "used_length": 13228,
       "allowed_edges": [
         "leaf_is_truthy",
         "leaf_strict_eq",

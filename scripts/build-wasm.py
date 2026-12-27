@@ -20,6 +20,7 @@ from engine.runtime import (
     build_leaf_set_fn_pc, build_leaf_skip_ws_ptr, build_leaf_str_to_num,
     build_leaf_to_string, build_intern_ident, build_str_alloc,
     build_str_concat, build_str_eq, build_gc_mark,
+    build_heap_grow, build_heap_alloc,
 )
 from engine.stdlib import build_stdlib_arr_sort
 from engine.lexer import build_lex
@@ -62,6 +63,8 @@ def main():
         ("str_concat",           build_str_concat(),           4),  # (i32, i32) -> i32
         ("str_eq",               build_str_eq(),               4),  # (i32, i32) -> i32
         ("gc_mark",              build_gc_mark(),              5),  # () -> i32
+        ("heap_grow",            build_heap_grow(),            0),  # (i32) -> i32
+        ("heap_alloc",           build_heap_alloc(),           0),  # (i32) -> i32
         ("stdlib_arr_sort",      build_stdlib_arr_sort(),      0),  # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
@@ -90,13 +93,15 @@ def main():
     for _, _, tidx in funcs:
         func_sec.extend(uleb(tidx))
 
-    mem_sec = b"\x01\x01\x03\x03"  # 3 pages = 192 KB (page 2 = DOD heap, page 3 = Float32Array slab)
+    mem_sec = b"\x01\x01\x03\x80\x01"  # 3..128 pages (192 KB initial, grows dynamically up to 8 MB)
 
     exports = [
-        (b"memory",  0x02, 0),
-        (b"lex",     0x00, FN_LEX),
-        (b"eval",    0x00, FN_EVAL),
-        (b"gc_mark", 0x00, FN_GC_MARK),
+        (b"memory",     0x02, 0),
+        (b"lex",        0x00, FN_LEX),
+        (b"eval",       0x00, FN_EVAL),
+        (b"gc_mark",    0x00, FN_GC_MARK),
+        (b"heap_grow",  0x00, FN_HEAP_GROW),
+        (b"heap_alloc", 0x00, FN_HEAP_ALLOC),
     ]
     exp_sec = bytearray(uleb(len(exports)))
     for name, kind, idx in exports:
@@ -136,7 +141,7 @@ def main():
         wf.write(wasm)
 
     # Also emit build/js_vm_shared.wasm (imported shared memory 0x03 + atomic gc_mark)
-    imp_sec = b"\x01\x03env\x06memory\x02\x03\x03\x03"
+    imp_sec = b"\x01\x03env\x06memory\x02\x03\x03\x80\x01"
     shared_exp = bytearray(uleb(3))
     for name, kind, idx in [(b"lex", 0x00, FN_LEX), (b"eval", 0x00, FN_EVAL), (b"gc_mark", 0x00, FN_GC_MARK)]:
         shared_exp.extend(uleb(len(name)) + name + bytes([kind]) + uleb(idx))

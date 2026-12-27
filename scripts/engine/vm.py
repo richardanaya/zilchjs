@@ -1010,8 +1010,9 @@ def build_vm_exec() -> WasmFunc:
     f.else_()
     f.local_get(ARGC).i32_const(2).i32_shl()
     f.end().end().local_set(TB)
-    # Align ST_F32_PTR to 8 bytes
+    # Align ST_F32_PTR to 8 bytes and dynamically grow Wasm memory if needed (>192 KB)
     f.i32_const(ST_F32_PTR).i32_load().i32_const(7).i32_add().i32_const(-8).i32_and().local_set(PSYM)
+    f.i32_const(F32_DATA_BASE).local_get(PSYM).i32_add().local_get(TB).i32_add().call(FN_HEAP_GROW).drop()
     f.i32_const(ST_F32_COUNT).i32_load().local_set(RESI)  # ta_id
     f.i32_const(F32_OFF_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(PSYM).i32_store()
     f.i32_const(F32_LEN_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(ARGC).i32_store()

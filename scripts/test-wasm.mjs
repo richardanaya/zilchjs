@@ -8,15 +8,24 @@ const wasmBytes = fs.readFileSync(path.join(ROOT, "build", "js_vm.wasm"));
 const { instance } = await WebAssembly.instantiate(wasmBytes);
 const { memory, eval: jsEval } = instance.exports;
 
-const u8 = new Uint8Array(memory.buffer);
-const dv = new DataView(memory.buffer);
+let u8 = new Uint8Array(memory.buffer);
+let dv = new DataView(memory.buffer);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+function syncViews() {
+  if (u8.buffer !== memory.buffer) {
+    u8 = new Uint8Array(memory.buffer);
+    dv = new DataView(memory.buffer);
+  }
+}
+
 function runExpr(expr) {
+  syncViews();
   const bytes = encoder.encode(expr);
   u8.set(bytes, 0);
   const rc = jsEval(0, bytes.length);
+  syncViews();
   if (rc !== 0) {
     throw new Error(`eval("${expr}") returned error code ${rc}`);
   }

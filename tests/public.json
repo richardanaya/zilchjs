@@ -168,6 +168,9 @@
     { "expr": "let e = new Error(\"boom\"); typeof e === \"object\";", "expect": true },
 
     { "expr": "let o = { a: 1, b: 2 }; (\"a\" in o) && !(\"z\" in o);", "expect": true },
-    { "expr": "export const answer = 42; answer;", "expect": 42 }
+    { "expr": "export const answer = 42; answer;", "expect": 42 },
+
+    { "expr": "let big = new Float32Array(60000); big[59999] = 7.5; big[59999];", "expect": 7.5 },
+    { "expr": "let a = [{ x: 10 }, { x: 20 }]; a[1].x;", "expect": 20 }
   ]
 }

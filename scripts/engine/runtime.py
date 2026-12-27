@@ -274,6 +274,67 @@ def build_gc_mark(atomic: bool = False) -> WasmFunc:
         f.local_get(I).i32_const(1).i32_add().local_set(I)
         f.br(0)
         f.end().end()
+        # Transitive tracing pass: mark children of marked arrays & objects
+        # 1. Marked arrays -> element refs
+        f.i32_const(0).local_set(I)
+        f.block().loop()
+        f.local_get(I).i32_const(ST_ARR_COUNT).i32_load().i32_ge_s().br_if(1)
+        f.i32_const(GC_ARR_MARK).local_get(I).call(FN_LEAF_GC_WORD_OFF).i32_add().i32_load()
+        f.local_get(I).call(FN_LEAF_GC_BIT_MASK).i32_and().if_()
+        f.i32_const(ARR_OFF_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_load().local_set(WOFF)
+        f.local_get(WOFF).i32_const(ARR_LEN_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_load().i32_add().local_set(ENDI)
+        f.block().loop()
+        f.local_get(WOFF).local_get(ENDI).i32_ge_s().br_if(1)
+        f.i32_const(ARR_ETAG_BASE).local_get(WOFF).i32_add().i32_load8_u().local_tee(TAG)
+        f.call(FN_LEAF_TAG_IS_HEAP_REF).if_()
+        f.i32_const(ARR_EVAL_BASE).local_get(WOFF).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ID)
+        f.local_get(ID).call(FN_LEAF_GC_BIT_MASK).local_set(BIT)
+        f.i32_const(GC_STR_MARK).local_get(TAG).i32_const(TAG_STR).i32_sub().i32_const(6).i32_shl().i32_add()
+        f.local_get(ID).call(FN_LEAF_GC_WORD_OFF).i32_add().local_tee(ID)
+        f.local_get(ID).i32_load().local_get(BIT).i32_or().i32_store()
+        f.local_get(LIVE).i32_const(1).i32_add().local_set(LIVE)
+        f.end()
+        f.local_get(WOFF).i32_const(1).i32_add().local_set(WOFF)
+        f.br(0)
+        f.end().end()
+        f.end()
+        f.local_get(I).i32_const(1).i32_add().local_set(I)
+        f.br(0)
+        f.end().end()
+        # 2. Marked objects -> property refs + prototype
+        f.i32_const(0).local_set(I)
+        f.block().loop()
+        f.local_get(I).i32_const(ST_OBJ_COUNT).i32_load().i32_ge_s().br_if(1)
+        f.i32_const(GC_OBJ_MARK).local_get(I).call(FN_LEAF_GC_WORD_OFF).i32_add().i32_load()
+        f.local_get(I).call(FN_LEAF_GC_BIT_MASK).i32_and().if_()
+        # Mark prototype if >= 0
+        f.i32_const(OBJ_PROTO_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_load().local_tee(ID)
+        f.i32_const(0).i32_ge_s().if_()
+        f.local_get(ID).call(FN_LEAF_GC_BIT_MASK).local_set(BIT)
+        f.i32_const(GC_OBJ_MARK).local_get(ID).call(FN_LEAF_GC_WORD_OFF).i32_add().local_tee(ID)
+        f.local_get(ID).i32_load().local_get(BIT).i32_or().i32_store()
+        f.end()
+        # Mark properties
+        f.local_get(I).i32_const(4).i32_shl().local_set(WOFF)
+        f.local_get(WOFF).i32_const(OBJ_LEN_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_load().i32_add().local_set(ENDI)
+        f.block().loop()
+        f.local_get(WOFF).local_get(ENDI).i32_ge_s().br_if(1)
+        f.i32_const(OBJ_PTAG_BASE).local_get(WOFF).i32_add().i32_load8_u().local_tee(TAG)
+        f.call(FN_LEAF_TAG_IS_HEAP_REF).if_()
+        f.i32_const(OBJ_PVAL_BASE).local_get(WOFF).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ID)
+        f.local_get(ID).call(FN_LEAF_GC_BIT_MASK).local_set(BIT)
+        f.i32_const(GC_STR_MARK).local_get(TAG).i32_const(TAG_STR).i32_sub().i32_const(6).i32_shl().i32_add()
+        f.local_get(ID).call(FN_LEAF_GC_WORD_OFF).i32_add().local_tee(ID)
+        f.local_get(ID).i32_load().local_get(BIT).i32_or().i32_store()
+        f.local_get(LIVE).i32_const(1).i32_add().local_set(LIVE)
+        f.end()
+        f.local_get(WOFF).i32_const(1).i32_add().local_set(WOFF)
+        f.br(0)
+        f.end().end()
+        f.end()
+        f.local_get(I).i32_const(1).i32_add().local_set(I)
+        f.br(0)
+        f.end().end()
         f.local_get(LIVE).i32_eqz().if_()
         f.i32_const(ST_ARR_COUNT).i32_const(0).i32_store()
         f.i32_const(ST_ARR_ELEM_N).i32_const(0).i32_store()
@@ -427,3 +488,39 @@ def build_str_eq() -> WasmFunc:
     f.end().end()
     f.i32_const(1)
     return f
+
+
+def build_heap_grow() -> WasmFunc:
+    """heap_grow(needed_end: i32) -> i32: grows Wasm linear memory via memory.grow up to 128 pages (8 MB)."""
+    # params: 0=needed_end; locals: 1=cur_bytes, 2=delta_pages
+    f = WasmFunc([I32], [I32], [(2, I32)])
+    NEED, CUR, DELTA = 0, 1, 2
+    f.memory_size().i32_const(16).i32_shl().local_tee(CUR)
+    f.local_get(NEED).i32_ge_s().if_()
+    f.local_get(CUR).ret()
+    f.end()
+    f.local_get(NEED).local_get(CUR).i32_sub().i32_const(65535).i32_add().i32_const(16).i32_shr_u().local_set(DELTA)
+    f.local_get(DELTA).memory_grow().i32_const(0).i32_lt_s().if_()
+    f.i32_const(-1).ret()
+    f.end()
+    f.memory_size().i32_const(16).i32_shl()
+    return f
+
+
+def build_heap_alloc() -> WasmFunc:
+    """heap_alloc(nbytes: i32) -> i32: 8-byte aligned bump allocator in Page 4+ dynamic heap."""
+    # params: 0=nbytes; locals: 1=ptr, 2=end
+    f = WasmFunc([I32], [I32], [(2, I32)])
+    N, PTR, END = 0, 1, 2
+    f.local_get(N).i32_const(7).i32_add().i32_const(-8).i32_and().local_set(N)
+    f.i32_const(ST_HEAP_PTR).i32_load().local_tee(PTR).i32_eqz().if_()
+    f.i32_const(HEAP_BASE).local_set(PTR)
+    f.end()
+    f.local_get(PTR).local_get(N).i32_add().local_set(END)
+    f.local_get(END).call(FN_HEAP_GROW).i32_const(0).i32_lt_s().if_()
+    f.i32_const(-1).ret()
+    f.end()
+    f.i32_const(ST_HEAP_PTR).local_get(END).i32_store()
+    f.local_get(PTR)
+    return f
+

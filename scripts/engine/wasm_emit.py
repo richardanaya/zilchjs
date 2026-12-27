@@ -65,6 +65,8 @@ class WasmFunc:
     def f32_store(self, off=0, align=2):   return self.op(0x38, align).op(*uleb(off))
     def f64_store(self, off=0, align=3):   return self.op(0x39, align).op(*uleb(off))
     def i32_store8(self, off=0, align=0):  return self.op(0x3A, align).op(*uleb(off))
+    def memory_size(self):                 return self.op(0x3F, 0x00)
+    def memory_grow(self):                 return self.op(0x40, 0x00)
 
     def i32_eqz(self):  return self.op(0x45)
     def i32_eq(self):   return self.op(0x46)
