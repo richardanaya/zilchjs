@@ -359,10 +359,11 @@ FN_STDLIB_ARR_LAST_IDX  = 49
 FN_STDLIB_JSON_ARR      = 50
 FN_STDLIB_REGEX_HERE    = 51
 FN_STDLIB_REGEX_TEST    = 52
-FN_LEX                  = 53
-FN_PARSE_EXPR           = 54
-FN_PARSE_STMT           = 55
-FN_VM_EXEC              = 56
-FN_EVAL                 = 57
+FN_STDLIB_JSON_OBJ      = 53
+FN_LEX                  = 54
+FN_PARSE_EXPR           = 55
+FN_PARSE_STMT           = 56
+FN_VM_EXEC              = 57
+FN_EVAL                 = 58
 
 
