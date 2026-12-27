@@ -260,6 +260,8 @@ OP_STR_MATCH   = 96 # + u8 mode (0=startsWith, 1=endsWith, 2=includes)
 OP_HOF_NEXT    = 97 # + u8 is_reduce + u16 exit_pc (stack: [arr, fn, acc/out, idx])
 OP_HOF_COLLECT = 98 # + u8 kind (0=map, 1=filter, 2=reduce)
 OP_OBJ_ASSIGN  = 99 # (dst, src) -> dst (copies src props into dst)
+OP_OBJ_ENTRIES = 100 # (obj) -> Array of [key, val] pairs
+OP_STR_REPLACE = 101 # (str, from, to) -> new str with first occurrence replaced
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -299,10 +301,11 @@ FN_STDLIB_OBJ_ITER      = 33
 FN_STDLIB_STR_CASE      = 34
 FN_STDLIB_STR_MATCH     = 35
 FN_STDLIB_OBJ_ASSIGN    = 36
-FN_LEX                  = 37
-FN_PARSE_EXPR           = 38
-FN_PARSE_STMT           = 39
-FN_VM_EXEC              = 40
-FN_EVAL                 = 41
+FN_STDLIB_STR_REPLACE   = 37
+FN_LEX                  = 38
+FN_PARSE_EXPR           = 39
+FN_PARSE_STMT           = 40
+FN_VM_EXEC              = 41
+FN_EVAL                 = 42
 
 

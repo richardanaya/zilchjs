@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 100  # opcodes 0..99
+    NUM_OPS = 102  # opcodes 0..101
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1615,6 +1615,28 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
     f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_OBJ_ASSIGN).drop()
     br_dispatch(99)
+
+    # 100: OP_OBJ_ENTRIES (obj -> Array of [k, v] pairs via stdlib_obj_iter(obj, 2))
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.i32_const(2).call(FN_STDLIB_OBJ_ITER).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(100)
+
+    # 101: OP_STR_REPLACE (str, from, to -> new str)
+    f.end()
+    pop_a()  # VA = to
+    f.local_get(VA).i32_trunc_f64_s().local_set(TB)
+    pop_a()  # VA = from
+    f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(ARGC).local_get(TB).call(FN_STDLIB_STR_REPLACE).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(101)
 
     # $default (unknown opcode)
     f.end()

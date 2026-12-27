@@ -187,6 +187,8 @@
     { "expr": "function sum(a, b) { return this.x + a + b; } sum.apply({ x: 10 }, [12, 20]);", "expect": 42 },
     { "expr": "[10, 20, 12].reduce((a, b) => a + b, 0)", "expect": 42 },
     { "expr": "let s = 0; [10, 20, 12].forEach(x => { s += x; }); s;", "expect": 42 },
-    { "expr": "let g = () => 42; g();", "expect": 42 }
+    { "expr": "let g = () => 42; g();", "expect": 42 },
+    { "expr": "let e = Object.entries({ a: 10, b: 32 }); e[0][0] === \"a\" && e[0][1] + e[1][1] === 42;", "expect": true },
+    { "expr": "\"hello world\".replace(\"world\", \"zero\")", "expect": "hello zero" }
   ]
 }
