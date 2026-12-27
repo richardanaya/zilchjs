@@ -168,6 +168,8 @@ TK_BNOT     = 78  # ~
 TK_SHL      = 79  # <<
 TK_SHR      = 80  # >>
 TK_USHR     = 81  # >>>
+TK_NULLISH  = 82  # ??
+TK_POW      = 83  # **
 
 # Bytecode Opcodes
 OP_HALT, OP_PUSH_UNDEF, OP_PUSH_NULL, OP_PUSH_TRUE, OP_PUSH_FALSE, OP_PUSH_NUM = 0, 1, 2, 3, 4, 5
@@ -279,6 +281,8 @@ OP_BXOR        = 108 # a ^ b
 OP_SHL         = 109 # a << b
 OP_SHR         = 110 # a >> b
 OP_USHR        = 111 # a >>> b
+OP_POW         = 112 # a ** b
+OP_JMP_NNULL   = 113 # + u16 target: if top is not null/undef, jump (keeping top); else pop
 
 # Function indices
 FN_LEAF_IS_WS           = 0

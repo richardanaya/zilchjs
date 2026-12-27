@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 112  # opcodes 0..111
+    NUM_OPS = 114  # opcodes 0..113
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1729,6 +1729,36 @@ def build_vm_exec() -> WasmFunc:
         f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
         f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
         br_dispatch(op_id)
+
+    # 112: OP_POW (a ** b)
+    f.end()
+    load_bin_f64()
+    f.local_get(VB).i32_trunc_f64_s().local_set(K)
+    f.f64_const(1.0).local_set(VB)
+    f.local_get(K).i32_const(0).i32_lt_s().if_()
+    f.f64_const(1.0).local_get(VA).f64_div().local_set(VA)
+    f.i32_const(0).local_get(K).i32_sub().local_set(K)
+    f.end()
+    f.block().loop()
+    f.local_get(K).i32_eqz().br_if(1)
+    f.local_get(VB).local_get(VA).f64_mul().local_set(VB)
+    f.local_get(K).i32_const(1).i32_sub().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VB).f64_store()
+    br_dispatch(112)
+
+    # 113: OP_JMP_NNULL <u16 target>: if top is not null/undef (tag > TAG_NULL), jump; else pop
+    f.end()
+    read_u16()
+    f.i32_const(TAG_STACK_BASE).local_get(SP).i32_const(1).i32_sub().i32_add().i32_load8_u()
+    f.i32_const(TAG_NULL).i32_gt_s().if_()
+    f.local_get(IDX).local_set(PC)
+    f.else_()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(SP)
+    f.end()
+    br_dispatch(113)
 
     # $default (unknown opcode)
     f.end()

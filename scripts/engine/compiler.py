@@ -1149,7 +1149,8 @@ def build_parse_expr() -> WasmFunc:
 
     for tk, pr, op in [
         (TK_QMARK, 2,  0),
-        (TK_OR,    3,  OP_JMP_IF_TRUE),
+        (TK_OR,      3,  OP_JMP_IF_TRUE),
+        (TK_NULLISH, 3,  OP_JMP_NNULL),
         (TK_AND,   4,  OP_JMP_IF_FALSE),
         (TK_BOR,   5,  OP_BOR),
         (TK_BXOR,  6,  OP_BXOR),
@@ -1172,6 +1173,7 @@ def build_parse_expr() -> WasmFunc:
         (TK_STAR,  12, OP_MUL),
         (TK_SLASH, 12, OP_DIV),
         (TK_MOD,   12, OP_MOD),
+        (TK_POW,   13, OP_POW),
     ]:
         f.local_get(TK).i32_const(tk).i32_eq().if_()
         f.i32_const(pr).local_set(PREC)
@@ -1197,7 +1199,8 @@ def build_parse_expr() -> WasmFunc:
     f.end()
 
     f.local_get(TK).i32_const(TK_AND).i32_eq()
-    f.local_get(TK).i32_const(TK_OR).i32_eq().i32_or().if_()
+    f.local_get(TK).i32_const(TK_OR).i32_eq().i32_or()
+    f.local_get(TK).i32_const(TK_NULLISH).i32_eq().i32_or().if_()
     advance()
     emit_u8(lambda: f.local_get(OP))
     emit_u16_placeholder(P1)
