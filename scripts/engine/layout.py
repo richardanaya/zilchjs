@@ -331,6 +331,8 @@ OP_STR_LCMP    = 153 # (a, b) -> -1, 0, or 1 via localeCompare
 OP_OBJ_GET_PROTO = 154 # (obj) -> proto obj or null
 OP_OBJ_SET_PROTO = 155 # (obj, proto) -> obj
 OP_OBJ_FREEZE  = 156 # + u8 is_check (0=freeze, 1=isFrozen)
+OP_REFLECT_HAS = 157 # (obj, key_str) -> bool via stdlib_reflect_has
+OP_STR_SUBSTR  = 158 # (str, start, len) -> substr via stdlib_str_substr
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -438,10 +440,13 @@ FN_STDLIB_GET_PROTO     = 101
 FN_STDLIB_SET_PROTO     = 102
 FN_STDLIB_OBJ_FREEZE    = 103
 FN_STDLIB_OBJ_IS_FROZEN = 104
-FN_LEX                  = 105
-FN_PARSE_EXPR           = 106
-FN_PARSE_STMT           = 107
-FN_VM_EXEC              = 108
-FN_EVAL                 = 109
+FN_STDLIB_REFLECT_KEYS  = 105
+FN_STDLIB_REFLECT_HAS   = 106
+FN_STDLIB_STR_SUBSTR    = 107
+FN_LEX                  = 108
+FN_PARSE_EXPR           = 109
+FN_PARSE_STMT           = 110
+FN_VM_EXEC              = 111
+FN_EVAL                 = 112
 
 

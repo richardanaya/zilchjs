@@ -285,6 +285,8 @@
     { "expr": "let r1 = Math.random(); let r2 = Math.random(); r1 >= 0 && r1 < 1 && r2 >= 0 && r2 < 1 && r1 !== r2", "expect": true },
     { "expr": "\"apple\".localeCompare(\"banana\") < 0 && \"b\".localeCompare(\"b\") === 0 && \"z\".localeCompare(\"a\") > 0", "expect": true },
     { "expr": "let p = { a: 42 }; let c = {}; Object.setPrototypeOf(c, p); Object.getPrototypeOf(c) === p && c.a === 42", "expect": true },
-    { "expr": "let o = { x: 1 }; let before = Object.isFrozen(o); Object.freeze(o); !before && Object.isFrozen(o)", "expect": true }
+    { "expr": "let o = { x: 1 }; let before = Object.isFrozen(o); Object.freeze(o); !before && Object.isFrozen(o)", "expect": true },
+    { "expr": "let p = { a: 1 }; let c = Object.create(p); c.b = 2; Reflect.has(c, \"a\") && Reflect.has(c, \"b\") && !Reflect.has(c, \"z\") && Reflect.ownKeys(c).join(\",\") === \"b\"", "expect": true },
+    { "expr": "\"zerolang\".substr(4, 4) + \"|\" + \"zerolang\".substr(-4, 2)", "expect": "lang|la" }
   ]
 }

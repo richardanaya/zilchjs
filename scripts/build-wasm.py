@@ -68,6 +68,8 @@ from engine.stdlib_math_extra5 import (
 from engine.stdlib_prng import build_stdlib_math_random, build_stdlib_str_locale_cmp
 from engine.stdlib_proto import build_stdlib_obj_get_proto, build_stdlib_obj_set_proto
 from engine.stdlib_freeze import build_stdlib_obj_freeze, build_stdlib_obj_is_frozen
+from engine.stdlib_reflect import build_stdlib_reflect_own_keys, build_stdlib_reflect_has
+from engine.stdlib_str_substr import build_stdlib_str_substr
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -186,6 +188,9 @@ def main():
         ("stdlib_set_proto",     build_stdlib_obj_set_proto(),  4),  # (i32, i32) -> i32
         ("stdlib_obj_freeze",    build_stdlib_obj_freeze(),     0),  # (i32) -> i32
         ("stdlib_obj_is_frozen", build_stdlib_obj_is_frozen(),  0),  # (i32) -> i32
+        ("stdlib_reflect_keys",  build_stdlib_reflect_own_keys(), 0), # (i32) -> i32
+        ("stdlib_reflect_has",   build_stdlib_reflect_has(),    4),  # (i32, i32) -> i32
+        ("stdlib_str_substr",    build_stdlib_str_substr(),     3),  # (i32, i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

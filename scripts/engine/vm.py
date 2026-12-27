@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 157  # opcodes 0..156
+    NUM_OPS = 159  # opcodes 0..158
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2477,6 +2477,27 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(K).call(FN_STDLIB_OBJ_FREEZE).drop()
     f.end()
     br_dispatch(156)
+
+    # 157: OP_REFLECT_HAS (obj, key_str -> bool)
+    f.end()
+    pop_a()  # VA = key_str_id
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_REFLECT_HAS).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(157)
+
+    # 158: OP_STR_SUBSTR (str, start, len -> substr)
+    f.end()
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(TB)  # len
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)   # start
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).call(FN_STDLIB_STR_SUBSTR).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(158)
 
     # $default (unknown opcode)
     f.end()
