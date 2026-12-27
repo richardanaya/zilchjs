@@ -404,6 +404,7 @@ OP_INIT_PROP_DYN = 176 # pops val, key_str, sets obj[key]=val, keeps obj on stac
 OP_FIN_PUSH    = 177 # + u16 fin_pc (0xFFFF = no-op)
 OP_FIN_ENTER   = 178 # normal fallthrough into finally
 OP_FIN_END     = 179 # exit finally: resume normal / re-throw / deferred return
+OP_SET_OP      = 180 # + u8 op_kind (0..6): ES2025 Set operations
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -552,10 +553,11 @@ FN_STDLIB_EVAL_COMPILE     = 141
 FN_STDLIB_REGEX_PARSE_FLAGS = 142
 FN_STDLIB_REGEX_SET_FLAGS   = 143
 FN_STDLIB_REGEX_SPLIT_FLAGS = 144
-FN_LEX                     = 145
-FN_PARSE_EXPR              = 146
-FN_PARSE_STMT              = 147
-FN_VM_EXEC                 = 148
-FN_EVAL                    = 149
+FN_STDLIB_SET_OP           = 145
+FN_LEX                     = 146
+FN_PARSE_EXPR              = 147
+FN_PARSE_STMT              = 148
+FN_VM_EXEC                 = 149
+FN_EVAL                    = 150
 
 

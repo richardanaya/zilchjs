@@ -347,6 +347,9 @@
     { "expr": "import { foo } from \"mod\"; export const answer = 42; export { answer }; answer", "expect": 42 },
     { "expr": "/hello/i.test(\"HELLO\") && \"say HELLO\".search(/hello/i) === 4 && !/hello/.test(\"HELLO\")", "expect": true },
     { "expr": "let log = 0; try { try { throw 10; } finally { log += 2; } } catch (e) { log += e * 4; } log", "expect": 42 },
-    { "expr": "let x = 0; function f() { try { return 40; } finally { x = 2; } } f() + x", "expect": 42 }
+    { "expr": "let x = 0; function f() { try { return 40; } finally { x = 2; } } f() + x", "expect": 42 },
+    { "expr": "[1, [2, [3, [4]]]].flat(2).length === 4 && [1, [2, [3, [4]]]].flat(Infinity).join(\",\") === \"1,2,3,4\"", "expect": true },
+    { "expr": "let a = new Set(); a.add(1); a.add(2); a.add(3); let b = new Set(); b.add(2); b.add(3); b.add(4); a.union(b).length === 4 && a.intersection(b).length === 2 && a.difference(b).length === 1 && a.symmetricDifference(b).length === 2", "expect": true },
+    { "expr": "let a = new Set(); a.add(1); a.add(2); let b = new Set(); b.add(1); b.add(2); b.add(3); let c = new Set(); c.add(4); c.add(5); a.isSubsetOf(b) && b.isSupersetOf(a) && a.isDisjointFrom(c) && !a.isDisjointFrom(b)", "expect": true }
   ]
 }

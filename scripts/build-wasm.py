@@ -88,6 +88,8 @@ from engine.stdlib_generator import (
     build_gen_new, build_gen_result, build_gen_save, build_gen_restore,
 )
 from engine.stdlib_eval import build_stdlib_eval_compile
+from engine.stdlib_set_es2025 import build_stdlib_set_op
+from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -145,7 +147,7 @@ def main():
         ("stdlib_arr_slice",     build_stdlib_arr_slice(),     3),  # (i32, i32, i32) -> i32
         ("stdlib_arr_concat",    build_stdlib_arr_concat(),    4),  # (i32, i32) -> i32
         ("stdlib_str_repeat",    build_stdlib_str_repeat(),    4),  # (i32, i32) -> i32
-        ("stdlib_arr_flat",      build_stdlib_arr_flat(),      0),  # (i32) -> i32
+        ("stdlib_arr_flat",      build_stdlib_arr_flat_depth(FN_STDLIB_ARR_FLAT), 4),  # (i32, i32) -> i32
         ("str_alloc_esc",        build_str_alloc_esc(),        4),  # (i32, i32) -> i32
         ("stdlib_str_pad",       build_stdlib_str_pad(),       8),  # (i32, i32, i32, i32) -> i32
         ("stdlib_arr_unshift",   build_stdlib_arr_unshift(),   9),  # (i32, i32, f64) -> i32
@@ -246,6 +248,7 @@ def main():
         ("stdlib_re_parse_fl",   build_stdlib_regex_parse_flags(),  4),               # (i32, i32) -> i32
         ("stdlib_re_set_fl",     build_stdlib_regex_set_flags(),    4),               # (i32, i32) -> i32
         ("stdlib_re_split_fl",   build_stdlib_regex_split_flags(),  0),               # (i32) -> i32
+        ("stdlib_set_op",        build_stdlib_set_op(),             3),               # (i32, i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
