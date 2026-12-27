@@ -120,9 +120,9 @@ def build_leaf_proto_lookup() -> WasmFunc:
     return f
 
 def build_leaf_alloc_obj() -> WasmFunc:
-    """leaf_alloc_obj(proto_id: i32) -> i32 (allocates obj_id with given prototype)"""
+    """leaf_alloc_obj(proto_id: i32) -> i32 (allocates obj_id with given prototype, bounded 0..63)"""
     f = WasmFunc([I32], [I32], [(1, I32)])
-    f.i32_const(ST_OBJ_COUNT).i32_load().local_set(1)
+    f.i32_const(ST_OBJ_COUNT).i32_load().i32_const(63).i32_and().local_set(1)
     f.i32_const(OBJ_LEN_BASE).local_get(1).i32_const(2).i32_shl().i32_add().i32_const(0).i32_store()
     f.i32_const(OBJ_PROTO_BASE).local_get(1).i32_const(2).i32_shl().i32_add().local_get(0).i32_store()
     f.i32_const(ST_OBJ_COUNT).local_get(1).i32_const(1).i32_add().i32_store()
@@ -547,5 +547,18 @@ def build_heap_alloc() -> WasmFunc:
     f.end()
     f.i32_const(ST_HEAP_PTR).local_get(END).i32_store()
     f.local_get(PTR)
+    return f
+
+
+def build_rt_is_truthy() -> WasmFunc:
+    """rt_is_truthy(tag: i32, val: f64) -> i32: full JS ToBoolean ('' is falsy; objects/arrays/fns always truthy)."""
+    f = WasmFunc([I32, F64], [I32], [])
+    f.local_get(0).i32_const(TAG_STR).i32_eq().if_()
+    f.i32_const(STR_LEN_BASE).local_get(1).i32_trunc_f64_s().i32_const(2).i32_shl().i32_add().i32_load().i32_const(0).i32_ne().ret()
+    f.end()
+    f.local_get(0).i32_const(TAG_ARR).i32_ge_s().if_()
+    f.i32_const(1).ret()
+    f.end()
+    f.local_get(0).local_get(1).call(FN_LEAF_IS_TRUTHY)
     return f
 

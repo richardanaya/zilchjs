@@ -112,7 +112,7 @@ const t2 = performance.now();
 for (const idx of zPassedIdx) {
   const b = tests[idx].bytes;
   u8.set(b, 0);
-  jsEval(0, b.length);
+  try { jsEval(0, b.length); } catch {}
 }
 const zSubMs = performance.now() - t2;
 

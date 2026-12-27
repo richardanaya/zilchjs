@@ -62,6 +62,8 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(OP).i32_const(6).i32_eq().local_get(BC).i32_const(78).i32_eq().i32_and().if_().i32_const(OP_TO_NUM).local_set(CIDX).end()   # Number
     f.local_get(OP).i32_const(6).i32_eq().local_get(BC).i32_const(83).i32_eq().i32_and().if_().i32_const(OP_TO_STR).local_set(CIDX).end()   # String
     f.local_get(OP).i32_const(7).i32_eq().local_get(BC).i32_const(66).i32_eq().i32_and().if_().i32_const(OP_TO_BOOL).local_set(CIDX).end()  # Boolean
+    f.local_get(OP).i32_const(5).i32_eq().local_get(BC).i32_const(105).i32_eq().i32_and().if_().i32_const(OP_IS_NAN).local_set(CIDX).end()   # isNaN
+    f.local_get(OP).i32_const(8).i32_eq().local_get(BC).i32_const(105).i32_eq().i32_and().if_().i32_const(OP_IS_FINITE).local_set(CIDX).end() # isFinite
     f.local_get(CIDX).if_()
     advance()
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()

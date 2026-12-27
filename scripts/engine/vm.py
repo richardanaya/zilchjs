@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 102  # opcodes 0..101
+    NUM_OPS = 104  # opcodes 0..103
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -171,7 +171,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load()
-    f.call(FN_LEAF_IS_TRUTHY).i32_eqz().f64_convert_i32_s().local_set(VA)
+    f.call(FN_RT_IS_TRUTHY).i32_eqz().f64_convert_i32_s().local_set(VA)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     br_dispatch(8)
@@ -286,7 +286,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().local_set(TA)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
-    f.local_get(TA).local_get(VA).call(FN_LEAF_IS_TRUTHY).i32_eqz().if_()
+    f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).i32_eqz().if_()
     f.local_get(IDX).local_set(PC)
     f.else_()
     f.local_get(RESI).local_set(SP)
@@ -299,7 +299,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().local_set(TA)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
-    f.local_get(TA).local_get(VA).call(FN_LEAF_IS_TRUTHY).if_()
+    f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).if_()
     f.local_get(IDX).local_set(PC)
     f.else_()
     f.local_get(RESI).local_set(SP)
@@ -310,7 +310,7 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     read_u16()
     pop_a()
-    f.local_get(TA).local_get(VA).call(FN_LEAF_IS_TRUTHY).i32_eqz().if_()
+    f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).i32_eqz().if_()
     f.local_get(IDX).local_set(PC)
     f.end()
     br_dispatch(23)
@@ -1146,7 +1146,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load()
-    f.call(FN_LEAF_IS_TRUTHY).f64_convert_i32_s().local_set(VA)
+    f.call(FN_RT_IS_TRUTHY).f64_convert_i32_s().local_set(VA)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     br_dispatch(72)
@@ -1588,7 +1588,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     f.else_()
     # map (0) or filter (1): append to out_arr
-    f.local_get(IDX).i32_eqz().local_get(TA).local_get(VA).call(FN_LEAF_IS_TRUTHY).i32_or().if_()
+    f.local_get(IDX).i32_eqz().local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).i32_or().if_()
     f.local_get(IDX).if_()  # filter: load arr[idx-1] into TA, VA
     f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(4).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
     f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(1).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().i32_const(1).i32_sub().local_set(K)
@@ -1637,6 +1637,24 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(101)
+
+    # 102: OP_IS_NAN (x -> bool: ToNumber(x) !== ToNumber(x))
+    f.end()
+    pop_a()
+    f.local_get(TA).local_get(VA).call(FN_LEAF_TO_NUMBER).local_tee(VA)
+    f.local_get(VA).f64_ne().f64_convert_i32_s().local_set(VA)
+    push_val(lambda: f.i32_const(TAG_BOOL), lambda: f.local_get(VA))
+    br_dispatch(102)
+
+    # 103: OP_IS_FINITE (x -> bool: !isNaN && val != Inf && val != -Inf)
+    f.end()
+    pop_a()
+    f.local_get(TA).local_get(VA).call(FN_LEAF_TO_NUMBER).local_set(VA)
+    f.local_get(VA).local_get(VA).f64_eq()
+    f.local_get(VA).f64_const(float("inf")).f64_ne().i32_and()
+    f.local_get(VA).f64_const(float("-inf")).f64_ne().i32_and().f64_convert_i32_s().local_set(VA)
+    push_val(lambda: f.i32_const(TAG_BOOL), lambda: f.local_get(VA))
+    br_dispatch(103)
 
     # $default (unknown opcode)
     f.end()
