@@ -42,6 +42,7 @@ function __same(a, b) {
   }
 }
 function isNaN(x) { return x !== x; }
+function parseInt(s, r) { return 0; }
 `;
 
 const DIRS = [

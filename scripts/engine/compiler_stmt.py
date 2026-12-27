@@ -659,6 +659,10 @@ def build_parse_stmt() -> WasmFunc:
     f.end()
     # init (stmt, which consumes ';')
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    emit_u8_const(OP_PUSH_UNDEF)
+    emit_u8_const(OP_SET_RES)
+    f.end()
     # cond_pc
     f.i32_const(ST_BC_LEN).i32_load().local_set(LPC)
     peek_tk()
