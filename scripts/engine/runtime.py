@@ -216,6 +216,16 @@ def build_leaf_to_string() -> WasmFunc:
     f.local_get(TAG).i32_const(TAG_BOOL).i32_eq().if_()
     f.local_get(VAL).f64_const(0.0).f64_ne().if_(I32).i32_const(6).else_().i32_const(7).end().ret()
     f.end()
+    f.local_get(TAG).i32_const(TAG_OBJ).i32_eq().if_()
+    for idx, ch in enumerate(b"[object Object]"):
+        f.i32_const(0x2F60 + idx).i32_const(ch).i32_store8()
+    f.i32_const(0x2F60).i32_const(15).call(FN_STR_ALLOC).ret()
+    f.end()
+    f.local_get(TAG).i32_const(TAG_FN).i32_eq().if_()
+    for idx, ch in enumerate(b"function() {}"):
+        f.i32_const(0x2F60 + idx).i32_const(ch).i32_store8()
+    f.i32_const(0x2F60).i32_const(13).call(FN_STR_ALLOC).ret()
+    f.end()
     f.local_get(VAL).local_get(VAL).f64_ne()
     f.local_get(VAL).f64_const(2000000000.0).f64_ge().i32_or()
     f.local_get(VAL).f64_const(-2000000000.0).f64_le().i32_or().if_().i32_const(8).ret().end()

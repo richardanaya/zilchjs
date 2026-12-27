@@ -6,8 +6,8 @@ FN_PC_BASE     = 0x3900  # u16[256] (512 B: 0x3900..0x3AFF)
 FN_ARGC_BASE   = 0x3B00  # u8[256]  (256 B: 0x3B00..0x3BFF)
 FN_REST_BASE   = 0x3C00  # u8[256]  (256 B: 0 = no rest param, slot+1 = rest param slot)
 TOK_KIND_BASE  = 0x4000  # u8[4096]
-TOK_AUX_BASE   = 0x5000  # u32[2048] (sym_id for TK_IDENT, src_off otherwise)
-TOK_NUM_BASE   = 0x7000  # f64[1024]
+TOK_AUX_BASE   = 0x60000 # u32[4096] (16 KB on Page 6: 0x60000..0x63FFF)
+TOK_NUM_BASE   = 0x64000 # f64[4096] (32 KB on Page 6: 0x64000..0x6BFFF)
 BC_BASE        = 0x9000  # u8[8192]
 CONST_BASE     = 0xB000  # f64[1024]
 TAG_STACK_BASE = 0xD000  # u8[2048]

@@ -20,7 +20,7 @@ from .stmt_finally import emit_vm_throw_fin_hook
 ERR_KIND_TYPE_ERROR = 1
 
 
-def emit_vm_check_symbol_arith(f: WasmFunc, L: dict, br_dispatch=None) -> None:
+def emit_vm_check_symbol_arith(f: WasmFunc, L: dict, br_dispatch=None, operand: str = "both") -> None:
     """Emit VM bytecode to throw a TypeError if either operand (TA or TB) is a Symbol.
 
     Intended for binary arithmetic ops (`OP_ADD`, `OP_SUB`, `OP_MUL`, `OP_DIV`, `OP_MOD`).
@@ -48,9 +48,14 @@ def emit_vm_check_symbol_arith(f: WasmFunc, L: dict, br_dispatch=None) -> None:
     K = L["K"]
 
     # If TA == TAG_SYM or TB == TAG_SYM, construct and throw TypeError
-    f.local_get(TA).i32_const(TAG_SYM).i32_eq()
-    f.local_get(TB).i32_const(TAG_SYM).i32_eq()
-    f.i32_or().if_()
+    if operand == "lhs":
+        f.local_get(TA).i32_const(TAG_SYM).i32_eq().if_()
+    elif operand == "rhs":
+        f.local_get(TB).i32_const(TAG_SYM).i32_eq().if_()
+    else:
+        f.local_get(TA).i32_const(TAG_SYM).i32_eq()
+        f.local_get(TB).i32_const(TAG_SYM).i32_eq()
+        f.i32_or().if_()
 
     # Construct TypeError object: (TA, VA) = (TAG_OBJ, f64(obj_id))
     f.i32_const(ERR_KIND_TYPE_ERROR).i32_const(TAG_UNDEF).f64_const(0.0)

@@ -15,7 +15,7 @@ def build_lex() -> WasmFunc:
     f.i32_const(0).local_set(TOKN)
 
     def emit_tok(kind_val, aux_local=TSTART):
-        f.local_get(TOKN).i32_const(1020).i32_ge_s().if_().i32_const(-1).ret().end()
+        f.local_get(TOKN).i32_const(4090).i32_ge_s().if_().i32_const(-1).ret().end()
         f.i32_const(TOK_KIND_BASE).local_get(TOKN).i32_add().i32_const(kind_val).i32_store8()
         f.i32_const(TOK_AUX_BASE).local_get(TOKN).i32_const(2).i32_shl().i32_add().local_get(aux_local).i32_store()
         f.local_get(TOKN).i32_const(1).i32_add().local_set(TOKN)

@@ -24,6 +24,7 @@ from .vm_bigint_arith import emit_vm_bigint_binop
 from .vm_toprim_fallback import (
     emit_vm_toprim_mark_phase, emit_vm_toprim_ret_hook, emit_vm_toprim_clear_phase,
 )
+from .vm_fn_props import emit_vm_fn_get_prop, emit_vm_fn_set_prop, FN_PLEN_BASE
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -67,9 +68,11 @@ def build_vm_exec() -> WasmFunc:
         f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
         if op_code is not None:
             emit_vm_binop_lhs_toprim(f, L, op_code, num_ops=NUM_OPS)
+            if op_code in (10, 11, 12, 13):
+                emit_vm_check_symbol_arith(f, L, lambda: f.br(NUM_OPS - op_code + 1), operand="lhs")
             emit_vm_binop_rhs_toprim(f, L, op_code, num_ops=NUM_OPS)
             if op_code in (10, 11, 12, 13):
-                emit_vm_check_symbol_arith(f, L, lambda: f.br(NUM_OPS - op_code + 1))
+                emit_vm_check_symbol_arith(f, L, lambda: f.br(NUM_OPS - op_code + 1), operand="rhs")
                 emit_vm_check_bigint_mix(f, L, allow_str=False, br_dispatch=lambda: f.br(NUM_OPS - op_code + 1))
                 emit_vm_bigint_binop(f, L, op_code, lambda: f.br(NUM_OPS - op_code + 1))
         f.local_get(TA).i32_const(TAG_NUM).i32_ne().if_()
@@ -245,7 +248,9 @@ def build_vm_exec() -> WasmFunc:
     emit_vm_check_symbol_arith(f, L, lambda: f.br(NUM_OPS - 9 + 1))
     emit_vm_check_bigint_mix(f, L, allow_str=True, br_dispatch=lambda: f.br(NUM_OPS - 9 + 1))
     emit_vm_bigint_binop(f, L, 9, lambda: f.br(NUM_OPS - 9 + 1))
-    f.local_get(TA).i32_const(TAG_STR).i32_eq().local_get(TB).i32_const(TAG_STR).i32_eq().i32_or().if_()
+    f.local_get(TA).i32_const(TAG_STR).i32_eq().local_get(TB).i32_const(TAG_STR).i32_eq().i32_or()
+    f.local_get(TA).i32_const(TAG_OBJ).i32_eq().local_get(TB).i32_const(TAG_OBJ).i32_eq().i32_or().i32_or()
+    f.local_get(TA).i32_const(TAG_FN).i32_eq().local_get(TB).i32_const(TAG_FN).i32_eq().i32_or().i32_or().if_()
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
     f.local_get(TA).local_get(VA).call(FN_LEAF_TO_STRING)
@@ -594,6 +599,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().local_set(TA)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
     emit_vm_proxy_get(f, L, lambda op: f.br(NUM_OPS - op + 2))
+    emit_vm_fn_get_prop(f, L, lambda: f.br(NUM_OPS - 36 + 1))
     f.local_get(TA).i32_const(TAG_OBJ).i32_eq().if_()
     # Search via shared leaf_proto_lookup(obj_id, sym_id) -> slot or -1
     f.local_get(ARGC).local_get(IDX).call(FN_LEAF_PROTO_LOOKUP).local_tee(PSYM)
@@ -656,6 +662,7 @@ def build_vm_exec() -> WasmFunc:
         pop_a()    # TA, VA = val
         f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
         f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+        emit_vm_fn_set_prop(f, L, lambda: f.br(NUM_OPS - op_num + 1), keep_obj=keep_obj)
         if not keep_obj:
             emit_vm_proxy_set(f, L, lambda op: f.br(NUM_OPS - op + 2))
         f.i32_const(OBJ_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
@@ -3419,6 +3426,7 @@ def build_eval() -> WasmFunc:
     f.i32_const(VAR_TAG_BASE).local_get(I).i32_add().i32_const(TAG_TDZ).i32_store8()
     f.local_get(I).i32_const(128).i32_lt_s().if_()
     f.i32_const(STR_REGEX_FLAGS).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(0).i32_store()
+    f.i32_const(FN_PLEN_BASE).local_get(I).i32_add().i32_const(0).i32_store8()
     f.end()
     f.local_get(I).i32_const(64).i32_lt_s().if_()
     f.i32_const(FN_PROTO_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(-1).i32_store()
