@@ -73,7 +73,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 184  # opcodes 0..183
+    NUM_OPS = 187  # opcodes 0..186
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     emit_vm_fin_init(f)
@@ -2944,6 +2944,32 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(TA).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_ARR_FROM).local_set(K)
     push_val(lambda: f.i32_const(TAG_ARR), lambda: f.local_get(K).f64_convert_i32_s())
     br_dispatch(183)
+
+    # 184: OP_PROM_ALL (arr -> Promise resolving to array of resolved values)
+    f.end()
+    pop_a()  # VA = arr_id
+    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_PROMISE_ALL).local_set(K)
+    push_val(lambda: f.i32_const(TAG_PROM), lambda: f.local_get(K).f64_convert_i32_s())
+    br_dispatch(184)
+
+    # 185: OP_SET_DELETE (set_arr, val -> bool)
+    f.end()
+    pop_a()  # (TA, VA) = val
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(TA).local_get(VA).call(FN_STDLIB_SET_DELETE).local_set(K)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(K).f64_convert_i32_s().f64_store()
+    br_dispatch(185)
+
+    # 186: OP_SET_CLEAR (set_arr -> undefined)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_SET_CLEAR).drop()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_UNDEF).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    br_dispatch(186)
 
     # $default (unknown opcode)
     f.end()

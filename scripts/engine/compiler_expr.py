@@ -385,14 +385,15 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
-    # Promise.resolve(expr) check: SYM is "Promise" (len=7, 'P'=80) followed by '.'
+    # Promise.resolve(expr) / Promise.all(arr): SYM is "Promise" (len=7, 'P'=80) followed by '.'
     f.local_get(TK).i32_const(TK_DOT).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(7).i32_eq().i32_and()
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(80).i32_eq().i32_and().if_()
     advance()  # consume '.'
     peek_tk()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
-    advance()  # consume 'resolve'
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    advance()  # consume 'resolve' or 'all'
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
@@ -400,7 +401,11 @@ def build_parse_expr() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(97).i32_eq().if_()
+    emit_u8_const(OP_PROM_ALL)
+    f.else_()
     emit_u8_const(OP_PROM_RES)
+    f.end()
     f.br(2)
     f.end()
 
@@ -2147,6 +2152,19 @@ def build_parse_expr() -> WasmFunc:
     emit_u8(lambda: f.local_get(CIDX))
     f.br(3)
     f.end().end()
+
+    # .clear() (len=5, 'c'=99, 2nd='l'=108) -> OP_SET_CLEAR
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(5).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().i32_const(99).i32_eq().i32_and()
+    f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(108).i32_eq().i32_and().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_SET_CLEAR)
+    f.br(2)
+    f.end()
 
     # .findIndex(fn) (len=9,'f'=102) / .findLastIndex(fn) (len=13,'f'=102)
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq()

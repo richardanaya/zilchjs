@@ -410,6 +410,9 @@ OP_SET_OP      = 180 # + u8 op_kind (0..6): ES2025 Set operations
 OP_NEW_ERROR   = 181 # + u8 err_kind (0..5): new Error/TypeError/RangeError/ReferenceError/SyntaxError/URIError
 OP_SET_FROM_ARR = 182 # (arr) -> deduplicated Set (TAG_ARR)
 OP_ARR_FROM    = 183 # (iterable) -> Array via stdlib_arr_from
+OP_PROM_ALL    = 184 # (arr) -> Promise resolving to array of resolved values
+OP_SET_DELETE  = 185 # (set_arr, val) -> bool via stdlib_set_delete
+OP_SET_CLEAR   = 186 # (set_arr) -> undefined via stdlib_set_clear
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -565,10 +568,13 @@ FN_STDLIB_OBJ_CAN_MUTATE   = 148
 FN_STDLIB_OBJ_CAN_DELETE   = 149
 FN_STDLIB_STR_REPLACE_RE   = 150
 FN_STDLIB_ARR_FROM         = 151
-FN_LEX                     = 152
-FN_PARSE_EXPR              = 153
-FN_PARSE_STMT              = 154
-FN_VM_EXEC                 = 155
-FN_EVAL                    = 156
+FN_STDLIB_PROMISE_ALL      = 152
+FN_STDLIB_SET_DELETE       = 153
+FN_STDLIB_SET_CLEAR        = 154
+FN_LEX                     = 155
+FN_PARSE_EXPR              = 156
+FN_PARSE_STMT              = 157
+FN_VM_EXEC                 = 158
+FN_EVAL                    = 159
 
 

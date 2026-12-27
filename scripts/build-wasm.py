@@ -95,6 +95,8 @@ from engine.stdlib_obj_integrity import build_stdlib_obj_can_mutate, build_stdli
 from engine.stdlib_regex_replace import build_stdlib_str_replace_re
 from engine.stdlib_regex_match_g import build_stdlib_regex_match_all
 from engine.stdlib_arr_from import build_stdlib_arr_from
+from engine.stdlib_promise_all import build_stdlib_promise_all
+from engine.stdlib_set_mut import build_stdlib_set_delete, build_stdlib_set_clear
 from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -261,6 +263,9 @@ def main():
         ("stdlib_obj_can_del",   build_stdlib_obj_can_delete(),     0),               # (i32) -> i32
         ("stdlib_str_rep_re",    build_stdlib_str_replace_re(FN_STDLIB_REGEX_HERE_FLAGS, FN_STDLIB_REGEX_SPLIT_FLAGS), 3), # (i32,i32,i32)->i32
         ("stdlib_arr_from",      build_stdlib_arr_from(),           4),               # (i32, i32) -> i32
+        ("stdlib_promise_all",   build_stdlib_promise_all(),        0),               # (i32) -> i32
+        ("stdlib_set_delete",    build_stdlib_set_delete(),         9),               # (i32, i32, f64) -> i32
+        ("stdlib_set_clear",     build_stdlib_set_clear(),          0),               # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
