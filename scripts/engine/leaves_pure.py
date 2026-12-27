@@ -170,3 +170,17 @@ def build_leaf_clamp_i32() -> WasmFunc:
     f.local_get(0)
     f.end().end()
     return f
+
+
+def build_leaf_ta_elem_shift() -> WasmFunc:
+    """leaf_ta_elem_shift(kind: i32) -> i32: 1 (Uint8)->0, 3 (Float64)->3, else (Float32/Int32)->2."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(1).i32_eq().if_(I32)
+    f.i32_const(0)
+    f.else_()
+    f.local_get(0).i32_const(3).i32_eq().if_(I32)
+    f.i32_const(3)
+    f.else_()
+    f.i32_const(2)
+    f.end().end()
+    return f

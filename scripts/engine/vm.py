@@ -2458,6 +2458,9 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
+    f.local_get(IDX).i32_const(21).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_F16ROUND)
+    f.else_()
     f.local_get(IDX).i32_const(0).i32_eq().if_(F64)
     f.local_get(VA).i32_trunc_f64_s().call(FN_LEAF_MATH_CLZ32).f64_convert_i32_s()
     f.else_()
@@ -2519,7 +2522,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(VA).call(FN_LEAF_MATH_ACOSH)
     f.else_()
     f.local_get(VA).call(FN_LEAF_MATH_ATANH)
-    f.end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().f64_store()
+    f.end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().f64_store()
     br_dispatch(134)
 
     # 135: OP_MATH_IMUL (a, b -> Math.imul(a, b))

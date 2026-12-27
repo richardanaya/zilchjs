@@ -75,6 +75,10 @@ from engine.stdlib_object import (
     build_stdlib_obj_def_prop, build_stdlib_obj_get_desc, build_stdlib_is_proto_of,
     build_stdlib_obj_def_props, build_stdlib_obj_get_descs,
     build_stdlib_acc_new, build_stdlib_find_prim_method,
+    build_stdlib_obj_can_mutate, build_stdlib_obj_can_delete,
+    build_stdlib_reflect_get, build_stdlib_reflect_set, build_stdlib_reflect_del,
+    build_stdlib_obj_get_own_syms, build_stdlib_new_error, build_stdlib_is_error,
+    build_stdlib_deep_clone,
 )
 from engine.stdlib_fn_bind import build_stdlib_fn_bind, build_stdlib_fn_bind_prep
 from engine.stdlib_proxy import build_proxy_new, build_proxy_find_trap, build_proxy_sym_to_str
@@ -82,58 +86,45 @@ from engine.stdlib_regex import (
     build_leaf_ascii_lower, build_stdlib_regex_match_here_flags,
     build_stdlib_regex_alt_search, build_stdlib_regex_alt_test,
     build_stdlib_regex_parse_flags, build_stdlib_regex_set_flags, build_stdlib_regex_split_flags,
+    build_stdlib_str_replace_re, build_stdlib_regex_match_all,
+    build_stdlib_str_split_re, build_stdlib_regex_flags_str,
 )
 from engine.stdlib_string import build_stdlib_num_to_precision
 from engine.stdlib_generator import (
     build_gen_new, build_gen_result, build_gen_save, build_gen_restore,
 )
 from engine.stdlib_eval import build_stdlib_eval_compile
-from engine.stdlib_set_es2025 import build_stdlib_set_op
-from engine.stdlib_set_init import build_stdlib_set_from_arr
-from engine.stdlib_error import build_stdlib_new_error
-from engine.stdlib_obj_integrity import build_stdlib_obj_can_mutate, build_stdlib_obj_can_delete
-from engine.stdlib_regex_replace import build_stdlib_str_replace_re
-from engine.stdlib_regex_match_g import build_stdlib_regex_match_all
-from engine.stdlib_arr_from import build_stdlib_arr_from
-from engine.stdlib_promise_all import build_stdlib_promise_all
-from engine.stdlib_set_mut import build_stdlib_set_delete, build_stdlib_set_clear
-from engine.stdlib_clone import build_stdlib_deep_clone
-from engine.stdlib_promise_ext import build_stdlib_promise_all_settled, build_stdlib_promise_race
-from engine.stdlib_typed_array import build_stdlib_ta_fill
-from engine.stdlib_regex_split import build_stdlib_str_split_re
-from engine.stdlib_ta_slice import build_stdlib_ta_slice
-from engine.stdlib_date_utcstr import build_stdlib_date_to_utc_str
-from engine.stdlib_ta_ops import build_stdlib_ta_reverse, build_stdlib_ta_indexof
-from engine.stdlib_symbol_reg import build_stdlib_sym_for, build_stdlib_sym_key_for
-from engine.stdlib_map_ops import build_stdlib_map_has, build_stdlib_map_clear
-from engine.stdlib_regex_props import build_stdlib_regex_flags_str
-from engine.stdlib_date_strs import build_stdlib_date_to_date_str, build_stdlib_date_to_time_str
-from engine.stdlib_ta_join import build_stdlib_ta_join
-from engine.stdlib_es2025_utils import build_stdlib_regex_escape, build_stdlib_math_sum_precise
-from engine.stdlib_reflect_ext import build_stdlib_reflect_get, build_stdlib_reflect_set, build_stdlib_reflect_del
-from engine.stdlib_bigint_ops import build_stdlib_bigint_as_int_n
-from engine.stdlib_map_kv import build_stdlib_map_set
-from engine.stdlib_ta_set import build_stdlib_ta_set
-from engine.stdlib_ta_search import build_stdlib_ta_last_indexof, build_stdlib_ta_at
-from engine.stdlib_err_is_error import build_stdlib_is_error
-from engine.stdlib_promise_2024 import build_stdlib_promise_any
-from engine.stdlib_ta_bytelength import build_stdlib_ta_byte_len
-from engine.stdlib_ta_sort import build_stdlib_ta_sort
-from engine.stdlib_ta_copywithin import build_stdlib_ta_copy_within
-from engine.stdlib_ta_includes import build_stdlib_ta_includes
-from engine.stdlib_arr_includes_from import build_stdlib_arr_includes_from
-from engine.stdlib_dataview import build_stdlib_dv_get_i32, build_stdlib_dv_set_i32
-from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
-from engine.stdlib_ta_es2023 import build_stdlib_ta_to_reversed, build_stdlib_ta_to_sorted
-from engine.stdlib_ta_with import build_stdlib_ta_with
-from engine.stdlib_ta_hex import build_stdlib_ta_to_hex, build_stdlib_ta_from_hex
-from engine.stdlib_math_f16 import build_leaf_math_f16round
-from engine.stdlib_dataview_ext import (
+from engine.stdlib_collections import (
+    build_stdlib_set_op, build_stdlib_set_from_arr,
+    build_stdlib_set_delete, build_stdlib_set_clear,
+    build_stdlib_map_has, build_stdlib_map_clear, build_stdlib_map_set,
+)
+from engine.stdlib_promise import (
+    build_stdlib_promise_all, build_stdlib_promise_all_settled,
+    build_stdlib_promise_race, build_stdlib_promise_any,
+)
+from engine.stdlib_typed_array import (
+    build_stdlib_ta_fill, build_stdlib_ta_slice,
+    build_stdlib_ta_reverse, build_stdlib_ta_indexof, build_stdlib_ta_join,
+    build_stdlib_ta_set, build_stdlib_ta_last_indexof, build_stdlib_ta_at,
+    build_stdlib_ta_byte_len, build_stdlib_ta_sort, build_stdlib_ta_copy_within,
+    build_stdlib_ta_includes, build_stdlib_ta_to_reversed, build_stdlib_ta_to_sorted,
+    build_stdlib_ta_with, build_stdlib_ta_to_hex, build_stdlib_ta_from_hex,
+    build_stdlib_dv_get_i32, build_stdlib_dv_set_i32,
     build_stdlib_dv_get_f64, build_stdlib_dv_set_f64,
     build_stdlib_dv_get_u16, build_stdlib_dv_set_u16,
 )
-from engine.stdlib_obj_syms import build_stdlib_obj_get_own_syms
-from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
+from engine.stdlib_date import (
+    build_stdlib_date_to_utc_str, build_stdlib_date_to_date_str, build_stdlib_date_to_time_str,
+)
+from engine.stdlib_array import (
+    build_stdlib_arr_from, build_stdlib_arr_flat_depth, build_stdlib_arr_includes_from,
+)
+from engine.stdlib_symbol_reg import build_stdlib_sym_for, build_stdlib_sym_key_for
+from engine.stdlib_es2025_utils import build_stdlib_regex_escape, build_stdlib_math_sum_precise
+from engine.stdlib_bigint_ops import build_stdlib_bigint_as_int_n
+from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
+from engine.stdlib_math_f16 import build_leaf_math_f16round
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt

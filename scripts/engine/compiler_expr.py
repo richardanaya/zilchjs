@@ -836,6 +836,16 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(BC).i32_const(1).i32_add().i32_load8_u().i32_const(108).i32_eq().i32_and().if_()
     emit_u8_const(OP_MATH_UNARY); emit_u8_const(0)
     f.else_()
+    # f16round (len=8, 'f'=102, 2nd='1'=49) -> OP_MATH_UNARY 21
+    f.local_get(OP).i32_const(8).i32_eq().local_get(CIDX).i32_const(102).i32_eq().i32_and()
+    f.local_get(BC).i32_const(1).i32_add().i32_load8_u().i32_const(49).i32_eq().i32_and().if_()
+    emit_u8_const(OP_MATH_UNARY); emit_u8_const(21)
+    f.else_()
+    # sumPrecise (len=10, 's'=115, 2nd='u'=117) -> OP_MATH_SUM_PRECISE
+    f.local_get(OP).i32_const(10).i32_eq().local_get(CIDX).i32_const(115).i32_eq().i32_and()
+    f.local_get(BC).i32_const(1).i32_add().i32_load8_u().i32_const(117).i32_eq().i32_and().if_()
+    emit_u8_const(OP_MATH_SUM_PRECISE)
+    f.else_()
     # fround (len=6, 'f'=102, 2nd='r'=114) -> OP_MATH_UNARY 1
     f.local_get(OP).i32_const(6).i32_eq().local_get(CIDX).i32_const(102).i32_eq().i32_and()
     f.local_get(BC).i32_const(1).i32_add().i32_load8_u().i32_const(114).i32_eq().i32_and().if_()
@@ -950,7 +960,7 @@ def build_parse_expr() -> WasmFunc:
     f.else_()
     emit_u8_const(3)  # sqrt -> 3
     f.end().end().end().end().end().end()
-    f.end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end()
+    f.end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end()
     f.end()
     f.br(2)
     f.end()

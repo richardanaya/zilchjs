@@ -18,7 +18,7 @@ from engine.leaves_pure import (
     build_leaf_u16_decode, build_leaf_align8, build_leaf_pages_for_bytes,
     build_leaf_hex_val, build_leaf_in_range, build_leaf_is_regex_quant,
     build_leaf_bit_word_off, build_leaf_bit_mask,
-    build_leaf_regex_flag_bit, build_leaf_clamp_i32,
+    build_leaf_regex_flag_bit, build_leaf_clamp_i32, build_leaf_ta_elem_shift,
 )
 from engine.stdlib_math import (
     build_leaf_math_clz32, build_leaf_math_imul, build_leaf_math_fround,
@@ -94,6 +94,7 @@ def main():
         ("leaf_regex_flag_bit",   build_leaf_regex_flag_bit()),
         ("leaf_clamp_i32",        build_leaf_clamp_i32()),
         ("leaf_math_f16round",    build_leaf_math_f16round()),
+        ("leaf_ta_elem_shift",    build_leaf_ta_elem_shift()),
     ]
 
     verified = []
