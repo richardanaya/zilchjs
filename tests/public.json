@@ -267,6 +267,10 @@
     { "expr": "let d = new Date(Date.UTC(2025, 0, 1)); d.getUTCFullYear() === 2025 && d.getUTCMonth() === 0 && d.getUTCDate() === 1 && d.getTime() === 1735689600000", "expect": true },
     { "expr": "let d = new Date(0); d.getUTCFullYear() === 1970 && d.getUTCDay() === 4 && d.getUTCHours() === 0", "expect": true },
     { "expr": "let o = Object.fromEntries(Object.entries({x: 10, y: 32})); o.x + o.y", "expect": 42 },
-    { "expr": "\"ABC\".codePointAt(1) === 66 && \"ABC\".codePointAt(9) === undefined", "expect": true }
+    { "expr": "\"ABC\".codePointAt(1) === 66 && \"ABC\".codePointAt(9) === undefined", "expect": true },
+    { "expr": "Math.abs(Math.log2(8) - 3) < 0.0001 && Math.abs(Math.log10(1000) - 3) < 0.0001 && Math.abs(Math.cbrt(27) - 3) < 0.0001 && Math.hypot(3, 4) === 5 && Math.abs(Math.atan(1) - Math.PI / 4) < 0.0001", "expect": true },
+    { "expr": "(255).toString(16) + \"|\" + (10).toString(2) + \"|\" + (3.14159).toFixed(2)", "expect": "ff|1010|3.14" },
+    { "expr": "let a = [1, 2, 3]; let b = a.toReversed(); a.join(\",\") + \"|\" + b.join(\",\")", "expect": "1,2,3|3,2,1" },
+    { "expr": "[1, 2, 3, 4, 5].copyWithin(0, 3, 5).join(\",\")", "expect": "4,5,3,4,5" }
   ]
 }

@@ -314,6 +314,10 @@ OP_DATE_UTC    = 136 # (y, m, d) -> ms (f64)
 OP_DATE_PART   = 137 # + u8 part (0..7): (ms) -> UTC date part
 OP_OBJ_FROM_ENT = 138 # (arr) -> obj via stdlib_obj_from_entries
 OP_STR_CP_AT   = 139 # (str, idx) -> codePoint or undefined
+OP_MATH_HYPOT  = 140 # (a, b) -> Math.hypot(a, b)
+OP_NUM_FMT     = 141 # + u8 mode (0=toFixed, 1=toRadix)
+OP_ARR_TOREV   = 142 # (arr) -> new reversed array (non-mutating)
+OP_ARR_CPWITH  = 143 # (arr, target, start, end) -> arr via copyWithin
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -385,10 +389,19 @@ FN_STDLIB_DATE_UTC      = 65
 FN_STDLIB_DATE_PART     = 66
 FN_STDLIB_OBJ_FROM_ENT  = 67
 FN_STDLIB_STR_CP_AT     = 68
-FN_LEX                  = 69
-FN_PARSE_EXPR           = 70
-FN_PARSE_STMT           = 71
-FN_VM_EXEC              = 72
-FN_EVAL                 = 73
+FN_LEAF_MATH_LOG2       = 69
+FN_LEAF_MATH_LOG10      = 70
+FN_LEAF_MATH_CBRT       = 71
+FN_LEAF_MATH_HYPOT      = 72
+FN_LEAF_MATH_ATAN       = 73
+FN_STDLIB_NUM_RADIX     = 74
+FN_STDLIB_NUM_FIXED     = 75
+FN_STDLIB_ARR_TOREV     = 76
+FN_STDLIB_ARR_CPWITH    = 77
+FN_LEX                  = 78
+FN_PARSE_EXPR           = 79
+FN_PARSE_STMT           = 80
+FN_VM_EXEC              = 81
+FN_EVAL                 = 82
 
 

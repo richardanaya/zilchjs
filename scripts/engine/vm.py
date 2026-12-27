@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 140  # opcodes 0..139
+    NUM_OPS = 144  # opcodes 0..143
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2181,8 +2181,20 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(5).i32_eq().if_(F64)
     f.local_get(VA).call(FN_LEAF_MATH_LOG)
     f.else_()
+    f.local_get(IDX).i32_const(6).i32_eq().if_(F64)
     f.local_get(VA).call(FN_LEAF_MATH_SIN).local_get(VA).call(FN_LEAF_MATH_COS).f64_div()
-    f.end().end().end().end().end().end().f64_store()
+    f.else_()
+    f.local_get(IDX).i32_const(7).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_LOG2)
+    f.else_()
+    f.local_get(IDX).i32_const(8).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_LOG10)
+    f.else_()
+    f.local_get(IDX).i32_const(9).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_CBRT)
+    f.else_()
+    f.local_get(VA).call(FN_LEAF_MATH_ATAN)
+    f.end().end().end().end().end().end().end().end().end().end().f64_store()
     br_dispatch(134)
 
     # 135: OP_MATH_IMUL (a, b -> Math.imul(a, b))
@@ -2239,6 +2251,52 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     f.end()
     br_dispatch(139)
+
+    # 140: OP_MATH_HYPOT (a, b -> Math.hypot(a, b))
+    f.end()
+    pop_a()  # VA = b
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load()
+    f.local_get(VA).call(FN_LEAF_MATH_HYPOT).local_set(VA)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    br_dispatch(140)
+
+    # 141: OP_NUM_FMT + u8 mode (0=toFixed, 1=toRadix)
+    f.end()
+    read_u8()  # IDX = mode
+    pop_a()    # VA = digits/radix
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VB)
+    f.local_get(IDX).if_(I32)
+    f.local_get(VB).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_NUM_RADIX)
+    f.else_()
+    f.local_get(VB).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_NUM_FIXED)
+    f.end().local_set(K)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(K).f64_convert_i32_s().f64_store()
+    br_dispatch(141)
+
+    # 142: OP_ARR_TOREV (arr -> new reversed arr)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_ARR_TOREV).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(142)
+
+    # 143: OP_ARR_CPWITH (arr, target, start, end -> arr)
+    f.end()
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)  # end
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(TB)    # start
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)     # target
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).local_get(ARGC).call(FN_STDLIB_ARR_CPWITH).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(143)
 
     # $default (unknown opcode)
     f.end()
