@@ -257,6 +257,8 @@ OP_IN          = 93 # (key_str, obj) -> bool (key in obj via intern + leaf_proto
 OP_OBJ_VALUES  = 94 # (obj) -> Array of property values
 OP_STR_CASE    = 95 # + u8 to_upper (0=lower, 1=upper)
 OP_STR_MATCH   = 96 # + u8 mode (0=startsWith, 1=endsWith, 2=includes)
+OP_HOF_NEXT    = 97 # + u8 is_reduce + u16 exit_pc (stack: [arr, fn, acc/out, idx])
+OP_HOF_COLLECT = 98 # + u8 kind (0=map, 1=filter, 2=reduce)
 
 # Function indices
 FN_LEAF_IS_WS           = 0

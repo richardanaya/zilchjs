@@ -178,6 +178,10 @@
     { "expr": "let v = Object.values({ a: 10, b: 32 }); v[0] + v[1];", "expect": 42 },
     { "expr": "function getX(d) { return this.x + d; } getX.call({ x: 30 }, 12);", "expect": 42 },
     { "expr": "\"Hello\".toLowerCase() + \"-\" + \"zero\".toUpperCase()", "expect": "hello-ZERO" },
-    { "expr": "\"zerolang\".startsWith(\"zero\") && \"zerolang\".endsWith(\"lang\") && \"zerolang\".includes(\"rola\") && !\"zerolang\".includes(\"xyz\")", "expect": true }
+    { "expr": "\"zerolang\".startsWith(\"zero\") && \"zerolang\".endsWith(\"lang\") && \"zerolang\".includes(\"rola\") && !\"zerolang\".includes(\"xyz\")", "expect": true },
+    { "expr": "[1, 2, 3].map(x => x * 10).join(\",\")", "expect": "10,20,30" },
+    { "expr": "[1, 2, 3, 4, 5].filter(x => x > 2).join(\",\")", "expect": "3,4,5" },
+    { "expr": "[10, 20, 12].reduce(function(a, b) { return a + b; }, 0)", "expect": 42 },
+    { "expr": "let s = 0; [10, 20, 12].forEach(function(x) { s += x; }); s;", "expect": 42 }
   ]
 }

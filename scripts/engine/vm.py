@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 97  # opcodes 0..96
+    NUM_OPS = 99  # opcodes 0..98
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1518,6 +1518,77 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(ARGC).f64_convert_i32_s().f64_store()
     br_dispatch(96)
+
+    # 97: OP_HOF_NEXT <u8 is_reduce> <u16 exit_pc> (stack: [arr, fn, acc/out, idx])
+    f.end()
+    read_u8()  # IDX = is_reduce
+    f.local_get(IDX).local_set(TA)
+    read_u16()  # IDX = exit_pc
+    f.local_get(SP).i32_const(4).i32_sub().local_set(RESI)  # arr_slot
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)  # arr_id
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(1).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)  # idx
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.local_get(K).local_get(TB).i32_ge_s().if_()
+    # Done: move acc/out (sp-2) into arr_slot (sp-4), set SP = sp-3, jump to exit_pc
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add()
+    f.i32_const(TAG_STACK_BASE).local_get(SP).i32_const(2).i32_sub().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(2).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(RESI).i32_const(1).i32_add().local_set(SP)
+    f.local_get(IDX).local_set(PC)
+    f.else_()
+    # Advance idx = k + 1
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(1).i32_sub().i32_const(3).i32_shl().i32_add().local_get(K).i32_const(1).i32_add().f64_convert_i32_s().f64_store()
+    # Push fn (sp-3)
+    push_val(
+        lambda: f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_const(1).i32_add().i32_add().i32_load8_u(),
+        lambda: f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(1).i32_add().i32_const(3).i32_shl().i32_add().f64_load(),
+    )
+    # If reduce, push acc (RESI + 2)
+    f.local_get(TA).if_()
+    push_val(
+        lambda: f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_const(2).i32_add().i32_add().i32_load8_u(),
+        lambda: f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(2).i32_add().i32_const(3).i32_shl().i32_add().f64_load(),
+    )
+    f.end()
+    # Push arr[k]
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_get(K).i32_add().local_set(PSYM)
+    push_val(
+        lambda: f.i32_const(ARR_ETAG_BASE).local_get(PSYM).i32_add().i32_load8_u(),
+        lambda: f.i32_const(ARR_EVAL_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load(),
+    )
+    f.end()
+    br_dispatch(97)
+
+    # 98: OP_HOF_COLLECT <u8 kind> (0=map, 1=filter, 2=reduce; stack: [arr, fn, acc/out, idx+1, res])
+    f.end()
+    read_u8()  # IDX = kind
+    pop_a()    # TA, VA = res
+    f.local_get(SP).i32_const(2).i32_sub().local_set(RESI)  # acc/out slot
+    f.local_get(IDX).i32_const(2).i32_eq().if_()  # reduce: acc = res
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().local_get(TA).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    f.else_()
+    # map (0) or filter (1): append to out_arr
+    f.local_get(IDX).i32_eqz().local_get(TA).local_get(VA).call(FN_LEAF_IS_TRUTHY).i32_or().if_()
+    f.local_get(IDX).if_()  # filter: load arr[idx-1] into TA, VA
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(4).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(1).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().i32_const(1).i32_sub().local_set(K)
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_get(K).i32_add().local_set(PSYM)
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).i32_add().i32_load8_u().local_set(TA)
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
+    f.end()
+    # Push (TA, VA) into out_arr = VAL_STACK_BASE[RESI]
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_get(TB).i32_add().local_set(PSYM)
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).i32_add().local_get(TA).i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().local_get(TB).i32_const(1).i32_add().i32_store()
+    f.i32_const(ST_ARR_ELEM_N).i32_const(ST_ARR_ELEM_N).i32_load().i32_const(1).i32_add().i32_store()
+    f.end()
+    f.end()
+    br_dispatch(98)
 
     # $default (unknown opcode)
     f.end()
