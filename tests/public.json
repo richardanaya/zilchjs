@@ -302,6 +302,8 @@
     { "expr": "Math.abs(Math.LN2 - Math.log(2)) < 0.0001 && Math.abs(Math.SQRT2 * Math.SQRT1_2 - 1) < 0.0001 && Math.abs(Math.LN10 - Math.log(10)) < 0.0001", "expect": true },
     { "expr": "let p = { a: 1 }; let c = Object.create(p); c.b = 2; c.hasOwnProperty(\"b\") && !c.hasOwnProperty(\"a\")", "expect": true },
     { "expr": "let a = {}; let b = Object.create(a); let c = Object.create(b); a.isPrototypeOf(c) && b.isPrototypeOf(c) && !c.isPrototypeOf(a)", "expect": true },
-    { "expr": "Number.parseInt(\"1f\", 16) === 31 && Number.parseFloat(\"3.5\") === 3.5", "expect": true }
+    { "expr": "Number.parseInt(\"1f\", 16) === 31 && Number.parseFloat(\"3.5\") === 3.5", "expect": true },
+    { "expr": "\"hello\".concat(\" world\") + \"|\" + (42).valueOf()", "expect": "hello world|42" },
+    { "expr": "decodeURI(encodeURI(\"a b\"))", "expect": "a b" }
   ]
 }

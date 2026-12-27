@@ -1864,13 +1864,18 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     br_dispatch(113)
 
-    # 114: OP_ARR_CONCAT (a, b -> new array)
+    # 114: OP_ARR_CONCAT (arr/str, b -> new arr or concatenated str)
     f.end()
     pop_a()  # VA = b_id
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_ARR_CONCAT).local_set(IDX)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_STR).i32_eq().if_()
+    f.local_get(K).local_get(VA).i32_trunc_f64_s().call(FN_STR_CONCAT).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.else_()
+    f.local_get(K).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_ARR_CONCAT).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.end()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(114)
 
