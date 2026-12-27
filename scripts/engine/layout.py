@@ -343,6 +343,7 @@ OP_STR_IDX_FROM = 164 # (str, sub, from_idx) -> index or -1 via stdlib_str_idx_f
 OP_IS_PROTO_OF = 165 # (proto, obj) -> bool via stdlib_is_proto_of
 OP_ARR_KEYS    = 166 # (arr) -> [0, 1, ..., len-1] via stdlib_arr_keys
 OP_TYPEOF_VAR  = 167 # + u8 sym_id: safe typeof on global var (TAG_TDZ -> "undefined")
+OP_LOAD_ARGS   = 168 # () -> JS Array of current function frame's arguments
 
 # Function indices
 FN_LEAF_IS_WS           = 0

@@ -787,6 +787,17 @@ def build_parse_expr() -> WasmFunc:
     emit_u8(lambda: f.local_get(CIDX))
     f.br(2)
     f.end()
+    # `arguments` inside a function (len=9, 'a'=97, 2nd='r'=114, 3rd='g'=103) -> OP_LOAD_ARGS
+    f.i32_const(ST_IN_FN).i32_load()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(9).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(BC)
+    f.i32_load8_u().i32_const(97).i32_eq().i32_and()
+    f.local_get(BC).i32_const(1).i32_add().i32_load8_u().i32_const(114).i32_eq().i32_and()
+    f.local_get(BC).i32_const(2).i32_add().i32_load8_u().i32_const(103).i32_eq().i32_and().if_()
+    emit_u8_const(OP_LOAD_ARGS)
+    f.br(2)
+    f.end()
+
     # Helper: emit load/store/inc/dec for SYM (local slot, upvalue, or global var)
     def emit_var_op(op_glob: int, op_loc: int, allow_upv: bool = False):
         f.local_get(SYM).call(FN_LEAF_FIND_LOCAL).local_tee(CIDX)
