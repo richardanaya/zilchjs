@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>zerolang-js-wasm — Live Three.js Sandbox (33 KB Wasm32 JS Engine)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #e6edf3; font-family: ui-monospace, monospace; display: flex; height: 100vh; }
+  #left { width: 45%; display: flex; flex-direction: column; border-right: 1px solid #30363d; }
+  #bar { padding: 10px 14px; background: #161b22; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; }
+  #code { flex: 1; background: #0d1117; color: #c9d1d9; border: none; padding: 14px; font: 13px/1.5 ui-monospace, monospace; resize: none; outline: none; }
+  #status { padding: 8px 14px; background: #161b22; border-top: 1px solid #30363d; font-size: 12px; color: #7ee787; }
+  button { background: #238636; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  #view { flex: 1; position: relative; }
+</style>
+</head>
+<body>
+<div id="left">
+  <div id="bar">
+    <span><strong>zerolang-js-wasm</strong> (33 KB Wasm32)</span>
+    <button id="run">Run in Sandbox</button>
+  </div>
+  <textarea id="code">class Vec3 {
+  constructor(x, y, z) { this.x = x; this.y = y; this.z = z; }
+}
+// Build a 3D pyramid (4 triangles = 12 verts = 36 floats)
+let v = new Float32Array(36);
+let top = new Vec3(0, 1.2, 0);
+let a = new Vec3(-1, -0.8, 1);
+let b = new Vec3(1, -0.8, 1);
+let c = new Vec3(1, -0.8, -1);
+let d = new Vec3(-1, -0.8, -1);
+function put(idx, p) {
+  v[idx] = p.x; v[idx + 1] = p.y; v[idx + 2] = p.z;
+}
+put(0, top);  put(3, a);  put(6, b);
+put(9, top);  put(12, b); put(15, c);
+put(18, top); put(21, c); put(24, d);
+put(27, top); put(30, d); put(33, a);
+v;</textarea>
+  <div id="status">Loading build/js_vm.wasm...</div>
+</div>
+<div id="view"></div>
+
+<script type="module">
+import * as THREE from "https://esm.sh/three@0.170.0";
+
+const view = document.getElementById("view");
+const status = document.getElementById("status");
+const codeEl = document.getElementById("code");
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, view.clientWidth / view.clientHeight, 0.1, 100);
+camera.position.set(0, 0.8, 3.8);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(view.clientWidth, view.clientHeight);
+view.appendChild(renderer.domElement);
+
+scene.add(new THREE.DirectionalLight(0xffffff, 1.8).translateZ(5).translateY(4));
+scene.add(new THREE.AmbientLight(0x405070, 1.2));
+
+let mesh = null;
+const wasmBytes = await (await fetch("../build/js_vm.wasm")).arrayBuffer();
+const { instance } = await WebAssembly.instantiate(wasmBytes);
+const { memory, eval: jsEval } = instance.exports;
+const u8 = new Uint8Array(memory.buffer);
+const dv = new DataView(memory.buffer);
+const enc = new TextEncoder();
+
+function runCode() {
+  const bytes = enc.encode(codeEl.value);
+  u8.set(bytes, 0);
+  const t0 = performance.now();
+  const rc = jsEval(0, bytes.length);
+  const dt = performance.now() - t0;
+  if (rc !== 0) {
+    status.style.color = "#f85149";
+    status.textContent = `Error code ${rc} (${dt.toFixed(2)} ms)`;
+    return;
+  }
+  const tag = dv.getInt32(0xff00, true);
+  const val = dv.getFloat64(0xff08, true);
+  if (tag === 9) {
+    const id = val | 0;
+    const byteOff = 0x20100 + dv.getUint32(0x20000 + id * 4, true);
+    const len = dv.getUint32(0x20080 + id * 4, true);
+    const verts = new Float32Array(memory.buffer, byteOff, len);
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+    geom.computeVertexNormals();
+    if (mesh) scene.remove(mesh);
+    mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color: 0x58a6ff, flatShading: true, side: THREE.DoubleSide }));
+    scene.add(mesh);
+    status.style.color = "#7ee787";
+    status.textContent = `Zero-copy Float32Array(${len}) rendered in ${dt.toFixed(2)} ms`;
+  } else {
+    status.style.color = "#7ee787";
+    status.textContent = `Result (tag=${tag}): ${val} (${dt.toFixed(2)} ms)`;
+  }
+}
+
+document.getElementById("run").addEventListener("click", runCode);
+runCode();
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (mesh) mesh.rotation.y += 0.012;
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

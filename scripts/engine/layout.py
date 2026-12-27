@@ -1,0 +1,266 @@
+# --- DOD Linear Memory Layout (64 KB, zero overlaps) ---
+SYM_OFF_BASE   = 0x3000  # u32[256]
+SYM_LEN_BASE   = 0x3400  # u32[256]
+VAR_TAG_BASE   = 0x3800  # u8[256]
+FN_PC_BASE     = 0x3900  # u16[256] (512 B: 0x3900..0x3AFF)
+FN_ARGC_BASE   = 0x3B00  # u8[256]  (256 B: 0x3B00..0x3BFF)
+FN_PARAMS_BASE = 0x3C00  # u8[1024] (4 params per fn_id: 0x3C00..0x3FFF)
+TOK_KIND_BASE  = 0x4000  # u8[4096]
+TOK_AUX_BASE   = 0x5000  # u32[2048] (sym_id for TK_IDENT, src_off otherwise)
+TOK_NUM_BASE   = 0x7000  # f64[1024]
+BC_BASE        = 0x9000  # u8[8192]
+CONST_BASE     = 0xB000  # f64[1024]
+TAG_STACK_BASE = 0xD000  # u8[2048]
+VAL_STACK_BASE = 0xD800  # f64[512] (0xD800..0xE7FF)
+SAVE_VAL_BASE  = 0xE800  # f64[256] (0xE800..0xEFFF)
+VAR_VAL_BASE   = 0xF000  # f64[256] (0xF000..0xF7FF)
+
+ST_TOK_COUNT   = 0xF800
+ST_CUR_TOK     = 0xF804
+ST_BC_LEN      = 0xF808
+ST_CONST_COUNT = 0xF80C
+ST_SYM_COUNT   = 0xF810
+ST_STR_COUNT   = 0xF814
+ST_STR_PTR     = 0xF818
+ST_ARR_COUNT   = 0xF81C
+ST_ARR_ELEM_N  = 0xF820
+ST_OBJ_COUNT   = 0xF824
+ST_LOOP_CONT   = 0xF828
+ST_BRK_COUNT   = 0xF82C
+ST_IN_FN       = 0xF830
+ST_LOC_COUNT   = 0xF834
+ST_FN_COUNT    = 0xF838
+ST_OUTER_LOC   = 0xF83C
+ST_CLOS_COUNT  = 0xF824  # wait: ST_OBJ_COUNT is 0xF824, use 0xF818? No, 0xF7FC or 0xFE00!
+ST_CLOS_COUNT  = 0xFE00
+ST_PROM_COUNT  = 0xFE04
+ST_JOB_HEAD    = 0xFE08
+ST_JOB_TAIL    = 0xFE0C
+ST_F32_COUNT   = 0xFED0
+ST_F32_PTR     = 0xFED4
+# Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
+F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
+TA_KIND_BASE   = 0x200C0 # u8[32]  (0=f32, 1=u8, 2=i32, 3=f64)
+F32_LEN_BASE   = 0x20080 # u32[32] (element count)
+F32_DATA_BASE  = 0x20100 # 64 KB raw byte slab
+# Phase 7: DOD Promise Pool & Microtask Queue (in top 512 B of Page 2 string slab: 0x17E00..0x17FFF)
+PROM_TAG_BASE  = 0x17E00 # u8[16]
+PROM_VAL_BASE  = 0x17E10 # f64[16] (0x17E10..0x17E8F)
+JOB_FN_BASE    = 0x17E90 # u8[16]
+JOB_TAG_BASE   = 0x17EA0 # u8[16]
+JOB_VAL_BASE   = 0x17EB0 # f64[16] (0x17EB0..0x17F2F)
+OUTER_LOC_SYM  = 0xFDA0  # u8[32] (0xFDA0..0xFDBF)
+CALL_OLD_CLOS  = 0xFE10  # u8[64] (0xFE10..0xFE4F)
+CALL_IS_NEW    = 0xFE50  # u8[64] (0xFE50..0xFE8F)
+CALL_THIS_TAG  = 0xFE90  # u8[64] (0xFE90..0xFECF)
+CALL_THIS_VAL  = 0xE600  # f64[64] (512 B: 0xE600..0xE7FF, top of VAL_STACK)
+OBJ_PROTO_BASE = 0x1D100 # i32[64] (256 B: 0x1D100..0x1D1FF, -1 = null proto)
+FN_PROTO_BASE  = 0x1D200 # i32[64] (256 B: 0x1D200..0x1D2FF, -1 = no proto)
+# DOD Closure Env Pool at top of Page 2 (0x1FC00..0x1FFFF, 1 KB? Let's use 32 closures * 4 upvals!)
+CLOS_FN_BASE   = 0x1FC00 # u8[32]
+CLOS_ETAG_BASE = 0x1FC20 # u8[128]  (32 closures * 4 upvals)
+CLOS_EVAL_BASE = 0x1FCA0 # f64[108] (0x1FCA0..0x1FFFF -> 864 B = 108 f64s, plenty for 27 closures * 4 upvals!)
+
+CALL_RET_PC    = 0xF840  # u32[64]  (256 B: 0xF840..0xF93F)
+CALL_OLD_BP    = 0xF940  # u32[64]  (256 B: 0xF940..0xFA3F)
+CALL_OLD_SP    = 0xFA40  # u32[64]  (256 B: 0xFA40..0xFB3F)
+LOC_SYM_BASE   = 0xFD80  # u8[32]   (32 B: compile-time local sym table)
+BRK_PATCH_BASE = 0xFD00  # u32[32]  (128 B: 0xFD00..0xFD7F)
+# Phase 3a: DOD Exception Handler Stack
+EXC_PC_BASE    = 0xFB40  # u32[16]  (64 B)
+EXC_SP_BASE    = 0xFB80  # u32[16]  (64 B)
+EXC_CSP_BASE   = 0xFBC0  # u32[16]  (64 B)
+EXC_BP_BASE    = 0xFC00  # u32[16]  (64 B)
+# Reserved Phase 4 GC Mark Bitsets (u32[16] = 64 B each, 1 cache line)
+GC_STR_MARK    = 0xFC40  # u32[16] (512 strings)
+GC_ARR_MARK    = 0xFC80  # u32[16] (512 arrays)
+GC_OBJ_MARK    = 0xFCC0  # u32[16] (512 objects)
+# Static typeof string data at 0x2F00 ("undefinedobjectbooleannumberstring")
+TYPEOF_DATA    = 0x2F00
+
+# Page 2 (0x10000..0x1FFFF): DOD String, Array & Object Arenas
+STR_OFF_BASE   = 0x10000 # u32[512]
+STR_LEN_BASE   = 0x10800 # u32[512]
+STR_DATA_BASE  = 0x11000 # u8[28672]
+ARR_LEN_BASE   = 0x18000 # u32[256]
+ARR_OFF_BASE   = 0x18400 # u32[256]
+ARR_ETAG_BASE  = 0x18800 # u8[2048]
+ARR_EVAL_BASE  = 0x19000 # f64[2048] (0x19000..0x1CFFF)
+OBJ_LEN_BASE   = 0x1D000 # u32[64]   (256 B: 0x1D000..0x1D0FF)
+OBJ_PKEY_BASE  = 0x1D400 # u8[1024]  (64 objs * 16 props)
+OBJ_PTAG_BASE  = 0x1D800 # u8[1024]
+OBJ_PVAL_BASE  = 0x1DC00 # f64[1024] (0x1DC00..0x1FBFF)
+
+RES_TAG        = 0xFF00
+RES_VAL        = 0xFF08
+
+TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+
+# Token Kinds
+TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
+TK_PLUS, TK_MINUS, TK_STAR, TK_SLASH, TK_MOD, TK_BANG = 6, 7, 8, 9, 10, 11
+TK_LPAREN, TK_RPAREN, TK_QMARK, TK_COLON = 12, 13, 14, 15
+TK_LT, TK_LE, TK_GT, TK_GE, TK_SEQ, TK_SNE, TK_AND, TK_OR = 16, 17, 18, 19, 20, 21, 22, 23
+# Phase 1b tokens
+TK_IDENT  = 24
+TK_SEMI   = 25
+TK_LBRACE = 26
+TK_RBRACE = 27
+TK_ASSIGN = 28
+TK_LET    = 29
+TK_VAR    = 30
+TK_IF     = 31
+TK_ELSE   = 32
+TK_WHILE  = 33
+TK_RETURN = 34
+# Phase 1c tokens
+TK_FUNCTION = 35
+TK_COMMA    = 36
+TK_FOR      = 37
+# Phase 2a tokens
+TK_STR      = 38
+TK_LBRACKET = 39
+TK_RBRACKET = 40
+TK_DOT      = 41
+# Phase 3a tokens
+TK_TRY      = 42
+TK_CATCH    = 43
+TK_THROW    = 44
+TK_TYPEOF   = 45
+# Phase 3b tokens
+TK_BREAK    = 46
+TK_CONTINUE = 47
+TK_PLUSEQ   = 48
+TK_MINUSEQ  = 49
+TK_PLUSPLUS = 50
+TK_MINUSMINUS = 51
+TK_EQ       = 52
+TK_NE       = 53
+TK_NAN      = 54
+TK_INF      = 55
+TK_ARROW    = 56  # =>
+TK_THIS     = 57
+TK_NEW      = 58
+TK_VOID     = 59
+TK_CLASS    = 60
+TK_EXTENDS  = 61
+TK_ASYNC    = 62
+TK_AWAIT    = 63
+TK_DO       = 64
+TK_FINALLY  = 65
+TK_CONST    = 66
+TK_SWITCH   = 67
+TK_CASE     = 68
+TK_DEFAULT  = 69
+TK_INSTOF   = 70
+
+# Bytecode Opcodes
+OP_HALT, OP_PUSH_UNDEF, OP_PUSH_NULL, OP_PUSH_TRUE, OP_PUSH_FALSE, OP_PUSH_NUM = 0, 1, 2, 3, 4, 5
+OP_NEG, OP_POS, OP_NOT = 6, 7, 8
+OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_MOD = 9, 10, 11, 12, 13
+OP_SEQ, OP_SNE, OP_LT, OP_LE, OP_GT, OP_GE = 14, 15, 16, 17, 18, 19
+OP_JMP, OP_JMP_IF_FALSE, OP_JMP_IF_TRUE, OP_JMP_FALSE_POP = 20, 21, 22, 23
+# Phase 1b opcodes
+OP_POP       = 24
+OP_SET_RES   = 25  # pop top -> RES_TAG / RES_VAL
+OP_LOAD_VAR  = 26  # + u8 slot
+OP_STORE_VAR = 27  # + u8 slot (peeks top, stores into var slot)
+# Phase 1c opcodes
+OP_CALL      = 28  # + u8 fn_id + u8 argc
+OP_RET       = 29  # return top-of-stack from function (or HALT if csp == 0)
+# Phase 2a opcodes
+OP_PUSH_STR  = 30  # + u16 str_id
+OP_NEW_ARR   = 31  # + u8 count
+OP_GET_ELEM  = 32  # pop idx, pop arr -> push arr[idx]
+OP_SET_ELEM  = 33  # pop val, pop idx, pop arr -> arr[idx] = val, push val
+OP_GET_LEN   = 34  # pop str/arr -> push length (f64)
+# Phase 2b opcodes
+OP_NEW_OBJ   = 35  # push empty obj_id
+OP_GET_PROP  = 36  # + u8 sym_id (pop obj/str/arr -> push prop or length)
+OP_SET_PROP  = 37  # + u8 sym_id (pop val, pop obj -> obj.prop = val, push val)
+OP_INIT_PROP = 38  # + u8 sym_id (pop val, peek obj -> obj.prop = val, keep obj on stack)
+# Phase 3a opcodes
+OP_TRY_PUSH  = 39  # + u16 catch_pc
+OP_TRY_POP   = 40
+OP_THROW     = 41  # pop val -> unwind to catch_pc or return -5
+OP_TYPEOF    = 42  # replace top with static typeof string id
+# Phase 3b/3c opcodes
+OP_POST_INC  = 43  # + u8 sym (push old, var[sym] += 1)
+OP_POST_DEC  = 44  # + u8 sym (push old, var[sym] -= 1)
+OP_EQ        = 45  # loose ==
+OP_NE        = 46  # loose !=
+OP_ARR_PUSH  = 47  # (arr, val) -> new len
+OP_ARR_POP   = 48  # (arr) -> popped val or undefined
+OP_PUSH_NAN  = 49
+OP_PUSH_INF  = 50
+# DOD Frame-Relative Local Opcodes (BP + slot)
+OP_LOAD_LOC  = 51  # + u8 slot
+OP_STORE_LOC = 52  # + u8 slot (peeks top, stores into stack[bp + slot])
+OP_INC_LOC   = 53  # + u8 slot
+OP_DEC_LOC   = 54  # + u8 slot
+# Phase 4a: First-Class Functions
+OP_PUSH_FN   = 55  # + u8 fn_idx -> pushes TAG_FN (closure with 0 upvals)
+OP_CALL_VAL  = 56  # + u8 call_argc (stack: [callee, arg0..argN-1] -> [ret])
+OP_MAKE_CLOS = 57  # + u8 fn_idx + u8 n_upvals -> captures BP[0..n-1] into CLOS_ENV, pushes TAG_FN(clos_id)
+OP_LOAD_UPV  = 58  # + u8 slot -> pushes CLOS_ENV[cur_clos * 4 + slot]
+# Phase 5a: this, new, method calls
+OP_LOAD_THIS = 59  # pushes current (this_tag, this_val)
+OP_NEW_CALL  = 60  # + u8 argc (stack: [ctor, arg0..argN-1] -> [new_obj])
+OP_CALL_METH = 61  # + u8 sym_id + u8 argc (stack: [recv, arg0..argN-1] -> [ret], binds this=recv)
+OP_SET_FPROTO = 62 # + u8 fn_idx (pops proto_obj, sets FN_PROTO_BASE[fn_idx] = proto_obj)
+# Phase 5c: extends & native Math
+OP_LINK_PROTO = 63 # + u8 base_sym (peeks child_proto on stack, sets its proto = FN_PROTO_BASE[VAR[base_sym]])
+OP_MATH1      = 64 # + u8 kind (0=abs, 1=floor, 2=ceil, 3=sqrt)
+OP_MATH2      = 65 # + u8 kind (0=min, 1=max)
+# Phase 7: Promises & Microtask Queue
+OP_PROM_RES   = 66 # pops val -> allocates resolved Promise, pushes TAG_PROM
+OP_PROM_THEN  = 67 # pops fn, pops prom -> enqueues microtask (fn, val), pushes prom
+# Phase 8a/8b: Zero-Copy TypedArrays & JSON
+OP_NEW_TA     = 68 # + u8 kind (0=f32,1=u8,2=i32,3=f64); pops len -> pushes TAG_F32ARR
+OP_JSON_STR   = 69 # pops val -> pushes JSON string (TAG_STR)
+# Phase 9 & 11: Core constructors & async/await
+OP_TO_NUM     = 70 # Number(x)
+OP_TO_STR     = 71 # String(x)
+OP_TO_BOOL    = 72 # Boolean(x)
+OP_IS_ARR     = 73 # Array.isArray(x)
+OP_AWAIT      = 74 # unwrap TAG_PROM -> (PROM_TAG, PROM_VAL), else passthrough
+# Rich Stdlib & ES6
+OP_DUP        = 75 # duplicate top of stack
+OP_INDEXOF    = 76 # (arr/str, val/sub) -> index or -1
+OP_CHARCODE   = 77 # (str, idx) -> charCodeAt
+OP_OBJ_KEYS   = 78 # (obj) -> Array of key strings
+OP_ARR_JOIN   = 79 # (arr, sep_str) -> joined string
+OP_STR_SLICE  = 80 # (str, start, end) -> sliced string
+OP_INSTOF     = 81 # (obj, ctor_fn) -> bool (walks OBJ_PROTO_BASE == FN_PROTO_BASE[ctor])
+
+# Function indices
+FN_LEAF_IS_WS          = 0
+FN_LEAF_IS_DIGIT       = 1
+FN_LEAF_IS_IDENT_START = 2
+FN_LEAF_IS_IDENT_PART  = 3
+FN_LEAF_IS_TRUTHY      = 4
+FN_LEAF_STRICT_EQ      = 5
+FN_LEAF_EMIT_U8        = 6
+FN_LEAF_TO_NUMBER      = 7
+FN_LEAF_LOOSE_EQ       = 8
+FN_LEAF_PATCH_U16      = 9
+FN_LEAF_FIND_LOCAL     = 10
+FN_LEAF_FIND_UPVAL     = 11
+FN_LEAF_PROTO_LOOKUP   = 12
+FN_LEAF_ALLOC_OBJ      = 13
+FN_LEAF_SET_FN_PC      = 14
+FN_LEAF_SKIP_WS_PTR    = 15
+FN_LEAF_STR_TO_NUM     = 16
+FN_LEAF_TO_STRING      = 17
+FN_INTERN_IDENT        = 18
+FN_STR_ALLOC           = 19
+FN_STR_CONCAT          = 20
+FN_STR_EQ              = 21
+FN_GC_MARK             = 22
+FN_LEX                 = 23
+FN_PARSE_EXPR          = 24
+FN_PARSE_STMT          = 25
+FN_VM_EXEC             = 26
+FN_EVAL                = 27
+
+

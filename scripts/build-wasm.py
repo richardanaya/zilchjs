@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""
+Build driver for zerolang-js-wasm.
+Assembles build/js_vm.wasm and src/wasm32/*.hex from modular scripts/engine/*.py.
+"""
+import json
+import os
+from engine.wasm_emit import uleb, sleb, I32, F64
+from engine.layout import *
+from engine.leaves import (
+    build_leaf_is_ws, build_leaf_is_digit, build_leaf_is_ident_start,
+    build_leaf_is_ident_part, build_leaf_is_truthy, build_leaf_strict_eq,
+    build_leaf_emit_u8, build_leaf_to_number, build_leaf_loose_eq,
+    build_leaf_patch_u16, build_leaf_find_local, build_leaf_find_upval,
+    build_leaf_proto_lookup, build_leaf_alloc_obj, build_leaf_set_fn_pc,
+    build_leaf_skip_ws_ptr, build_leaf_str_to_num, build_leaf_to_string,
+    build_intern_ident, build_str_alloc, build_str_concat, build_str_eq,
+    build_gc_mark,
+)
+from engine.lexer import build_lex
+from engine.compiler import build_parse_expr, build_parse_stmt
+from engine.vm import build_vm_exec, build_eval
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def section(sec_id: int, payload: bytes) -> bytes:
+    return bytes([sec_id]) + uleb(len(payload)) + payload
+
+
+def main():
+    funcs = [
+        ("leaf_is_ws",          build_leaf_is_ws(),          0),  # (i32) -> i32
+        ("leaf_is_digit",       build_leaf_is_digit(),       0),  # (i32) -> i32
+        ("leaf_is_ident_start", build_leaf_is_ident_start(), 0),  # (i32) -> i32
+        ("leaf_is_ident_part",  build_leaf_is_ident_part(),  0),  # (i32) -> i32
+        ("leaf_is_truthy",      build_leaf_is_truthy(),      1),  # (i32, f64) -> i32
+        ("leaf_strict_eq",      build_leaf_strict_eq(),      2),  # (i32, f64, i32, f64) -> i32
+        ("leaf_emit_u8",        build_leaf_emit_u8(),        3),  # (i32, i32, i32) -> i32
+        ("leaf_to_number",      build_leaf_to_number(),      6),  # (i32, f64) -> f64
+        ("leaf_loose_eq",       build_leaf_loose_eq(),       2),  # (i32, f64, i32, f64) -> i32
+        ("leaf_patch_u16",      build_leaf_patch_u16(),      3),  # (i32, i32, i32) -> i32
+        ("leaf_find_local",     build_leaf_find_local(),     0),  # (i32) -> i32
+        ("leaf_find_upval",     build_leaf_find_upval(),     0),  # (i32) -> i32
+        ("leaf_proto_lookup",   build_leaf_proto_lookup(),   4),  # (i32, i32) -> i32
+        ("leaf_alloc_obj",      build_leaf_alloc_obj(),      0),  # (i32) -> i32
+        ("leaf_set_fn_pc",      build_leaf_set_fn_pc(),      4),  # (i32, i32) -> i32
+        ("leaf_skip_ws_ptr",    build_leaf_skip_ws_ptr(),    4),  # (i32, i32) -> i32
+        ("leaf_str_to_num",     build_leaf_str_to_num(),     7),  # (i32) -> f64
+        ("leaf_to_string",      build_leaf_to_string(),      1),  # (i32, f64) -> i32
+        ("intern_ident",        build_intern_ident(),        4),  # (i32, i32) -> i32
+        ("str_alloc",           build_str_alloc(),           4),  # (i32, i32) -> i32
+        ("str_concat",          build_str_concat(),          4),  # (i32, i32) -> i32
+        ("str_eq",              build_str_eq(),              4),  # (i32, i32) -> i32
+        ("gc_mark",             build_gc_mark(),             5),  # () -> i32
+        ("lex",                 build_lex(),                 4),  # (i32, i32) -> i32
+        ("parse_expr",          build_parse_expr(),          0),  # (i32) -> i32
+        ("parse_stmt",          build_parse_stmt(),          5),  # () -> i32
+        ("vm_exec",             build_vm_exec(),             5),  # () -> i32
+        ("eval",                build_eval(),                4),  # (i32, i32) -> i32
+    ]
+
+    types = [
+        ([I32],                [I32]),  # 0
+        ([I32, F64],           [I32]),  # 1
+        ([I32, F64, I32, F64], [I32]),  # 2
+        ([I32, I32, I32],      [I32]),  # 3
+        ([I32, I32],           [I32]),  # 4
+        ([],                   [I32]),  # 5
+        ([I32, F64],           [F64]),  # 6
+        ([I32],                [F64]),  # 7
+    ]
+    type_sec = bytearray(uleb(len(types)))
+    for ps, rs in types:
+        type_sec.append(0x60)
+        type_sec.extend(uleb(len(ps)) + bytes(ps))
+        type_sec.extend(uleb(len(rs)) + bytes(rs))
+
+    func_sec = bytearray(uleb(len(funcs)))
+    for _, _, tidx in funcs:
+        func_sec.extend(uleb(tidx))
+
+    mem_sec = b"\x01\x01\x03\x03"  # 3 pages = 192 KB (page 2 = DOD heap, page 3 = Float32Array slab)
+
+    exports = [
+        (b"memory",  0x02, 0),
+        (b"lex",     0x00, FN_LEX),
+        (b"eval",    0x00, FN_EVAL),
+        (b"gc_mark", 0x00, FN_GC_MARK),
+    ]
+    exp_sec = bytearray(uleb(len(exports)))
+    for name, kind, idx in exports:
+        exp_sec.extend(uleb(len(name)) + name + bytes([kind]) + uleb(idx))
+
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "src", "wasm32"), exist_ok=True)
+
+    code_sec = bytearray(uleb(len(funcs)))
+    lengths = {}
+    for name, fn, _ in funcs:
+        body = fn.encode_body()
+        lengths[name] = len(body)
+        code_sec.extend(uleb(len(body)) + body)
+        hex_path = os.path.join(ROOT, "src", "wasm32", f"{name}.hex")
+        with open(hex_path, "w") as hf:
+            hf.write(f"# {name} ({len(body)} bytes)\n")
+            for i in range(0, len(body), 32):
+                hf.write(body[i:i+32].hex() + "\n")
+
+    # Data section: static typeof strings at TYPEOF_DATA (0x2F00)
+    typeof_bytes = b"undefinedobjectbooleannumberstringnulltruefalseNaN"
+    data_payload = b"\x01\x00\x41" + sleb(TYPEOF_DATA) + b"\x0B" + uleb(len(typeof_bytes)) + typeof_bytes
+
+    wasm = (
+        b"\x00asm\x01\x00\x00\x00"
+        + section(1, bytes(type_sec))
+        + section(3, bytes(func_sec))
+        + section(5, mem_sec)
+        + section(7, bytes(exp_sec))
+        + section(10, bytes(code_sec))
+        + section(11, data_payload)
+    )
+
+    out_wasm = os.path.join(ROOT, "build", "js_vm.wasm")
+    with open(out_wasm, "wb") as wf:
+        wf.write(wasm)
+
+    # Also emit build/js_vm_shared.wasm (imported shared memory 0x03 + atomic gc_mark)
+    imp_sec = b"\x01\x03env\x06memory\x02\x03\x03\x03"
+    shared_exp = bytearray(uleb(3))
+    for name, kind, idx in [(b"lex", 0x00, FN_LEX), (b"eval", 0x00, FN_EVAL), (b"gc_mark", 0x00, FN_GC_MARK)]:
+        shared_exp.extend(uleb(len(name)) + name + bytes([kind]) + uleb(idx))
+    shared_code = bytearray(uleb(len(funcs)))
+    for name, fn, _ in funcs:
+        body = build_gc_mark(atomic=True).encode_body() if name == "gc_mark" else fn.encode_body()
+        shared_code.extend(uleb(len(body)) + body)
+    shared_wasm = (
+        b"\x00asm\x01\x00\x00\x00"
+        + section(1, bytes(type_sec))
+        + section(2, imp_sec)
+        + section(3, bytes(func_sec))
+        + section(7, bytes(shared_exp))
+        + section(10, bytes(shared_code))
+        + section(11, data_payload)
+    )
+    out_shared = os.path.join(ROOT, "build", "js_vm_shared.wasm")
+    with open(out_shared, "wb") as sf:
+        sf.write(shared_wasm)
+
+    proj_path = os.path.join(ROOT, "project.json")
+    with open(proj_path, "r") as pf:
+        proj = json.load(pf)
+    for r in proj["ranges"]:
+        if r["range_id"] in lengths:
+            r["used_length"] = lengths[r["range_id"]]
+    with open(proj_path, "w") as pf:
+        json.dump(proj, pf, indent=2)
+        pf.write("\n")
+
+    print(f"Built {out_wasm} ({len(wasm)} bytes): {lengths}")
+
+
+if __name__ == "__main__":
+    main()
