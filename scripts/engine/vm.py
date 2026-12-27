@@ -1153,9 +1153,50 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(RESI).i32_const(0x2F62).i32_const(1).call(FN_STR_ALLOC).call(FN_STR_CONCAT).local_set(RESI)
     push_val(lambda: f.i32_const(TAG_STR), lambda: f.local_get(RESI).f64_convert_i32_s())
     f.else_()
+    f.local_get(TA).i32_const(TAG_OBJ).i32_eq().if_()
+    # Format {"k0":v0,"k1":v1,...}
+    f.i32_const(0x2F60).i32_const(123).i32_store8()  # '{'
+    f.i32_const(0x2F61).i32_const(44).i32_store8()   # ','
+    f.i32_const(0x2F62).i32_const(125).i32_store8()  # '}'
+    f.i32_const(0x2F63).i32_const(34).i32_store8()   # '"'
+    f.i32_const(0x2F64).i32_const(58).i32_store8()   # ':'
+    f.i32_const(0x2F60).i32_const(1).call(FN_STR_ALLOC).local_set(RESI)
+    f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(OBJ_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.local_get(ARGC).i32_const(4).i32_shl().local_set(PSYM)
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
+    f.local_get(K).i32_const(0).i32_gt_s().if_()
+    f.local_get(RESI).i32_const(0x2F61).i32_const(1).call(FN_STR_ALLOC).call(FN_STR_CONCAT).local_set(RESI)
+    f.end()
+    # "key":
+    f.local_get(RESI).i32_const(0x2F63).i32_const(1).call(FN_STR_ALLOC).call(FN_STR_CONCAT).local_set(RESI)
+    f.i32_const(OBJ_PKEY_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_load8_u().local_set(IDX)
+    f.i32_const(SYM_OFF_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(SYM_LEN_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load()
+    f.call(FN_STR_ALLOC).local_set(IDX)
+    f.local_get(RESI).local_get(IDX).call(FN_STR_CONCAT).local_set(RESI)
+    f.local_get(RESI).i32_const(0x2F63).i32_const(2).call(FN_STR_ALLOC).call(FN_STR_CONCAT).local_set(RESI)  # '":'
+    # value
+    f.i32_const(OBJ_PTAG_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_load8_u().local_tee(TA)
+    f.i32_const(OBJ_PVAL_BASE).local_get(PSYM).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load()
+    f.call(FN_LEAF_TO_STRING).local_set(IDX)
+    f.local_get(TA).i32_const(TAG_STR).i32_eq().if_()
+    f.local_get(RESI).i32_const(0x2F63).i32_const(1).call(FN_STR_ALLOC).call(FN_STR_CONCAT).local_get(IDX).call(FN_STR_CONCAT)
+    f.i32_const(0x2F63).i32_const(1).call(FN_STR_ALLOC).call(FN_STR_CONCAT).local_set(RESI)
+    f.else_()
+    f.local_get(RESI).local_get(IDX).call(FN_STR_CONCAT).local_set(RESI)
+    f.end()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.local_get(RESI).i32_const(0x2F62).i32_const(1).call(FN_STR_ALLOC).call(FN_STR_CONCAT).local_set(RESI)
+    push_val(lambda: f.i32_const(TAG_STR), lambda: f.local_get(RESI).f64_convert_i32_s())
+    f.else_()
     f.local_get(TA).local_get(VA).call(FN_LEAF_TO_STRING).local_set(RESI)
     push_val(lambda: f.i32_const(TAG_STR), lambda: f.local_get(RESI).f64_convert_i32_s())
-    f.end().end()
+    f.end().end().end()
     br_dispatch(69)
 
     # 70: OP_TO_NUM (Number(x))
