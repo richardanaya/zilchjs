@@ -336,6 +336,7 @@ OP_STR_SUBSTR  = 158 # (str, start, len) -> substr via stdlib_str_substr
 OP_DATE_ISO    = 159 # (ms) -> ISO 8601 string via stdlib_date_to_iso
 OP_DATE_PARSE  = 160 # (str) -> epoch ms (f64) via stdlib_date_parse
 OP_DEF_PROP    = 161 # (obj, key_str, desc_obj) -> obj via stdlib_obj_def_prop
+OP_GET_DESC    = 162 # (obj, key_str) -> desc obj or undefined via stdlib_obj_get_desc
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -454,10 +455,12 @@ FN_STDLIB_OBJ_IS_EXT    = 112
 FN_STDLIB_DATE_ISO      = 113
 FN_STDLIB_DATE_PARSE    = 114
 FN_STDLIB_DEF_PROP      = 115
-FN_LEX                  = 116
-FN_PARSE_EXPR           = 117
-FN_PARSE_STMT           = 118
-FN_VM_EXEC              = 119
-FN_EVAL                 = 120
+FN_STDLIB_GET_DESC      = 116
+FN_STDLIB_NUM_EXP       = 117
+FN_LEX                  = 118
+FN_PARSE_EXPR           = 119
+FN_PARSE_STMT           = 120
+FN_VM_EXEC              = 121
+FN_EVAL                 = 122
 
 

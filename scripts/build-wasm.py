@@ -62,7 +62,7 @@ from engine.stdlib_string import (
     build_stdlib_encode_uri_comp, build_stdlib_decode_uri_comp,
     build_stdlib_btoa, build_stdlib_atob,
     build_stdlib_math_random, build_stdlib_str_locale_cmp,
-    build_leaf_num_is_int, build_leaf_num_is_safe_int,
+    build_leaf_num_is_int, build_leaf_num_is_safe_int, build_stdlib_num_to_exp,
 )
 from engine.stdlib_object import (
     build_stdlib_obj_from_entries, build_stdlib_str_codepoint_at,
@@ -71,7 +71,7 @@ from engine.stdlib_object import (
     build_stdlib_obj_seal, build_stdlib_obj_is_sealed,
     build_stdlib_obj_prevent_ext, build_stdlib_obj_is_ext,
     build_stdlib_reflect_own_keys, build_stdlib_reflect_has,
-    build_stdlib_obj_def_prop,
+    build_stdlib_obj_def_prop, build_stdlib_obj_get_desc,
 )
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -202,6 +202,8 @@ def main():
         ("stdlib_date_iso",      build_stdlib_date_to_iso(FN_STDLIB_DATE_PART), 16), # (f64) -> i32
         ("stdlib_date_parse",    build_stdlib_date_parse(FN_STDLIB_DATE_UTC), 7),    # (i32) -> f64
         ("stdlib_def_prop",      build_stdlib_obj_def_prop(), 3),                     # (i32, i32, i32) -> i32
+        ("stdlib_get_desc",      build_stdlib_obj_get_desc(), 4),                     # (i32, i32) -> i32
+        ("stdlib_num_exp",       build_stdlib_num_to_exp(),  12),                     # (f64, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
