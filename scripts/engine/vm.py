@@ -24,7 +24,10 @@ from .vm_bigint_arith import emit_vm_bigint_binop
 from .vm_toprim_fallback import (
     emit_vm_toprim_mark_phase, emit_vm_toprim_ret_hook, emit_vm_toprim_clear_phase,
 )
-from .vm_fn_props import emit_vm_fn_get_prop, emit_vm_fn_set_prop, FN_PLEN_BASE
+from .vm_fn_props import (
+    emit_vm_fn_get_prop, emit_vm_fn_set_prop,
+    FN_PLEN_BASE, FN_PKEY_BASE, FN_PVAL_BASE,
+)
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -1130,8 +1133,53 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
     emit_vm_gen_next(f, L, PSYM, ARGC, TA, push_val, lambda op: f.br(NUM_OPS - op + 1), opcode_num=61)
     f.end()
-    # If receiver is TAG_FN (fn.bind / fn.call / fn.apply)
+    # If receiver is TAG_FN (fn.bind / fn.call / fn.apply / own method e.g. assert.throws)
     f.local_get(THIST).i32_const(TAG_FN).i32_eq().if_()
+    # Check if method is NOT 'bind'('b'=98), 'apply'('a'=97), or 'call'('c'=99) -> own FN_P* method!
+    f.i32_const(SYM_OFF_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().local_tee(K)
+    f.i32_const(98).i32_ne()
+    f.local_get(K).i32_const(97).i32_ne().i32_and()
+    f.local_get(K).i32_const(99).i32_ne().i32_and().if_()
+    f.i32_const(VAL_STACK_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().local_tee(THISV)
+    f.i32_trunc_f64_s().local_tee(ARGC)
+    f.i32_const(128).i32_ge_s().if_()
+    f.i32_const(CLOS_FN_BASE).local_get(ARGC).i32_const(128).i32_sub().i32_add().i32_load8_u().local_set(ARGC)
+    f.end()
+    f.i32_const(FN_PLEN_BASE).local_get(ARGC).i32_add().i32_load8_u().local_set(TB)
+    f.local_get(ARGC).i32_const(2).i32_shl().local_set(PSYM)
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().if_().i32_const(-4).ret().end()
+    f.i32_const(FN_PKEY_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_load8_u()
+    f.local_get(IDX).i32_eq().if_()
+    f.i32_const(FN_PVAL_BASE).local_get(PSYM).local_get(K).i32_add().i32_const(3).i32_shl().i32_add()
+    f.f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.br(2)
+    f.end()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    # Enter own method on TAG_FN
+    f.local_get(ARGC).i32_const(128).i32_ge_s().if_()
+    f.local_get(ARGC).i32_const(128).i32_sub().local_tee(CLOS)
+    f.i32_const(CLOS_FN_BASE).i32_add().i32_load8_u().local_set(ARGC)
+    f.end()
+    f.local_get(RESI).local_set(SSP)
+    f.i32_const(FN_ARGC_BASE).local_get(ARGC).i32_add().i32_load8_u().local_set(TB)
+    f.local_get(TA).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
+    f.i32_const(TAG_STACK_BASE).local_get(SSP).local_get(K).i32_add().i32_add().i32_const(TAG_UNDEF).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(SSP).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.local_get(SSP).local_get(TB).i32_add().local_set(SP)
+    f.i32_const(FN_PC_BASE).local_get(ARGC).i32_const(1).i32_shl().i32_add().i32_load8_u()
+    f.i32_const(FN_PC_BASE + 1).local_get(ARGC).i32_const(1).i32_shl().i32_add().i32_load8_u().i32_const(8).i32_shl().i32_or()
+    f.local_set(PC)
+    f.br(NUM_OPS - 61 + 2)
+    f.end()
     # Check if method is 'bind' (SYM_OFF[IDX] == 'b' = 98)
     f.i32_const(SYM_OFF_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(98).i32_eq().if_()
     f.local_get(CSP).i32_const(1).i32_sub().local_set(CSP)
