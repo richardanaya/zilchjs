@@ -1,6 +1,7 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
 from .compiler_obj_lit import emit_parse_obj_accessor, emit_parse_obj_computed, emit_parse_obj_method
+from .expr_wellknown_sym import emit_parse_symbol_dot
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec
@@ -539,27 +540,13 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
-    # Symbol.for(key) / Symbol.keyFor(sym): SYM is "Symbol" (len=6, 'S'=83, 2nd='y'=121) followed by '.'
+    # Symbol.for(key) / Symbol.keyFor(sym) / well-known Symbol.<prop>: SYM is "Symbol" (len=6, 'S'=83, 2nd='y'=121) followed by '.'
     f.local_get(TK).i32_const(TK_DOT).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq().i32_and()
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().i32_const(83).i32_eq().i32_and()
     f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(121).i32_eq().i32_and().if_()
-    advance()  # '.'
-    peek_tk()
-    f.local_get(TK).i32_const(TK_FOR).i32_eq().local_set(BC)  # 1=for, 0=keyFor
-    advance()
-    peek_tk()
-    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
-    advance()
-    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
-    peek_tk()
-    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
-    advance()
-    f.local_get(BC).if_()
-    emit_u8_const(OP_SYM_FOR)
-    f.else_()
-    emit_u8_const(OP_SYM_KEY_FOR)
-    f.end()
+    C = dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM)
+    emit_parse_symbol_dot(f, C, emit_u8, emit_u8_const, peek_tk, advance)
     f.br(2)
     f.end()
 

@@ -15,6 +15,7 @@ from .stmt_finally import (
     emit_vm_fin_init, emit_vm_throw_fin_hook, emit_vm_ret_fin_hook,
     emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,
 )
+from .vm_toprim_binop import emit_vm_binop_rhs_toprim
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -48,7 +49,7 @@ def build_vm_exec() -> WasmFunc:
         f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_set(TA)
         f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
 
-    def load_bin_f64():
+    def load_bin_f64(op_code=None):
         # Fast-path: if both operands are TAG_NUM (99.9% of hot loops), skip FN_LEAF_TO_NUMBER calls!
         f.local_get(SP).i32_const(1).i32_sub().local_tee(SP)
         f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_set(TB)
@@ -56,6 +57,8 @@ def build_vm_exec() -> WasmFunc:
         f.local_get(SP).i32_const(1).i32_sub().local_tee(RESI)
         f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_set(TA)
         f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
+        if op_code is not None:
+            emit_vm_binop_rhs_toprim(f, L, op_code, num_ops=NUM_OPS)
         f.local_get(TA).i32_const(TAG_NUM).i32_ne().if_()
         f.local_get(TA).local_get(VA).call(FN_LEAF_TO_NUMBER).local_set(VA)
         f.end()
@@ -248,7 +251,7 @@ def build_vm_exec() -> WasmFunc:
         (12, lambda: f.local_get(VA).local_get(VB).f64_div()),
     ]:
         f.end()
-        load_bin_f64()
+        load_bin_f64(op_code)
         f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
         f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
         fn().f64_store()
@@ -256,7 +259,7 @@ def build_vm_exec() -> WasmFunc:
 
     # 13: OP_MOD with i32.rem_s fast-path for integers!
     f.end()
-    load_bin_f64()
+    load_bin_f64(13)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
     # Fast-path: if va == trunc(va) && vb == trunc(vb) && vb != 0 && |va| < 2e9 -> i32.rem_s
@@ -306,7 +309,7 @@ def build_vm_exec() -> WasmFunc:
         (19, lambda: f.local_get(VA).local_get(VB).f64_ge()),
     ]:
         f.end()
-        load_bin_f64()
+        load_bin_f64(op_code)
         f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
         f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
         cmp_fn().f64_convert_i32_s().f64_store()

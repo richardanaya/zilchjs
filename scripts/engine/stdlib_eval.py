@@ -43,7 +43,9 @@ def build_stdlib_eval_compile() -> WasmFunc:
     f.i32_const(ST_IN_FN).i32_load().local_set(OLD_INFN)
     f.i32_const(ST_LOC_COUNT).i32_load().local_set(OLD_LOC)
 
-    # 2. Record entry_pc = ST_BC_LEN (append after existing bytecode)
+    # 2. Emit OP_HALT guard so outer program cannot fall through into eval's appended bytecode,
+    #    then record entry_pc = ST_BC_LEN.
+    f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_HALT).call(FN_LEAF_EMIT_U8).drop()
     f.i32_const(ST_BC_LEN).i32_load().local_set(ENTRY_PC)
 
     # 3. Lex string data: FN_LEX(STR_DATA_BASE + STR_OFF_BASE[str_id], STR_LEN_BASE[str_id])

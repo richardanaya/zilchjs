@@ -1,0 +1,47 @@
+"""Standalone VM helper for RHS ToPrimitive (valueOf / toString) in binary ops."""
+
+from .wasm_emit import WasmFunc
+from .layout import TAG_OBJ, FN_STDLIB_FIND_PRIM_METHOD
+from .stdlib_object import emit_vm_prim_call
+
+NUM_OPS = 210
+
+
+def emit_vm_binop_rhs_toprim(
+    f: WasmFunc,
+    L: dict,
+    op_num: int,
+    prefer_str_expr=None,
+    num_ops: int = NUM_OPS,
+):
+    """Emit RHS ToPrimitive check for binary opcodes (OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_LT..OP_GE).
+
+    Preconditions:
+      - `SP` has been decremented by 1 and points at the RHS stack slot.
+      - `TB` holds the RHS tag and `VB` holds the raw RHS f64 payload (before `FN_LEAF_TO_NUMBER`).
+      - `PC` has already advanced past the 1-byte opcode (so `ret_pc_delta=-1` re-executes it).
+
+    If `TB == TAG_OBJ` and `FN_STDLIB_FIND_PRIM_METHOD(obj_id, prefer_str)` returns a callable
+    method (`>= 0`), pushes a 0-arg VM frame via `emit_vm_prim_call(..., ret_pc_delta=-1)`
+    so the return value lands in the RHS slot (`SP`) and the binary opcode re-runs, then
+    branches directly to `$dispatch` (`br(num_ops - op_num + 2)`).
+    """
+    SP = L["SP"]
+    TB = L["TB"]
+    VB = L["VB"]
+    ARGC = L["ARGC"]
+    PSYM = L["PSYM"]
+
+    f.local_get(TB).i32_const(TAG_OBJ).i32_eq().if_()
+    f.local_get(VB).i32_trunc_f64_s().local_tee(ARGC)
+    if prefer_str_expr is None:
+        f.i32_const(0)
+    elif callable(prefer_str_expr):
+        prefer_str_expr()
+    else:
+        f.i32_const(1 if prefer_str_expr else 0)
+    f.call(FN_STDLIB_FIND_PRIM_METHOD).local_tee(PSYM)
+    f.i32_const(0).i32_ge_s().if_()
+    emit_vm_prim_call(f, L, SP, PSYM, ARGC, ret_pc_delta=-1)
+    f.br(num_ops - op_num + 2)
+    f.end().end()

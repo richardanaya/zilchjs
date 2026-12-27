@@ -126,6 +126,7 @@ from engine.stdlib_bigint_ops import build_stdlib_bigint_as_int_n
 from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
 from engine.stdlib_math_f16 import build_leaf_math_f16round
 from engine.stdlib_atomics import build_stdlib_atomics_op, build_stdlib_atomics_cmpxchg
+from engine.str_esc_unicode import build_str_alloc_esc_unicode
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -184,7 +185,7 @@ def main():
         ("stdlib_arr_concat",    build_stdlib_arr_concat(),    4),  # (i32, i32) -> i32
         ("stdlib_str_repeat",    build_stdlib_str_repeat(),    4),  # (i32, i32) -> i32
         ("stdlib_arr_flat",      build_stdlib_arr_flat_depth(FN_STDLIB_ARR_FLAT), 4),  # (i32, i32) -> i32
-        ("str_alloc_esc",        build_str_alloc_esc(),        4),  # (i32, i32) -> i32
+        ("str_alloc_esc",        build_str_alloc_esc_unicode(), 4),  # (i32, i32) -> i32
         ("stdlib_str_pad",       build_stdlib_str_pad(),       8),  # (i32, i32, i32, i32) -> i32
         ("stdlib_arr_unshift",   build_stdlib_arr_unshift(),   9),  # (i32, i32, f64) -> i32
         ("stdlib_str_trim_side", build_stdlib_str_trim_side(), 4),  # (i32, i32) -> i32

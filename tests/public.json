@@ -389,6 +389,9 @@
     { "expr": "let u = Uint8Array.fromHex(\"deadbeef\"); u.length === 4 && u[0] === 222 && u.toHex() === \"deadbeef\"", "expect": true },
     { "expr": "let buf = new ArrayBuffer(8); let dv = new DataView(buf); dv.setFloat64(0, 3.14159265, false); Math.abs(dv.getFloat64(0, false) - 3.14159265) < 1e-8", "expect": true },
     { "expr": "Math.f16round(1.5) === 1.5 && Math.f16round(1.337) === 1.3369140625 && Math.sumPrecise([1e20, 1, -1e20]) === 1", "expect": true },
-    { "expr": "let a = new Int32Array(2); Atomics.store(a, 0, 10); let prev = Atomics.add(a, 0, 32); let cas = Atomics.compareExchange(a, 0, 42, 100); prev === 10 && cas === 42 && Atomics.load(a, 0) === 100", "expect": true }
+    { "expr": "let a = new Int32Array(2); Atomics.store(a, 0, 10); let prev = Atomics.add(a, 0, 32); let cas = Atomics.compareExchange(a, 0, 42, 100); prev === 10 && cas === 42 && Atomics.load(a, 0) === 100", "expect": true },
+    { "expr": "eval(\"1\\u0009+\\u00091\") === 2 && \"\\x41\\u0042\" === \"AB\"", "expect": true },
+    { "expr": "typeof Symbol.toPrimitive === \"symbol\" && Symbol.iterator === Symbol.iterator && Symbol.toPrimitive !== Symbol.iterator", "expect": true },
+    { "expr": "let o = { valueOf: function() { return 5; } }; 10 - o === 5 && 4 * o === 20 && 20 / o === 4 && 3 < o", "expect": true }
   ]
 }
