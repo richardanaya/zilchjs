@@ -416,6 +416,7 @@ OP_SET_CLEAR   = 186 # (set_arr) -> undefined via stdlib_set_clear
 OP_DEEP_CLONE  = 187 # (val) -> deep-cloned val via stdlib_deep_clone
 OP_PROM_ALL_SETTLED = 188 # (arr) -> Promise resolving to [{status:"fulfilled", value}, ...]
 OP_PROM_RACE   = 189 # (arr) -> Promise resolving to first element
+OP_DATE_UTCSTR = 190 # (ms) -> "DDD, DD MMM YYYY HH:MM:SS GMT" via stdlib_date_utcstr
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -579,10 +580,12 @@ FN_STDLIB_PROMISE_ALL_SETTLED = 156
 FN_STDLIB_PROMISE_RACE     = 157
 FN_STDLIB_TA_FILL          = 158
 FN_STDLIB_STR_SPLIT_RE     = 159
-FN_LEX                     = 160
-FN_PARSE_EXPR              = 161
-FN_PARSE_STMT              = 162
-FN_VM_EXEC                 = 163
-FN_EVAL                    = 164
+FN_STDLIB_TA_SLICE         = 160
+FN_STDLIB_DATE_UTCSTR      = 161
+FN_LEX                     = 162
+FN_PARSE_EXPR              = 163
+FN_PARSE_STMT              = 164
+FN_VM_EXEC                 = 165
+FN_EVAL                    = 166
 
 

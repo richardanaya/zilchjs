@@ -1850,6 +1850,20 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # .toUTCString() (len=11,'t'=116, 2nd='U'=85, 3rd='T'=84) -> OP_DATE_UTCSTR
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(11).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().i32_const(116).i32_eq().i32_and()
+    f.local_get(OP).i32_const(2).i32_add().i32_load8_u().i32_const(85).i32_eq().i32_and()
+    f.local_get(OP).i32_const(3).i32_add().i32_load8_u().i32_const(84).i32_eq().i32_and().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_DATE_UTCSTR)
+    f.br(2)
+    f.end()
+
     # .toSpliced(start, del) (len=9,'t'=116, 2nd='S'=83) -> OP_ARR_TOSPLICE
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(9).i32_eq().i32_and()

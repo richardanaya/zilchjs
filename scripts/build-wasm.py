@@ -101,6 +101,8 @@ from engine.stdlib_clone import build_stdlib_deep_clone
 from engine.stdlib_promise_ext import build_stdlib_promise_all_settled, build_stdlib_promise_race
 from engine.stdlib_typed_array import build_stdlib_ta_fill
 from engine.stdlib_regex_split import build_stdlib_str_split_re
+from engine.stdlib_ta_slice import build_stdlib_ta_slice
+from engine.stdlib_date_utcstr import build_stdlib_date_to_utc_str
 from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -275,6 +277,8 @@ def main():
         ("stdlib_prom_race",     build_stdlib_promise_race(),        0),              # (i32) -> i32
         ("stdlib_ta_fill",       build_stdlib_ta_fill(),             1),              # (i32, f64) -> i32
         ("stdlib_str_split_re",  build_stdlib_str_split_re(FN_STDLIB_REGEX_HERE_FLAGS, FN_STDLIB_REGEX_SPLIT_FLAGS), 4), # (i32,i32)->i32
+        ("stdlib_ta_slice",      build_stdlib_ta_slice(),            3),              # (i32, i32, i32) -> i32
+        ("stdlib_date_utcstr",   build_stdlib_date_to_utc_str(FN_STDLIB_DATE_PART), 16), # (f64) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
