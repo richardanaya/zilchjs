@@ -204,7 +204,7 @@
       "range_id": "parse_stmt",
       "kind": "function",
       "capacity": 6144,
-      "used_length": 7634,
+      "used_length": 7790,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",

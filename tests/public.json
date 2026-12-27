@@ -236,6 +236,7 @@
     { "expr": "let s = 0; for (let i = 0, j = 10; i < 3; i++, j--) { s += j; } s;", "expect": 27 },
     { "expr": "[1, 2, 3].fill(7).join(\",\")", "expect": "7,7,7" },
     { "expr": "let x = 84; x /= 2; x;", "expect": 42 },
-    { "expr": "[10, 20, 42, 99].findIndex(x => x > 30)", "expect": 2 }
+    { "expr": "[10, 20, 42, 99].findIndex(x => x > 30)", "expect": 2 },
+    { "expr": "let r = 0; switch (1) { case 1: r += 10; case 2: r += 32; break; case 3: r += 100; } r;", "expect": 42 }
   ]
 }
