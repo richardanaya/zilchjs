@@ -89,7 +89,10 @@ def main():
     ]
 
     verified = []
+    proved = []
     failed = []
+    prove_failed = []
+    spec_dir = os.path.join(ROOT, "specs")
     with tempfile.TemporaryDirectory() as td:
         for name, fn in leaves:
             wasm = pack_single_leaf(name, fn)
@@ -103,9 +106,33 @@ def main():
             else:
                 failed.append({"name": name, "code": data.get("code"), "message": data.get("message")})
 
-    print(f"zero verify-wasm-leaf: {len(verified)}/{len(leaves)} leaves proved")
+            spec_path = os.path.join(spec_dir, f"{name}.spec.json")
+            if os.path.exists(spec_path):
+                hp = os.path.join(td, f"{name}.hex")
+                with open(hp, "w") as f:
+                    f.write(wasm.hex())
+                pres = subprocess.run(
+                    [ZERO, "--experimental=prove", "prove", "--hex", hp, "--spec", spec_path, "--target", "wasm32", "--func", name],
+                    capture_output=True, text=True,
+                )
+                pdata = json.loads(pres.stdout) if pres.stdout.strip().startswith("{") else {"ok": False, "message": pres.stderr.strip()}
+                if pdata.get("ok") and pdata.get("verdict") == "PROVED":
+                    proved.append({
+                        "name": name,
+                        "solver": pdata.get("solver"),
+                        "spec_sha256": pdata.get("spec_sha256"),
+                        "vc_set_sha256": pdata.get("vc_set_sha256"),
+                        "seal": pdata.get("seal"),
+                    })
+                else:
+                    prove_failed.append({"name": name, "code": pdata.get("code"), "message": pdata.get("message")})
+
+    print(f"zero verify-wasm-leaf: {len(verified)}/{len(leaves)} leaves verified")
     for f in failed:
         print(f"  NOTE {f['name']}: {f['code']} - {f['message']}")
+    print(f"zero prove (z3):       {len(proved)}/{len(proved) + len(prove_failed)} spec'd leaves PROVED")
+    for f in prove_failed:
+        print(f"  FAIL {f['name']}: {f['code']} - {f['message']}")
 
     manifest = {
         "schema": "zerolang-manifest-v2",
@@ -117,6 +144,7 @@ def main():
         "intent_digest": sha256_file(os.path.join(ROOT, "intent.md")),
         "project_digest": sha256_file(os.path.join(ROOT, "project.json")),
         "verified_leaves": verified,
+        "proved_leaves": proved,
     }
     out = os.path.join(ROOT, "manifest.json")
     with open(out, "w") as mf:

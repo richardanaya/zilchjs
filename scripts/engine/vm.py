@@ -1725,8 +1725,9 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().i32_const(ARR_EVAL_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().f64_store()
     f.end()
     f.else_()
-    f.local_get(IDX).i32_const(6).i32_eq().if_()  # findIndex: if acc==-1 && truthy(res), acc = idx-1
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().f64_const(-1.0).f64_eq()
+    f.local_get(IDX).i32_const(6).i32_eq().local_get(IDX).i32_const(7).i32_eq().i32_or().if_()  # 6=findIndex, 7=findLastIndex
+    f.local_get(IDX).i32_const(7).i32_eq()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().f64_const(-1.0).f64_eq().i32_or()
     f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).i32_and().if_()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
     f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(1).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().f64_const(1.0).f64_sub().f64_store()
