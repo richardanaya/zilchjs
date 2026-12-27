@@ -62,6 +62,10 @@ from engine.stdlib_base64 import build_stdlib_btoa, build_stdlib_atob
 from engine.stdlib_num_extra import build_leaf_num_is_int, build_leaf_num_is_safe_int
 from engine.stdlib_arr_extra4 import build_stdlib_arr_to_spliced
 from engine.stdlib_str_extra3 import build_stdlib_str_from_codepoint
+from engine.stdlib_math_extra5 import (
+    build_leaf_math_asinh, build_leaf_math_acosh, build_leaf_math_atanh,
+)
+from engine.stdlib_prng import build_stdlib_math_random, build_stdlib_str_locale_cmp
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -171,6 +175,11 @@ def main():
         ("leaf_num_is_safe",     build_leaf_num_is_safe_int(),  1),   # (i32, f64) -> i32
         ("stdlib_arr_tosplice",  build_stdlib_arr_to_spliced(), 3),   # (i32, i32, i32) -> i32
         ("stdlib_str_from_cp",   build_stdlib_str_from_codepoint(), 0), # (i32) -> i32
+        ("leaf_math_asinh",      build_leaf_math_asinh(FN_LEAF_MATH_LOG), 10), # (f64) -> f64
+        ("leaf_math_acosh",      build_leaf_math_acosh(FN_LEAF_MATH_LOG), 10), # (f64) -> f64
+        ("leaf_math_atanh",      build_leaf_math_atanh(FN_LEAF_MATH_LOG), 10), # (f64) -> f64
+        ("stdlib_math_rand",     build_stdlib_math_random(),   15),  # () -> f64
+        ("stdlib_str_lcmp",      build_stdlib_str_locale_cmp(), 4),  # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -194,6 +203,7 @@ def main():
         ([F64, I32],           [I32]),  # 12
         ([F64, F64],           [F64]),  # 13
         ([I32, I32, I32, F64], [I32]),  # 14
+        ([],                   [F64]),  # 15
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

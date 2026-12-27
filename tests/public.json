@@ -280,6 +280,9 @@
     { "expr": "let b = btoa(\"zerolang\"); b + \"|\" + atob(b)", "expect": "emVyb2xhbmc=|zerolang" },
     { "expr": "Number.isInteger(42) && !Number.isInteger(4.2) && Number.isSafeInteger(9007199254740991) && !Number.isSafeInteger(9007199254740992)", "expect": true },
     { "expr": "let a = [1, 2, 3, 4]; let b = a.toSpliced(1, 2); a.join(\",\") + \"|\" + b.join(\",\")", "expect": "1,2,3,4|1,4" },
-    { "expr": "String.fromCodePoint(65) + String.fromCodePoint(90)", "expect": "AZ" }
+    { "expr": "String.fromCodePoint(65) + String.fromCodePoint(90)", "expect": "AZ" },
+    { "expr": "Math.abs(Math.asinh(0)) < 0.0001 && Math.abs(Math.acosh(1)) < 0.0001 && Math.abs(Math.atanh(0)) < 0.0001", "expect": true },
+    { "expr": "let r1 = Math.random(); let r2 = Math.random(); r1 >= 0 && r1 < 1 && r2 >= 0 && r2 < 1 && r1 !== r2", "expect": true },
+    { "expr": "\"apple\".localeCompare(\"banana\") < 0 && \"b\".localeCompare(\"b\") === 0 && \"z\".localeCompare(\"a\") > 0", "expect": true }
   ]
 }

@@ -326,6 +326,8 @@ OP_BASE64      = 148 # + u8 is_decode (0=btoa, 1=atob)
 OP_NUM_PRED    = 149 # + u8 is_safe (0=Number.isInteger, 1=Number.isSafeInteger)
 OP_ARR_TOSPLICE = 150 # (arr, start, del_count) -> new spliced array (non-mutating)
 OP_FROM_CP     = 151 # (cp) -> UTF-8 string from code point
+OP_MATH_RAND   = 152 # () -> f64 in [0, 1)
+OP_STR_LCMP    = 153 # (a, b) -> -1, 0, or 1 via localeCompare
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -424,10 +426,15 @@ FN_LEAF_NUM_IS_INT      = 92
 FN_LEAF_NUM_IS_SAFE     = 93
 FN_STDLIB_ARR_TOSPLICE  = 94
 FN_STDLIB_STR_FROM_CP   = 95
-FN_LEX                  = 96
-FN_PARSE_EXPR           = 97
-FN_PARSE_STMT           = 98
-FN_VM_EXEC              = 99
-FN_EVAL                 = 100
+FN_LEAF_MATH_ASINH      = 96
+FN_LEAF_MATH_ACOSH      = 97
+FN_LEAF_MATH_ATANH      = 98
+FN_STDLIB_MATH_RAND     = 99
+FN_STDLIB_STR_LCMP      = 100
+FN_LEX                  = 101
+FN_PARSE_EXPR           = 102
+FN_PARSE_STMT           = 103
+FN_VM_EXEC              = 104
+FN_EVAL                 = 105
 
 

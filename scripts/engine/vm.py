@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 152  # opcodes 0..151
+    NUM_OPS = 154  # opcodes 0..153
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2214,8 +2214,17 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(16).i32_eq().if_(F64)
     f.local_get(VA).call(FN_LEAF_MATH_ASIN)
     f.else_()
+    f.local_get(IDX).i32_const(17).i32_eq().if_(F64)
     f.local_get(VA).call(FN_LEAF_MATH_ACOS)
-    f.end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().f64_store()
+    f.else_()
+    f.local_get(IDX).i32_const(18).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_ASINH)
+    f.else_()
+    f.local_get(IDX).i32_const(19).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_ACOSH)
+    f.else_()
+    f.local_get(VA).call(FN_LEAF_MATH_ATANH)
+    f.end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().f64_store()
     br_dispatch(134)
 
     # 135: OP_MATH_IMUL (a, b -> Math.imul(a, b))
@@ -2411,6 +2420,22 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(151)
+
+    # 152: OP_MATH_RAND (() -> f64 in [0, 1))
+    f.end()
+    f.call(FN_STDLIB_MATH_RAND).local_set(VA)
+    push_val(lambda: f.i32_const(TAG_NUM), lambda: f.local_get(VA))
+    br_dispatch(152)
+
+    # 153: OP_STR_LCMP (a, b -> -1, 0, or 1)
+    f.end()
+    pop_a()  # VA = b_id
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_STR_LCMP).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(153)
 
     # $default (unknown opcode)
     f.end()
