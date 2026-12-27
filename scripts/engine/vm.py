@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 154  # opcodes 0..153
+    NUM_OPS = 157  # opcodes 0..156
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2436,6 +2436,47 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(153)
+
+    # 154: OP_OBJ_GET_PROTO (obj -> proto obj or null)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_GET_PROTO).local_set(IDX)
+    f.local_get(IDX).i32_const(0).i32_lt_s().if_()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NULL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.else_()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_OBJ).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    f.end()
+    br_dispatch(154)
+
+    # 155: OP_OBJ_SET_PROTO (obj, proto -> obj)
+    f.end()
+    pop_a()  # TA, VA = proto
+    f.local_get(TA).i32_const(TAG_OBJ).i32_eq().if_(I32)
+    f.local_get(VA).i32_trunc_f64_s()
+    f.else_()
+    f.i32_const(-1)
+    f.end().local_set(K)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).call(FN_STDLIB_SET_PROTO).drop()
+    br_dispatch(155)
+
+    # 156: OP_OBJ_FREEZE + u8 is_check (0=freeze, 1=isFrozen)
+    f.end()
+    read_u8()  # IDX = is_check
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
+    f.local_get(IDX).if_()
+    f.local_get(K).call(FN_STDLIB_OBJ_IS_FROZEN).local_set(TB)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(TB).f64_convert_i32_s().f64_store()
+    f.else_()
+    f.local_get(K).call(FN_STDLIB_OBJ_FREEZE).drop()
+    f.end()
+    br_dispatch(156)
 
     # $default (unknown opcode)
     f.end()

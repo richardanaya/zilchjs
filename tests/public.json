@@ -283,6 +283,8 @@
     { "expr": "String.fromCodePoint(65) + String.fromCodePoint(90)", "expect": "AZ" },
     { "expr": "Math.abs(Math.asinh(0)) < 0.0001 && Math.abs(Math.acosh(1)) < 0.0001 && Math.abs(Math.atanh(0)) < 0.0001", "expect": true },
     { "expr": "let r1 = Math.random(); let r2 = Math.random(); r1 >= 0 && r1 < 1 && r2 >= 0 && r2 < 1 && r1 !== r2", "expect": true },
-    { "expr": "\"apple\".localeCompare(\"banana\") < 0 && \"b\".localeCompare(\"b\") === 0 && \"z\".localeCompare(\"a\") > 0", "expect": true }
+    { "expr": "\"apple\".localeCompare(\"banana\") < 0 && \"b\".localeCompare(\"b\") === 0 && \"z\".localeCompare(\"a\") > 0", "expect": true },
+    { "expr": "let p = { a: 42 }; let c = {}; Object.setPrototypeOf(c, p); Object.getPrototypeOf(c) === p && c.a === 42", "expect": true },
+    { "expr": "let o = { x: 1 }; let before = Object.isFrozen(o); Object.freeze(o); !before && Object.isFrozen(o)", "expect": true }
   ]
 }

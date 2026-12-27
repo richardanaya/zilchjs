@@ -328,6 +328,9 @@ OP_ARR_TOSPLICE = 150 # (arr, start, del_count) -> new spliced array (non-mutati
 OP_FROM_CP     = 151 # (cp) -> UTF-8 string from code point
 OP_MATH_RAND   = 152 # () -> f64 in [0, 1)
 OP_STR_LCMP    = 153 # (a, b) -> -1, 0, or 1 via localeCompare
+OP_OBJ_GET_PROTO = 154 # (obj) -> proto obj or null
+OP_OBJ_SET_PROTO = 155 # (obj, proto) -> obj
+OP_OBJ_FREEZE  = 156 # + u8 is_check (0=freeze, 1=isFrozen)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -431,10 +434,14 @@ FN_LEAF_MATH_ACOSH      = 97
 FN_LEAF_MATH_ATANH      = 98
 FN_STDLIB_MATH_RAND     = 99
 FN_STDLIB_STR_LCMP      = 100
-FN_LEX                  = 101
-FN_PARSE_EXPR           = 102
-FN_PARSE_STMT           = 103
-FN_VM_EXEC              = 104
-FN_EVAL                 = 105
+FN_STDLIB_GET_PROTO     = 101
+FN_STDLIB_SET_PROTO     = 102
+FN_STDLIB_OBJ_FREEZE    = 103
+FN_STDLIB_OBJ_IS_FROZEN = 104
+FN_LEX                  = 105
+FN_PARSE_EXPR           = 106
+FN_PARSE_STMT           = 107
+FN_VM_EXEC              = 108
+FN_EVAL                 = 109
 
 

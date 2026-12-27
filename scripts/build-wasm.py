@@ -66,6 +66,8 @@ from engine.stdlib_math_extra5 import (
     build_leaf_math_asinh, build_leaf_math_acosh, build_leaf_math_atanh,
 )
 from engine.stdlib_prng import build_stdlib_math_random, build_stdlib_str_locale_cmp
+from engine.stdlib_proto import build_stdlib_obj_get_proto, build_stdlib_obj_set_proto
+from engine.stdlib_freeze import build_stdlib_obj_freeze, build_stdlib_obj_is_frozen
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -180,6 +182,10 @@ def main():
         ("leaf_math_atanh",      build_leaf_math_atanh(FN_LEAF_MATH_LOG), 10), # (f64) -> f64
         ("stdlib_math_rand",     build_stdlib_math_random(),   15),  # () -> f64
         ("stdlib_str_lcmp",      build_stdlib_str_locale_cmp(), 4),  # (i32, i32) -> i32
+        ("stdlib_get_proto",     build_stdlib_obj_get_proto(),  0),  # (i32) -> i32
+        ("stdlib_set_proto",     build_stdlib_obj_set_proto(),  4),  # (i32, i32) -> i32
+        ("stdlib_obj_freeze",    build_stdlib_obj_freeze(),     0),  # (i32) -> i32
+        ("stdlib_obj_is_frozen", build_stdlib_obj_is_frozen(),  0),  # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
