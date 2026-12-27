@@ -331,6 +331,10 @@ def build_parse_stmt() -> WasmFunc:
     # while (cond) stmt
     f.local_get(TK).i32_const(TK_WHILE).i32_eq().if_()
     advance()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    emit_u8_const(OP_PUSH_UNDEF)
+    emit_u8_const(OP_SET_RES)
+    f.end()
     f.i32_const(ST_BC_LEN).i32_load().local_set(LPC)
     f.i32_const(ST_LOOP_CONT).local_get(LPC).i32_store()
     emit_label_bind_cont(f, LPC, BC)
@@ -553,6 +557,10 @@ def build_parse_stmt() -> WasmFunc:
     # for (let x of arr) body  OR  for (init; cond; step) body
     f.local_get(TK).i32_const(TK_FOR).i32_eq().if_()
     advance()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    emit_u8_const(OP_PUSH_UNDEF)
+    emit_u8_const(OP_SET_RES)
+    f.end()
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
