@@ -318,6 +318,8 @@ OP_MATH_HYPOT  = 140 # (a, b) -> Math.hypot(a, b)
 OP_NUM_FMT     = 141 # + u8 mode (0=toFixed, 1=toRadix)
 OP_ARR_TOREV   = 142 # (arr) -> new reversed array (non-mutating)
 OP_ARR_CPWITH  = 143 # (arr, target, start, end) -> arr via copyWithin
+OP_ARR_TOSORT  = 144 # (arr) -> new sorted array (non-mutating)
+OP_ARR_WITH    = 145 # (arr, idx, val) -> new array with elem replaced
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -398,10 +400,17 @@ FN_STDLIB_NUM_RADIX     = 74
 FN_STDLIB_NUM_FIXED     = 75
 FN_STDLIB_ARR_TOREV     = 76
 FN_STDLIB_ARR_CPWITH    = 77
-FN_LEX                  = 78
-FN_PARSE_EXPR           = 79
-FN_PARSE_STMT           = 80
-FN_VM_EXEC              = 81
-FN_EVAL                 = 82
+FN_STDLIB_ARR_TOSORT    = 78
+FN_STDLIB_ARR_WITH      = 79
+FN_LEAF_MATH_SINH       = 80
+FN_LEAF_MATH_COSH       = 81
+FN_LEAF_MATH_TANH       = 82
+FN_LEAF_MATH_EXPM1      = 83
+FN_LEAF_MATH_LOG1P      = 84
+FN_LEX                  = 85
+FN_PARSE_EXPR           = 86
+FN_PARSE_STMT           = 87
+FN_VM_EXEC              = 88
+FN_EVAL                 = 89
 
 

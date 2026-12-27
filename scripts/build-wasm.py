@@ -49,6 +49,11 @@ from engine.stdlib_math_extra2 import (
 )
 from engine.stdlib_str_extra2 import build_stdlib_num_to_radix, build_stdlib_num_to_fixed
 from engine.stdlib_arr_extra2 import build_stdlib_arr_to_reversed, build_stdlib_arr_copy_within
+from engine.stdlib_arr_extra3 import build_stdlib_arr_to_sorted, build_stdlib_arr_with
+from engine.stdlib_math_extra3 import (
+    build_leaf_math_sinh, build_leaf_math_cosh, build_leaf_math_tanh,
+    build_leaf_math_expm1, build_leaf_math_log1p,
+)
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -140,6 +145,13 @@ def main():
         ("stdlib_num_fixed",     build_stdlib_num_to_fixed(),  12),  # (f64, i32) -> i32
         ("stdlib_arr_torev",     build_stdlib_arr_to_reversed(), 0), # (i32) -> i32
         ("stdlib_arr_cpwith",    build_stdlib_arr_copy_within(), 8), # (i32, i32, i32, i32) -> i32
+        ("stdlib_arr_tosort",    build_stdlib_arr_to_sorted(),  0),  # (i32) -> i32
+        ("stdlib_arr_with",      build_stdlib_arr_with(),      14),  # (i32, i32, i32, f64) -> i32
+        ("leaf_math_sinh",       build_leaf_math_sinh(FN_LEAF_MATH_EXP), 10),  # (f64) -> f64
+        ("leaf_math_cosh",       build_leaf_math_cosh(FN_LEAF_MATH_EXP), 10),  # (f64) -> f64
+        ("leaf_math_tanh",       build_leaf_math_tanh(FN_LEAF_MATH_EXP), 10),  # (f64) -> f64
+        ("leaf_math_expm1",      build_leaf_math_expm1(FN_LEAF_MATH_EXP), 10), # (f64) -> f64
+        ("leaf_math_log1p",      build_leaf_math_log1p(FN_LEAF_MATH_LOG), 10), # (f64) -> f64
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -162,6 +174,7 @@ def main():
         ([I32, I32, I32],      [F64]),  # 11
         ([F64, I32],           [I32]),  # 12
         ([F64, F64],           [F64]),  # 13
+        ([I32, I32, I32, F64], [I32]),  # 14
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

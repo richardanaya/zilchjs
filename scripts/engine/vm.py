@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 144  # opcodes 0..143
+    NUM_OPS = 146  # opcodes 0..145
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2193,8 +2193,23 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(9).i32_eq().if_(F64)
     f.local_get(VA).call(FN_LEAF_MATH_CBRT)
     f.else_()
+    f.local_get(IDX).i32_const(10).i32_eq().if_(F64)
     f.local_get(VA).call(FN_LEAF_MATH_ATAN)
-    f.end().end().end().end().end().end().end().end().end().end().f64_store()
+    f.else_()
+    f.local_get(IDX).i32_const(11).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_SINH)
+    f.else_()
+    f.local_get(IDX).i32_const(12).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_COSH)
+    f.else_()
+    f.local_get(IDX).i32_const(13).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_TANH)
+    f.else_()
+    f.local_get(IDX).i32_const(14).i32_eq().if_(F64)
+    f.local_get(VA).call(FN_LEAF_MATH_EXPM1)
+    f.else_()
+    f.local_get(VA).call(FN_LEAF_MATH_LOG1P)
+    f.end().end().end().end().end().end().end().end().end().end().end().end().end().end().end().f64_store()
     br_dispatch(134)
 
     # 135: OP_MATH_IMUL (a, b -> Math.imul(a, b))
@@ -2297,6 +2312,26 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(143)
+
+    # 144: OP_ARR_TOSORT (arr -> new sorted arr)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_ARR_TOSORT).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(144)
+
+    # 145: OP_ARR_WITH (arr, idx, val -> new arr)
+    f.end()
+    pop_a(); f.local_get(TA).local_set(TB); f.local_get(VA).local_set(VB)  # val
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)                # idx
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).local_get(VB).call(FN_STDLIB_ARR_WITH).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(145)
 
     # $default (unknown opcode)
     f.end()
