@@ -403,6 +403,7 @@ def build_lex() -> WasmFunc:
     f.else_()
     f.i32_const(TOK_KIND_BASE).local_get(TOKN).i32_const(1).i32_sub().i32_add().i32_load8_u().local_set(C2)
     f.local_get(C2).i32_const(TK_NUM).i32_ne()
+    f.local_get(C2).i32_const(TK_BIGINT).i32_ne().i32_and()
     f.local_get(C2).i32_const(TK_IDENT).i32_ne().i32_and()
     f.local_get(C2).i32_const(TK_STR).i32_ne().i32_and()
     f.local_get(C2).i32_const(TK_RPAREN).i32_ne().i32_and()

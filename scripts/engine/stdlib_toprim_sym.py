@@ -96,7 +96,7 @@ def build_stdlib_find_prim_v2(
     # 1. Check [Symbol.toPrimitive] first (takes precedence over valueOf/toString)
     emit_find_symbol_toprimitive(f, OBJ, SLOT, sym_key=sym_key)
 
-    # 2. Fall back to valueOf / toString
+    # 2. Helper to look up a method by ASCII name
     def emit_try_method(name: str):
         for idx, ch in enumerate(name.encode("ascii")):
             f.i32_const(TOPRIM_SCRATCH + idx).i32_const(ch).i32_store8()
@@ -108,6 +108,9 @@ def build_stdlib_find_prim_v2(
         f.i32_const(OBJ_PVAL_BASE).local_get(SLOT).i32_const(3).i32_shl().i32_add()
         f.f64_load().i32_trunc_f64_s().ret()
         f.end().end()
+
+    # Also check interned "toPrimitive" key (stored by OP_INIT_PROP_DYN for [Symbol.toPrimitive])
+    emit_try_method("toPrimitive")
 
     f.local_get(PREFER_STR).if_()
     emit_try_method("toString")

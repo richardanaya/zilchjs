@@ -419,7 +419,7 @@ def main():
                 hf.write(body[i:i+32].hex() + "\n")
 
     # Data section: static typeof strings at TYPEOF_DATA (0x2F00)
-    typeof_bytes = b"undefinedobjectbooleannumberstringnulltruefalseNaNsymbolfunction"
+    typeof_bytes = b"undefinedobjectbooleannumberstringnulltruefalseNaNsymbolfunctionbigint"
     data_payload = b"\x01\x00\x41" + sleb(TYPEOF_DATA) + b"\x0B" + uleb(len(typeof_bytes)) + typeof_bytes
 
     wasm = (

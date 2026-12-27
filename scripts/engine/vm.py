@@ -740,9 +740,12 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(TA).i32_const(TAG_SYM).i32_eq().if_()
     f.i32_const(9).local_set(TA)
     f.else_()
+    f.local_get(TA).i32_const(TAG_BIGINT).i32_eq().if_()
+    f.i32_const(11).local_set(TA)
+    f.else_()
     f.local_get(TA).i32_const(TAG_ARR).i32_ge_s().if_()
     f.i32_const(1).local_set(TA)
-    f.end().end().end()
+    f.end().end().end().end()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
     f.local_get(TA).f64_convert_i32_s().f64_store()
     br_dispatch(42)
@@ -2947,11 +2950,14 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(TA).i32_const(TAG_SYM).i32_eq().if_(I32)
     f.i32_const(9)
     f.else_()
+    f.local_get(TA).i32_const(TAG_BIGINT).i32_eq().if_(I32)
+    f.i32_const(11)
+    f.else_()
     f.local_get(TA).i32_const(TAG_STR).i32_gt_s().if_(I32)
     f.i32_const(1)
     f.else_()
     f.local_get(TA)
-    f.end().end().end().local_set(K)
+    f.end().end().end().end().local_set(K)
     push_val(lambda: f.i32_const(TAG_STR), lambda: f.local_get(K).f64_convert_i32_s())
     br_dispatch(167)
 
@@ -3402,7 +3408,7 @@ def build_eval() -> WasmFunc:
     # Pre-register static strings as str_id 0..10:
     # 0="undefined"(9), 1="object"(6), 2="boolean"(7), 3="number"(6), 4="string"(6),
     # 5="null"(4), 6="true"(4), 7="false"(5), 8="NaN"(3), 9="symbol"(6), 10="function"(8)
-    for off, ln in [(0, 9), (9, 6), (15, 7), (22, 6), (28, 6), (34, 4), (38, 4), (42, 5), (47, 3), (50, 6), (56, 8)]:
+    for off, ln in [(0, 9), (9, 6), (15, 7), (22, 6), (28, 6), (34, 4), (38, 4), (42, 5), (47, 3), (50, 6), (56, 8), (64, 6)]:
         f.i32_const(TYPEOF_DATA + off).i32_const(ln).call(FN_STR_ALLOC).drop()
 
     # Clear VAR_TAG_BASE (256 bytes) and init FN_PROTO_BASE (64 i32s = -1)

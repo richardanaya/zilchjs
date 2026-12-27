@@ -416,10 +416,16 @@ def emit_vm_init_prop_dyn(f: WasmFunc, L: dict, pop_a):
     # Pop val -> (TA, VA)
     pop_a()
 
-    # Pop key_str -> IDX = str_id
+    # Pop key_str (or TAG_SYM) -> IDX = str_id
     f.local_get(SP).i32_const(1).i32_sub().local_tee(SP)
-    f.i32_const(3).i32_shl().i32_const(VAL_STACK_BASE).i32_add()
+    f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_set(TB)
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(3).i32_shl().i32_add()
     f.f64_load().i32_trunc_f64_s().local_set(IDX)
+    f.local_get(TB).i32_const(TAG_SYM).i32_eq().if_()
+    f.local_get(IDX).call(FN_STDLIB_SYM_KEY_FOR).local_tee(K)
+    f.i32_const(0).i32_ge_s().if_()
+    f.local_get(K).local_set(IDX)
+    f.end().end()
 
     # Intern key_str -> IDX = sym_id
     f.i32_const(STR_OFF_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
