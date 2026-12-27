@@ -1033,6 +1033,24 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # .substring(start, end) (len=9,'s'=115, 2nd='u'=117) -> OP_STR_SLICE
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(9).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(115).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(1).i32_add().i32_load8_u().i32_const(117).i32_eq().i32_and().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_STR_SLICE)
+    f.br(2)
+    f.end()
+
     # .search(re) (len=6,'s'=115, 2nd='e'=101) -> OP_STR_SEARCH
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq().i32_and()
