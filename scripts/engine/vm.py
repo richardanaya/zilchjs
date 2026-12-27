@@ -327,13 +327,25 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(RES_VAL).local_get(VA).f64_store()
     br_dispatch(25)
 
-    # 26: OP_LOAD_VAR
+    # 26: OP_LOAD_VAR (throws ReferenceError if undeclared TAG_TDZ)
     f.end()
     read_u8()
+    f.i32_const(VAR_TAG_BASE).local_get(IDX).i32_add().i32_load8_u().local_tee(TA)
+    f.i32_const(TAG_TDZ).i32_eq().if_()
+    f.local_get(ESP).i32_eqz().if_().i32_const(-5).ret().end()
+    f.local_get(ESP).i32_const(1).i32_sub().local_tee(ESP)
+    f.i32_const(2).i32_shl().local_set(K)
+    f.i32_const(EXC_PC_BASE).local_get(K).i32_add().i32_load().local_set(PC)
+    f.i32_const(EXC_SP_BASE).local_get(K).i32_add().i32_load().local_set(SP)
+    f.i32_const(EXC_CSP_BASE).local_get(K).i32_add().i32_load().local_set(CSP)
+    f.i32_const(EXC_BP_BASE).local_get(K).i32_add().i32_load().local_set(SSP)
+    push_val(lambda: f.i32_const(TAG_STR), lambda: f.f64_const(0.0))
+    f.else_()
     push_val(
-        lambda: f.i32_const(VAR_TAG_BASE).local_get(IDX).i32_add().i32_load8_u(),
+        lambda: f.local_get(TA),
         lambda: f.i32_const(VAR_VAL_BASE).local_get(IDX).i32_const(3).i32_shl().i32_add().f64_load(),
     )
+    f.end()
     br_dispatch(26)
 
     # 27: OP_STORE_VAR
@@ -2664,7 +2676,7 @@ def build_eval() -> WasmFunc:
     f.block()
     f.loop()
     f.local_get(I).i32_const(256).i32_ge_s().br_if(1)
-    f.i32_const(VAR_TAG_BASE).local_get(I).i32_add().i32_const(TAG_UNDEF).i32_store8()
+    f.i32_const(VAR_TAG_BASE).local_get(I).i32_add().i32_const(TAG_TDZ).i32_store8()
     f.local_get(I).i32_const(64).i32_lt_s().if_()
     f.i32_const(FN_PROTO_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(-1).i32_store()
     f.i32_const(FN_REST_BASE).local_get(I).i32_add().i32_const(0).i32_store8()

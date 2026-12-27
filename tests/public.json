@@ -312,6 +312,7 @@
     { "expr": "[1, 2, 3].reduceRight((acc, x) => acc * 10 + x, 0)", "expect": 321 },
     { "expr": "\"  hi  \".trimLeft() + \"|\" + \"  hi  \".trimRight()", "expect": "hi  |  hi" },
     { "expr": "[1, 4, 9, 16, 25].findLastIndex(x => x < 20)", "expect": 3 },
-    { "expr": "let s = 0; for (let k of [10, 20, 30].keys()) s += k; let t = 0; for (let v of [10, 20, 30].values()) t += v; s * 100 + t", "expect": 360 }
+    { "expr": "let s = 0; for (let k of [10, 20, 30].keys()) s += k; let t = 0; for (let v of [10, 20, 30].values()) t += v; s * 100 + t", "expect": 360 },
+    { "expr": "let caught = false; try { undeclaredGlobalXYZ; } catch (e) { caught = true; } caught;", "expect": true }
   ]
 }

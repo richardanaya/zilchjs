@@ -99,6 +99,7 @@ RES_TAG        = 0xFF00
 RES_VAL        = 0xFF08
 
 TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM, TAG_BIGINT = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+TAG_TDZ = 15  # Uninitialized/undeclared variable sentinel (throws ReferenceError on OP_LOAD_VAR)
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
