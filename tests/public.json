@@ -291,6 +291,8 @@
     { "expr": "let o = { a: 1 }; let s0 = Object.isSealed(o); Object.seal(o); !s0 && Object.isSealed(o) && !Object.isFrozen(o)", "expect": true },
     { "expr": "\"abracadabra\".lastIndexOf(\"abra\") === 7 && \"abracadabra\".lastIndexOf(\"xyz\") === -1", "expect": true },
     { "expr": "let o = { a: 1 }; let e0 = Object.isExtensible(o); Object.preventExtensions(o); e0 && !Object.isExtensible(o) && Object.getOwnPropertyNames(o).join(\",\") === \"a\"", "expect": true },
-    { "expr": "new Date(Date.UTC(2025, 0, 1)).toISOString() + \"|\" + new Date(0).toISOString()", "expect": "2025-01-01T00:00:00.000Z|1970-01-01T00:00:00.000Z" }
+    { "expr": "new Date(Date.UTC(2025, 0, 1)).toISOString() + \"|\" + new Date(0).toISOString()", "expect": "2025-01-01T00:00:00.000Z|1970-01-01T00:00:00.000Z" },
+    { "expr": "Date.parse(\"2025-01-01T00:00:00.000Z\") === Date.UTC(2025, 0, 1) && Date.parse(\"1970-01-01\") === 0", "expect": true },
+    { "expr": "let o = {}; Object.defineProperty(o, \"answer\", { value: 42 }); o.answer", "expect": 42 }
   ]
 }
