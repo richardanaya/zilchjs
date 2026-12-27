@@ -239,6 +239,8 @@
     { "expr": "[10, 20, 42, 99].findIndex(x => x > 30)", "expect": 2 },
     { "expr": "let r = 0; switch (1) { case 1: r += 10; case 2: r += 32; break; case 3: r += 100; } r;", "expect": 42 },
     { "expr": "Number.isNaN(0 / 0) && Number.isFinite(42) && !Number.isFinite(1 / 0)", "expect": true },
-    { "expr": "let a = [1, 2, 3]; let b = Array.from(a); b[0] = 9; a[0] === 1 && b[0] === 9;", "expect": true }
+    { "expr": "let a = [1, 2, 3]; let b = Array.from(a); b[0] = 9; a[0] === 1 && b[0] === 9;", "expect": true },
+    { "expr": "Object.is(NaN, NaN) && Object.is(42, 42) && !Object.is(1, 2)", "expect": true },
+    { "expr": "let p = { a: 1 }; let c = Object.create(p); c.b = 2; Object.hasOwn(c, \"b\") && !Object.hasOwn(c, \"a\");", "expect": true }
   ]
 }

@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 122  # opcodes 0..121
+    NUM_OPS = 124  # opcodes 0..123
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1926,6 +1926,48 @@ def build_vm_exec() -> WasmFunc:
     f.br(0)
     f.end().end()
     br_dispatch(121)
+
+    # 122: OP_OBJ_IS (a, b -> bool: SameValue, NaN === NaN is true)
+    f.end()
+    pop_a()  # TA, VA = b
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().local_set(TB)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VB)
+    f.local_get(TA).i32_const(TAG_NUM).i32_eq().local_get(TB).i32_const(TAG_NUM).i32_eq().i32_and()
+    f.local_get(VA).local_get(VA).f64_ne().local_get(VB).local_get(VB).f64_ne().i32_and().i32_and().if_(I32)
+    f.i32_const(1)
+    f.else_()
+    f.local_get(TB).local_get(VB).local_get(TA).local_get(VA).call(FN_LEAF_STRICT_EQ)
+    f.end().f64_convert_i32_s().local_set(VA)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    br_dispatch(122)
+
+    # 123: OP_HAS_OWN (obj, key_str -> bool: checks own properties only)
+    f.end()
+    pop_a()  # VA = key str_id
+    f.local_get(VA).i32_trunc_f64_s().local_set(IDX)
+    f.i32_const(STR_OFF_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(STR_LEN_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load()
+    f.call(FN_INTERN_IDENT).local_set(PSYM)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(OBJ_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.i32_const(0).local_set(IDX)  # found = 0
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
+    f.i32_const(OBJ_PKEY_BASE).local_get(ARGC).i32_const(4).i32_shl().local_get(K).i32_add().i32_add().i32_load8_u()
+    f.local_get(PSYM).i32_eq().if_()
+    f.i32_const(1).local_set(IDX)
+    f.br(2)
+    f.end()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(123)
 
     # $default (unknown opcode)
     f.end()

@@ -296,6 +296,8 @@ OP_STR_REPEAT  = 118 # (str, count) -> repeated string
 OP_ARR_FLAT    = 119 # (arr) -> new flattened array (depth 1)
 OP_FROM_CCODE  = 120 # (code) -> 1-char string from char code
 OP_ARR_FILL    = 121 # (arr, val) -> fills all elements of arr with val, returns arr
+OP_OBJ_IS      = 122 # (a, b) -> SameValue (Object.is(NaN, NaN) === true)
+OP_HAS_OWN     = 123 # (obj, key_str) -> bool (own prop check)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
