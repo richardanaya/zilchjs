@@ -696,6 +696,26 @@ def build_parse_expr() -> WasmFunc:
         f.br(1)
         f.end()
 
+    # delete obj.prop
+    f.local_get(TK).i32_const(TK_DELETE).i32_eq().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    advance()
+    emit_var_op(OP_LOAD_VAR, OP_LOAD_LOC, allow_upv=True)
+    peek_tk()
+    f.local_get(TK).i32_const(TK_DOT).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    advance()
+    emit_u8_const(OP_DEL_PROP)
+    emit_u8(lambda: f.local_get(SYM))
+    f.br(1)
+    f.end()
+
     for tk, op in [(TK_MINUS, OP_NEG), (TK_PLUS, OP_POS), (TK_BANG, OP_NOT), (TK_BNOT, OP_BIT_NOT), (TK_TYPEOF, OP_TYPEOF), (TK_AWAIT, OP_AWAIT)]:
         f.local_get(TK).i32_const(tk).i32_eq().if_()
         advance()
