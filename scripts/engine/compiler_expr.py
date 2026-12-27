@@ -1535,6 +1535,21 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # .isWellFormed() (len=12,'i'=105, 2nd='W'=87) -> true; .toWellFormed() (len=12,'t'=116, 2nd='W'=87) -> identity
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(12).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(2).i32_add().i32_load8_u().i32_const(87).i32_eq().i32_and().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(105).i32_eq().if_()
+    emit_u8_const(OP_POP)
+    emit_u8_const(OP_PUSH_TRUE)
+    f.end()
+    f.br(2)
+    f.end()
+
     # .valueOf() (len=7,'v'=118, 2nd='a'=97) -> identity (no-op)
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(7).i32_eq().i32_and()
