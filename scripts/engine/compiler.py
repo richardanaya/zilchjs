@@ -695,7 +695,7 @@ def build_parse_expr() -> WasmFunc:
         f.br(1)
         f.end()
 
-    for tk, op in [(TK_MINUS, OP_NEG), (TK_PLUS, OP_POS), (TK_BANG, OP_NOT), (TK_TYPEOF, OP_TYPEOF), (TK_AWAIT, OP_AWAIT)]:
+    for tk, op in [(TK_MINUS, OP_NEG), (TK_PLUS, OP_POS), (TK_BANG, OP_NOT), (TK_BNOT, OP_BIT_NOT), (TK_TYPEOF, OP_TYPEOF), (TK_AWAIT, OP_AWAIT)]:
         f.local_get(TK).i32_const(tk).i32_eq().if_()
         advance()
         f.i32_const(14).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
@@ -1151,6 +1151,9 @@ def build_parse_expr() -> WasmFunc:
         (TK_QMARK, 2,  0),
         (TK_OR,    3,  OP_JMP_IF_TRUE),
         (TK_AND,   4,  OP_JMP_IF_FALSE),
+        (TK_BOR,   5,  OP_BOR),
+        (TK_BXOR,  6,  OP_BXOR),
+        (TK_BAND,  7,  OP_BAND),
         (TK_SEQ,   8,  OP_SEQ),
         (TK_SNE,   8,  OP_SNE),
         (TK_EQ,    8,  OP_EQ),
@@ -1161,6 +1164,9 @@ def build_parse_expr() -> WasmFunc:
         (TK_GE,    9,  OP_GE),
         (TK_INSTOF, 9, OP_INSTOF),
         (TK_IN,    9,  OP_IN),
+        (TK_SHL,   10, OP_SHL),
+        (TK_SHR,   10, OP_SHR),
+        (TK_USHR,  10, OP_USHR),
         (TK_PLUS,  11, OP_ADD),
         (TK_MINUS, 11, OP_SUB),
         (TK_STAR,  12, OP_MUL),

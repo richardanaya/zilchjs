@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 105  # opcodes 0..104
+    NUM_OPS = 112  # opcodes 0..111
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1701,6 +1701,34 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
     f.call(FN_STDLIB_ARR_REVERSE).drop()
     br_dispatch(104)
+
+    # 105: OP_BIT_NOT (~x)
+    f.end()
+    pop_a()
+    f.local_get(TA).local_get(VA).call(FN_LEAF_TO_NUMBER).i32_trunc_f64_s().i32_const(-1).i32_xor().f64_convert_i32_s().local_set(VA)
+    push_val(lambda: f.i32_const(TAG_NUM), lambda: f.local_get(VA))
+    br_dispatch(105)
+
+    # 106..111: OP_BAND, OP_BOR, OP_BXOR, OP_SHL, OP_SHR, OP_USHR
+    for op_id, emit_bit in [
+        (106, lambda: f.i32_and()),
+        (107, lambda: f.i32_or()),
+        (108, lambda: f.i32_xor()),
+        (109, lambda: f.i32_shl()),
+        (110, lambda: f.i32_shr_s()),
+        (111, lambda: f.i32_shr_u()),
+    ]:
+        f.end()
+        load_bin_f64()
+        f.local_get(VA).i32_trunc_f64_s().local_get(VB).i32_trunc_f64_s()
+        emit_bit()
+        if op_id == 111:
+            f.op(0xB8).local_set(VA)  # f64.convert_i32_u (unsigned >>>)
+        else:
+            f.f64_convert_i32_s().local_set(VA)
+        f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+        f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+        br_dispatch(op_id)
 
     # $default (unknown opcode)
     f.end()

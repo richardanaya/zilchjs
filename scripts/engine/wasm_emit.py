@@ -80,7 +80,9 @@ class WasmFunc:
     def i32_rem_s(self): return self.op(0x6F)
     def i32_and(self):  return self.op(0x71)
     def i32_or(self):   return self.op(0x72)
+    def i32_xor(self):  return self.op(0x73)
     def i32_shl(self):  return self.op(0x74)
+    def i32_shr_s(self): return self.op(0x75)
     def i32_shr_u(self): return self.op(0x76)
 
     def f64_eq(self):  return self.op(0x61)

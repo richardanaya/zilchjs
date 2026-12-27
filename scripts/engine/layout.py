@@ -161,6 +161,13 @@ TK_SPREAD   = 71  # ...
 TK_BIGINT   = 72  # 123n
 TK_IN       = 73  # in
 TK_EXPORT   = 74  # export
+TK_BAND     = 75  # &
+TK_BOR      = 76  # |
+TK_BXOR     = 77  # ^
+TK_BNOT     = 78  # ~
+TK_SHL      = 79  # <<
+TK_SHR      = 80  # >>
+TK_USHR     = 81  # >>>
 
 # Bytecode Opcodes
 OP_HALT, OP_PUSH_UNDEF, OP_PUSH_NULL, OP_PUSH_TRUE, OP_PUSH_FALSE, OP_PUSH_NUM = 0, 1, 2, 3, 4, 5
@@ -265,6 +272,13 @@ OP_STR_REPLACE = 101 # (str, from, to) -> new str with first occurrence replaced
 OP_IS_NAN      = 102 # isNaN(x) -> bool
 OP_IS_FINITE   = 103 # isFinite(x) -> bool
 OP_ARR_REVERSE = 104 # (arr) -> reverses array in-place, returns arr
+OP_BIT_NOT     = 105 # ~x
+OP_BAND        = 106 # a & b
+OP_BOR         = 107 # a | b
+OP_BXOR        = 108 # a ^ b
+OP_SHL         = 109 # a << b
+OP_SHR         = 110 # a >> b
+OP_USHR        = 111 # a >>> b
 
 # Function indices
 FN_LEAF_IS_WS           = 0
