@@ -3,7 +3,7 @@ from .layout import *
 from .compiler_obj_lit import emit_parse_obj_accessor, emit_parse_obj_computed, emit_parse_obj_method
 from .expr_wellknown_sym import emit_parse_symbol_dot
 from .expr_error_instanceof import emit_expr_error_instanceof
-from .expr_wrapper_calls import emit_expr_new_wrapper
+from .expr_wrapper_calls import emit_expr_new_wrapper, emit_expr_object_call
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec
@@ -703,6 +703,20 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
     emit_u8_const(OP_DEEP_CLONE)
+    f.br(2)
+    f.end()
+
+    # Global Object(x) (len=6, 'O'=79, 2nd='b'=98)
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP)
+    f.i32_load8_u().i32_const(79).i32_eq().i32_and()
+    f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(98).i32_eq().i32_and().if_()
+    emit_expr_object_call(
+        f,
+        dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM),
+        emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance,
+    )
     f.br(2)
     f.end()
 
