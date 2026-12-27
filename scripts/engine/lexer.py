@@ -30,8 +30,12 @@ def build_lex() -> WasmFunc:
 
     f.local_get(I).local_set(TSTART)
 
-    # Number literal (supports 0x hex, decimals, and 1e5 / 1e-2 scientific notation)
-    f.local_get(C).call(FN_LEAF_IS_DIGIT).if_()
+    # Number literal (supports 0x hex, decimals, leading-dot .5, and 1e5 / 1e-2 scientific notation)
+    f.local_get(C).call(FN_LEAF_IS_DIGIT)
+    f.local_get(C).i32_const(46).i32_eq()
+    f.local_get(I).i32_const(1).i32_add().local_get(END).i32_lt_s().i32_and()
+    f.if_(I32).local_get(I).i32_const(1).i32_add().i32_load8_u().call(FN_LEAF_IS_DIGIT).else_().i32_const(0).end()
+    f.i32_or().if_()
     f.f64_const(0.0).local_set(VAL)
     # Check 0x / 0X hex literal
     f.local_get(C).i32_const(48).i32_eq()
