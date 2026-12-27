@@ -38,11 +38,14 @@ OP_S_CALL1_SUB    = globals().get("OP_S_CALL1_SUB",    219)
 OP_S_LT_LL_JF     = globals().get("OP_S_LT_LL_JF",     223)
 OP_S_INC_LN       = globals().get("OP_S_INC_LN",       224)
 OP_S_ADD_LL_RES   = globals().get("OP_S_ADD_LL_RES",   225)
+OP_TAIL_CALL      = globals().get("OP_TAIL_CALL",      233)
+OP_NEW_REGEX      = globals().get("OP_NEW_REGEX",      234)
 
 BC_MAX_LEN = 8192
 FN_MAX_CNT = 256
 
-# Exact instruction byte length tables for opcodes 0..211.
+# Exact instruction byte length tables for opcodes 0..239.
+# (235..239 OP_WITH_PUSH/POP, OP_CELL_NEW/GET/SET are 1-byte opcodes -> default 0.)
 _OPS_LEN4_JMP = frozenset({
     85, 97,
 })
@@ -50,12 +53,12 @@ _OPS_LEN3_JMP = frozenset({
     20, 21, 22, 23, 39, 113, 177, 211,
 })
 _OPS_LEN3_NON = frozenset({
-    5, 28, 30, 57, 61, 88, 173,
+    5, 28, 30, 57, 61, 88, 173, 234,
 })
 _OPS_LEN2 = frozenset({
     26, 27, 31, 36, 37, 38, 43, 44, 51, 52, 53, 54, 55, 56, 58, 60,
     62, 63, 64, 65, 68, 95, 96, 98, 116, 125, 127, 132, 134, 137, 141, 147,
-    148, 149, 156, 167, 180, 181, 193, 199, 205, 208, 222, 228,
+    148, 149, 156, 167, 180, 181, 193, 199, 205, 208, 222, 228, 233,
 })
 
 
@@ -94,12 +97,12 @@ def build_opt_peephole() -> WasmFunc:
       - Advances pc by the matched span (or normal instruction length if unmatched).
     """
     # params: 0=START_PC, 1=END_PC
-    # locals: 2=PC, 3=OP, 4=TGT, 5=I, 6=CNT, 7=TMP0, 8=TMP1, 9=TMP2, 10=TMP3
-    f = WasmFunc([I32, I32], [], [(9, I32)])
-    START_PC, END_PC, PC, OP, TGT, I, CNT, TMP0, TMP1, TMP2, TMP3 = range(11)
+    # locals: 2=PC, 3=OP, 4=TGT, 5=I, 6=CNT, 7=TMP0, 8=TMP1, 9=TMP2, 10=TMP3, 11=FIN_D
+    f = WasmFunc([I32, I32], [], [(10, I32)])
+    START_PC, END_PC, PC, OP, TGT, I, CNT, TMP0, TMP1, TMP2, TMP3, FIN_D = range(12)
 
     max_op = max(
-        232,
+        239,
         OP_S_LT_VN_JF,
         OP_S_INC_VN,
         OP_S_ADD_VV_RES,
@@ -111,10 +114,38 @@ def build_opt_peephole() -> WasmFunc:
         OP_S_LT_LL_JF,
         OP_S_INC_LN,
         OP_S_ADD_LL_RES,
+        OP_TAIL_CALL,
+        OP_NEW_REGEX,
     )
 
     def emit_bc_eq(off: int, val: int) -> None:
         f.local_get(PC).i32_load8_u(off=BC_BASE + off).i32_const(val).i32_eq()
+
+    def emit_is_tail_pos(next_pc_off: int) -> None:
+        """Push 1 iff PC + next_pc_off reaches OP_RET (29) via 0..6 OP_JMP (20) hops."""
+        f.local_get(PC).i32_const(next_pc_off).i32_add().local_set(TGT)
+        f.i32_const(0).local_set(TMP0)  # hop counter
+        f.i32_const(0).local_set(TMP1)  # result = 0
+        f.block()
+        f.loop()
+        f.local_get(TGT).i32_const(0).i32_lt_s()
+        f.local_get(TGT).local_get(END_PC).i32_ge_s().i32_or().br_if(1)
+        f.local_get(TGT).i32_load8_u(off=BC_BASE).local_tee(I)
+        f.i32_const(OP_RET).i32_eq().if_()
+        f.i32_const(1).local_set(TMP1)
+        f.br(2)
+        f.end()
+        f.local_get(I).i32_const(OP_JMP).i32_ne().br_if(1)
+        f.local_get(TMP0).i32_const(6).i32_ge_s().br_if(1)
+        f.local_get(TGT).i32_const(3).i32_add().local_get(END_PC).i32_gt_s().br_if(1)
+        f.local_get(TGT).i32_load8_u(off=BC_BASE + 1)
+        f.local_get(TGT).i32_load8_u(off=BC_BASE + 2).i32_const(8).i32_shl().i32_or()
+        f.local_set(TGT)
+        f.local_get(TMP0).i32_const(1).i32_add().local_set(TMP0)
+        f.br(0)
+        f.end()
+        f.end()
+        f.local_get(TMP1)
 
     def emit_mark_jmp_at(u16_off: int, inst_len: int) -> None:
         # Guard reads against end_pc before decoding u16 jump target at PC + u16_off.
@@ -123,7 +154,9 @@ def build_opt_peephole() -> WasmFunc:
         f.local_get(PC).i32_load8_u(off=BC_BASE + u16_off + 1).i32_const(8).i32_shl().i32_or()
         f.local_tee(TGT)
         f.i32_const(BC_MAX_LEN).i32_lt_u().if_()
-        f.local_get(TGT).i32_const(1).i32_store8(off=JMP_TGT_BITMAP)
+        f.local_get(TGT)
+        f.local_get(TGT).i32_load8_u(off=JMP_TGT_BITMAP).i32_const(1).i32_or()
+        f.i32_store8(off=JMP_TGT_BITMAP)
         f.end()
         f.end()
         f.local_get(PC).i32_const(inst_len).i32_add().local_set(PC)
@@ -200,8 +233,11 @@ def build_opt_peephole() -> WasmFunc:
     f.local_get(TMP0).i32_load8_u(off=FN_PC_BASE)
     f.local_get(TMP0).i32_load8_u(off=FN_PC_BASE + 1).i32_const(8).i32_shl().i32_or()
     f.local_tee(TGT)
-    f.i32_const(BC_MAX_LEN).i32_lt_u().if_()
-    f.local_get(TGT).i32_const(1).i32_store8(off=JMP_TGT_BITMAP)
+    f.local_get(START_PC).i32_ge_s()
+    f.local_get(TGT).local_get(END_PC).i32_lt_s().i32_and().if_()
+    f.local_get(TGT)
+    f.local_get(TGT).i32_load8_u(off=JMP_TGT_BITMAP).i32_const(2).i32_or()
+    f.i32_store8(off=JMP_TGT_BITMAP)
     f.end()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
@@ -288,6 +324,7 @@ def build_opt_peephole() -> WasmFunc:
         f.block()  # $done26
 
         # 0. OP_S_CALL1_SUB (219, span 10): [26, fv, 51, l, 5, c0, c1, 10, 56, 1] -> [219, fv, l, c0, c1]
+        #    Do NOT fuse if the call is in tail position so Pass 3 rewrites OP_CALL_VAL 1 -> OP_TAIL_CALL 1!
         def check_219() -> None:
             emit_bc_eq(2, OP_LOAD_LOC)
             emit_bc_eq(4, OP_PUSH_NUM)
@@ -297,6 +334,9 @@ def build_opt_peephole() -> WasmFunc:
             emit_bc_eq(8, OP_CALL_VAL)
             f.i32_and()
             emit_bc_eq(9, 1)
+            f.i32_and()
+            emit_is_tail_pos(10)
+            f.i32_eqz()
             f.i32_and()
 
         def rewrite_219() -> None:
@@ -567,6 +607,119 @@ def build_opt_peephole() -> WasmFunc:
     f.local_get(PC).local_get(END_PC).i32_ge_s().br_if(1)
     f.local_get(PC).i32_load8_u(off=BC_BASE).local_set(OP)
     _emit_switch(f, OP, p2_targets, 0, p2_handlers)
+    f.br(0)
+    f.end()
+    f.end()
+
+    # ------------------------------------------------------------------
+    # Pass 3: ES6 Proper Tail Call rewrite pass
+    #   Rewrites `OP_CALL_VAL <argc>` in tail position (reaching `OP_RET`
+    #   via 0..6 `OP_JMP` hops) to `OP_TAIL_CALL <(fin_pop << 5) | argc>`.
+    #   Tracks per-function executing `finally` depth (`FIN_D`) using
+    #   `OP_FIN_ENTER`/`OP_FIN_END` and saves/restores outer `FIN_D` across
+    #   any nested function bodies defined inside a `finally` block via
+    #   upper bits (0x20 + bits 2..4) of `JMP_TGT_BITMAP`.
+    # ------------------------------------------------------------------
+    def p3_handle_jmp() -> None:
+        # If this OP_JMP skips a nested function entry (`JMP_TGT_BITMAP[PC + 3] & 2`)
+        # while inside a `finally` block (`FIN_D > 0`), stash outer `FIN_D` at `tgt`
+        # and reset `FIN_D = 0` for the nested function body.
+        f.local_get(FIN_D).i32_const(0).i32_gt_s()
+        f.local_get(PC).i32_const(3).i32_add().local_get(END_PC).i32_lt_s().i32_and().if_()
+        f.local_get(PC).i32_load8_u(off=JMP_TGT_BITMAP + 3).i32_const(2).i32_and().if_()
+        f.local_get(PC).i32_load8_u(off=BC_BASE + 1)
+        f.local_get(PC).i32_load8_u(off=BC_BASE + 2).i32_const(8).i32_shl().i32_or()
+        f.local_tee(TGT)
+        f.local_get(PC).i32_const(3).i32_add().i32_gt_s()
+        f.local_get(TGT).local_get(END_PC).i32_lt_s().i32_and().if_()
+        f.local_get(TGT)
+        f.local_get(TGT).i32_load8_u(off=JMP_TGT_BITMAP).i32_const(3).i32_and()
+        f.i32_const(0x20).i32_or()
+        f.local_get(FIN_D).i32_const(7).i32_and().i32_const(2).i32_shl().i32_or()
+        f.i32_store8(off=JMP_TGT_BITMAP)
+        f.i32_const(0).local_set(FIN_D)
+        f.end()
+        f.end()
+        f.end()
+        emit_adv(3)
+
+    def p3_handle_call_val() -> None:
+        f.local_get(PC).i32_const(2).i32_add().local_get(END_PC).i32_le_s().if_()
+        f.local_get(PC).i32_load8_u(off=BC_BASE + 1).local_tee(TMP2)
+        f.i32_const(32).i32_lt_u()
+        f.local_get(FIN_D).i32_const(8).i32_lt_u().i32_and().if_()
+        emit_is_tail_pos(2)
+        f.if_()
+        f.local_get(PC).i32_const(OP_TAIL_CALL).i32_store8(off=BC_BASE)
+        f.local_get(PC)
+        f.local_get(FIN_D).i32_const(5).i32_shl().local_get(TMP2).i32_or()
+        f.i32_store8(off=BC_BASE + 1)
+        f.end()
+        f.end()
+        f.end()
+        emit_adv(2)
+
+    def p3_handle_fin_enter() -> None:
+        f.local_get(FIN_D).i32_const(1).i32_add().local_set(FIN_D)
+        emit_adv(1)
+
+    def p3_handle_fin_end() -> None:
+        f.local_get(FIN_D).i32_const(0).i32_gt_s().if_()
+        f.local_get(FIN_D).i32_const(1).i32_sub().local_set(FIN_D)
+        f.end()
+        emit_adv(1)
+
+    p3_targets = [0] * (max_op + 1)
+    for op in _OPS_LEN2:
+        p3_targets[op] = 1
+    for op in _OPS_LEN3_NON | _OPS_LEN3_JMP:
+        p3_targets[op] = 2
+    for op in _OPS_LEN4_JMP:
+        p3_targets[op] = 3
+    p3_targets[OP_JMP] = 4
+    p3_targets[OP_CALL_VAL] = 5
+    p3_targets[OP_FIN_ENTER] = 6
+    p3_targets[OP_FIN_END] = 7
+    p3_targets[OP_S_ADD_VAR_PROP] = 8
+    p3_targets[OP_S_LOC_SUB_N] = 9
+    p3_targets[OP_S_VAR_MOD_N] = 9
+    p3_targets[OP_S_ADD_VV_RES] = 10
+    p3_targets[OP_S_LT_LL_JF] = 10
+    p3_targets[OP_S_ADD_LL_RES] = 10
+    p3_targets[OP_S_LT_VN_JF] = 11
+    p3_targets[OP_S_INC_VN] = 11
+    p3_targets[OP_S_LOC_LE_JF] = 11
+    p3_targets[OP_S_INC_LN] = 11
+    p3_targets[OP_S_CALL1_SUB] = 12
+
+    p3_handlers = [
+        lambda: emit_adv(1),   # 0: 1-byte opcodes (default)
+        lambda: emit_adv(2),   # 1: 2-byte opcodes (excluding 56)
+        lambda: emit_adv(3),   # 2: 3-byte opcodes (excluding 20)
+        lambda: emit_adv(4),   # 3: 4-byte opcodes
+        p3_handle_jmp,         # 4: OP_JMP (20) -> track nested fn inside finally
+        p3_handle_call_val,    # 5: OP_CALL_VAL (56) -> rewrite tail calls to OP_TAIL_CALL
+        p3_handle_fin_enter,   # 6: OP_FIN_ENTER (178) -> FIN_D += 1
+        p3_handle_fin_end,     # 7: OP_FIN_END (179) -> FIN_D -= 1
+        lambda: emit_adv(5),   # 8: 218 (span 5)
+        lambda: emit_adv(6),   # 9: 216/217 (span 6)
+        lambda: emit_adv(8),   # 10: 214/223/225 (span 8)
+        lambda: emit_adv(9),   # 11: 212/213/215/224 (span 9)
+        lambda: emit_adv(10),  # 12: 219 (span 10)
+    ]
+
+    f.i32_const(0).local_set(FIN_D)
+    f.local_get(START_PC).local_set(PC)
+    f.block()
+    f.loop()
+    f.local_get(PC).local_get(END_PC).i32_ge_s().br_if(1)
+    # Restore outer FIN_D if returning from a nested function body defined inside a finally block
+    f.local_get(PC).i32_load8_u(off=JMP_TGT_BITMAP).local_tee(TMP0)
+    f.i32_const(0x20).i32_and().if_()
+    f.local_get(TMP0).i32_const(2).i32_shr_u().i32_const(7).i32_and().local_set(FIN_D)
+    f.end()
+    f.local_get(PC).i32_load8_u(off=BC_BASE).local_set(OP)
+    _emit_switch(f, OP, p3_targets, 0, p3_handlers)
     f.br(0)
     f.end()
     f.end()

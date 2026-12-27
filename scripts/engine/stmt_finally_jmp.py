@@ -33,6 +33,12 @@ from .layout import (
     EXC_CSP_BASE,
     EXC_PC_BASE,
     EXC_SP_BASE,
+)
+from .stmt_with_forlet import emit_vm_with_try_unwind
+from .stdlib_eval import emit_vm_eval_clear_phase
+from .layout import (
+    EXC_PC_BASE as _EXC_PC_BASE_DUP,
+    EXC_SP_BASE as _EXC_SP_BASE_DUP,
     RES_TAG,
     RES_VAL,
     TAG_OBJ,
@@ -167,6 +173,8 @@ def emit_vm_op_fin_end_jmp(f: WasmFunc, L: dict, push_val, num_ops: int) -> None
     f.i32_const(EXC_SP_BASE).local_get(IDX).i32_add().i32_load().local_set(SP)
     f.i32_const(EXC_CSP_BASE).local_get(IDX).i32_add().i32_load().local_set(CSP)
     f.i32_const(EXC_BP_BASE).local_get(IDX).i32_add().i32_load().local_set(SSP)
+    emit_vm_with_try_unwind(f, L)
+    emit_vm_eval_clear_phase(f, L)
     push_val(lambda: f.local_get(TA), lambda: f.local_get(VA))
     f.else_()
 

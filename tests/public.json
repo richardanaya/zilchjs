@@ -414,6 +414,15 @@
     { "expr": "let err = 0; try { eval(\"01_2\"); } catch (e) { err = 1; } err", "expect": 1 },
     { "expr": "/\\u{1f600}/u.test(\"😀\") && /\\u212a/iu.test(\"k\") && /^b/my.flags === \"my\" && /\\k<a>(?<a>x)/.test(\"x\")", "expect": true },
     { "expr": "let o = { [Symbol.toPrimitive]: function(hint) { return hint === \"number\" ? 40 : \"hi\"; } }; (o + 2) === \"hi2\" && (o - 2) === 38 && (o * 2) === 80", "expect": true },
-    { "expr": "let fn = function self(n) { return n <= 1 ? 1 : n * self(n - 1); }; fn(5) === 120 && fn.name === \"self\"", "expect": true }
+    { "expr": "let fn = function self(n) { return n <= 1 ? 1 : n * self(n - 1); }; fn(5) === 120 && fn.name === \"self\"", "expect": true },
+    { "expr": "function tco(n, acc) { if (n === 0) return acc; return tco(n - 1, acc + 1); } tco(100000, 0)", "expect": 100000 },
+    { "expr": "let o = { a: 1 }; Object.defineProperty(o, \"h\", { value: 9, enumerable: false }); let d = Object.getOwnPropertyDescriptor(o, \"h\"); let { ...r } = o; r.a === 1 && r.h === undefined && d.value === 9 && d.enumerable === false && d.writable === false && d.configurable === false", "expect": true },
+    { "expr": "let c = 0; let out = 0; for (const { ...x } = { get v() { c = c + 1; return 42; } }; out === 0; ) { out = x.v; } out * 10 + c", "expect": 421 },
+    { "expr": "let r1 = /(?:)/; let r2 = /(?:)/; let d = Object.getOwnPropertyDescriptor(/./, \"lastIndex\"); r1 !== r2 && (r1 instanceof RegExp) && typeof r1 === \"object\" && d.value === 0 && d.writable === true && d.enumerable === false && d.configurable === false", "expect": true },
+    { "expr": "Error(\"hi\").toString() === \"Error: hi\" && EvalError(1).toString() === \"EvalError: 1\" && URIError(\"m\", \"f\", \"1\").toString() === \"URIError: m\"", "expect": true },
+    { "expr": "\"use strict\"; let e1 = 0; let e2 = 0; try { eval(\"01\"); } catch (e) { e1 = 1; } try { eval(\"try{}catch(eval){}\"); } catch (e) { e2 = 1; } e1 + e2", "expect": 2 },
+    { "expr": "let o = { a: 10, b: 32 }; let s = 0; with (o) { s = a + b; a = 99; } s * 100 + o.a", "expect": 4299 },
+    { "expr": "let fns = []; for (let i = 0; i < 3; i = i + 1) { fns.push(function() { return i; }); } fns[0]() * 100 + fns[1]() * 10 + fns[2]()", "expect": 12 },
+    { "expr": "let last = \"\"; for (let i = 0; i < 1500; i = i + 1) { let r = eval(\"/x/\"); last = r.source; } last", "expect": "x" }
   ]
 }

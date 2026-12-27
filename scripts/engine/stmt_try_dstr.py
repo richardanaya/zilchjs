@@ -42,6 +42,7 @@ from .layout import (
     TK_YIELD,
     TOK_AUX_BASE,
 )
+from .stmt_with_forlet import emit_check_strict_catch_param
 
 _CATCH_BIND_KW = (
     (TK_LET, 3),
@@ -117,6 +118,9 @@ def emit_catch_param_binding(
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
+
+    # Strict-mode catch parameter check (rejects catch(eval) / catch(arguments))
+    emit_check_strict_catch_param(f, SYM, BC, PSYM)
 
     # Bind in local slot (inside function) or lexical catch scope (top level)
     f.i32_const(ST_IN_FN).i32_load().if_()

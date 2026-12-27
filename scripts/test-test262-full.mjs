@@ -34,11 +34,6 @@ const enc = new TextEncoder();
 const SHIM = `
 let __failed = 0;
 function Test262Error(m) { this.message = m; }
-function Error(m) { this.message = m; }
-function TypeError(m) { this.message = m; }
-function RangeError(m) { this.message = m; }
-function ReferenceError(m) { this.message = m; }
-function SyntaxError(m) { this.message = m; }
 function assert(cond) { if (!cond) { __failed = 1; } }
 assert.throws = function(errCtor, fn) {
   let threw = false;
@@ -60,6 +55,19 @@ function isNaN(x) { return x !== x; }
 function parseInt(s, r) { return 0; }
 `;
 
+const TCO_HELPER = "var $MAX_ITERATIONS = 100000;\n";
+
+const PROPERTY_HELPER = `
+function verifyProperty(obj, name, desc) {
+  var d = Object.getOwnPropertyDescriptor(obj, name);
+  if (!d) { __failed = 1; return; }
+  if (desc.value !== undefined) { __same(d.value, desc.value); }
+  if (desc.writable !== undefined) { __same(d.writable, desc.writable); }
+  if (desc.enumerable !== undefined) { __same(d.enumerable, desc.enumerable); }
+  if (desc.configurable !== undefined) { __same(d.configurable, desc.configurable); }
+}
+`;
+
 function walk(dir, out = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, ent.name);
@@ -78,10 +86,15 @@ const tests = files.map((full) => {
   const fm = fmMatch ? fmMatch[1] : "";
   const isNeg = /\bnegative:/.test(fm);
   const negPhase = (fm.match(/phase:\s*(\w+)/) || [])[1] || "";
+  const isStrict = /flags:.*onlyStrict/.test(fm) && !/flags:.*raw/.test(fm);
+  const needsTco = /includes:[\s\S]*?tcoHelper\.js/.test(fm);
+  const needsProp = /includes:[\s\S]*?propertyHelper\.js/.test(fm);
   const cleaned = raw
     .replace(/\/\*---[\s\S]*?---\*\//, "")
     .replace(/assert\.sameValue/g, "__same");
-  const src = isNeg ? cleaned : `${SHIM}\n${cleaned}\n__failed === 0;`;
+  const strictPrefix = isStrict ? "\"use strict\";\n" : "";
+  const helpers = (needsTco ? TCO_HELPER : "") + (needsProp ? PROPERTY_HELPER : "");
+  const src = isNeg ? `${strictPrefix}${cleaned}` : `${strictPrefix}${SHIM}\n${helpers}${cleaned}\n__failed === 0;`;
   return { rel, group, isNeg, negPhase, src, bytes: enc.encode(src) };
 });
 
@@ -136,17 +149,24 @@ if (vsQuickJS) {
   const t1 = performance.now();
   for (const t of tests) {
     const g = getGroup(t.group);
-    const vm = QuickJS.newContext();
-    const res = vm.evalCode(t.src);
+    const rt = QuickJS.newRuntime();
+    rt.setMaxStackSize(256 * 1024);
+    const vm = rt.newContext();
     let ok = false;
-    if (t.isNeg) {
-      ok = Boolean(res.error);
-    } else if (!res.error) {
-      ok = vm.dump(res.value) === true;
+    try {
+      const res = vm.evalCode(t.src);
+      if (t.isNeg) {
+        ok = Boolean(res.error);
+      } else if (!res.error) {
+        ok = vm.dump(res.value) === true;
+      }
+      if (res.error) res.error.dispose();
+      else res.value.dispose();
+    } catch {
+      ok = false;
     }
-    if (res.error) res.error.dispose();
-    else res.value.dispose();
-    vm.dispose();
+    try { vm.dispose(); } catch {}
+    try { rt.dispose(); } catch {}
     if (ok) { qPass++; g.qPass++; }
   }
   qMs = performance.now() - t1;

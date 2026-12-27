@@ -8,6 +8,10 @@ from .stmt_modules import emit_export_stmt, emit_import_stmt
 from .stmt_finally import emit_try_finally_stmt
 from .stmt_for_dstr import emit_dstr_var_decl, emit_obj_dstr_decl, emit_arr_dstr_decl
 from .stmt_switch_v2 import emit_switch_stmt
+from .stmt_with_forlet import (
+    emit_detect_use_strict, emit_stmt_with,
+    emit_for_let_init, emit_for_let_copy_cells, emit_for_let_exit,
+)
 
 def build_parse_stmt() -> WasmFunc:
     """
@@ -51,6 +55,8 @@ def build_parse_stmt() -> WasmFunc:
         f.end()
 
     peek_tk()
+    emit_detect_use_strict(f, dict(TK=TK, CUR=CUR, P1=P1, P2=P2))
+    emit_stmt_with(f, dict(TK=TK, CUR=CUR, P1=P1, P2=P2), emit_u8_const, peek_tk, advance)
 
     # Empty statement ';'
     f.local_get(TK).i32_const(TK_SEMI).i32_eq().if_()
@@ -690,25 +696,17 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
     f.i32_const(0).ret()
     f.end()
-    # init (stmt, which consumes ';'): push lexical scope when `for (let/const ...)`
-    f.i32_const(0).local_set(HAS_SCOPE)
-    peek_tk()
-    f.i32_const(ST_IN_FN).i32_load().i32_eqz()
-    f.local_get(TK).i32_const(TK_LET).i32_eq().local_get(TK).i32_const(TK_CONST).i32_eq().i32_or()
-    f.i32_and().if_()
-    f.local_get(TK).i32_const(TK_CONST).i32_eq()
-    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().local_tee(P1)
-    f.i32_const(TK_IDENT).i32_eq()
-    f.local_get(P1).i32_const(TK_LBRACKET).i32_eq().i32_or()
-    f.local_get(P1).i32_const(TK_LBRACE).i32_eq().i32_or().i32_or().if_()
-    f.call(FN_LEX_PUSH_SCOPE).drop()
-    f.i32_const(1).local_set(HAS_SCOPE)
-    f.end().end()
-    f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
+    # init (stmt, which consumes ';'): push lexical scope & per-iteration cells when `for (let/const ...)`
+    emit_for_let_init(
+        f,
+        dict(TK=TK, CUR=CUR, SYM=SYM, P1=P1, P2=P2, BC=BC, LPC=LPC, ARGC=ARGC, PSYM=PSYM, HAS_SCOPE=HAS_SCOPE),
+        emit_u8, emit_u8_const, peek_tk, advance, OLD_CONT,
+    )
     f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
     emit_u8_const(OP_PUSH_UNDEF)
     emit_u8_const(OP_SET_RES)
     f.end()
+    emit_for_let_copy_cells(f, OLD_CONT, PSYM, emit_u8, emit_u8_const)
     # cond_pc
     f.i32_const(ST_BC_LEN).i32_load().local_set(LPC)
     peek_tk()
@@ -727,6 +725,7 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(ST_LOOP_CONT).local_get(ARGC).i32_store()
     emit_label_bind_cont(f, ARGC, BC)
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
+    emit_for_let_copy_cells(f, OLD_CONT, PSYM, emit_u8, emit_u8_const)
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_()
     f.i32_const(0).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
@@ -751,6 +750,7 @@ def build_parse_stmt() -> WasmFunc:
     f.br(0)
     f.end().end()
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
+    emit_for_let_exit(f, OLD_CONT)
     f.local_get(HAS_SCOPE).if_()
     f.call(FN_LEX_POP_SCOPE).drop()
     f.end()

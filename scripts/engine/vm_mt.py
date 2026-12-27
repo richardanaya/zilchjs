@@ -29,7 +29,7 @@ _MT_OFF_OLD_CLOS = 0x2200  # u8[128] (0x2200..0x227F)
 _MT_MAX_CALL_DEPTH = 128
 _MT_MAX_STK_GUARD = 500
 _MT_FUEL_INIT = 50_000_000
-_MT_NUM_OPS = 226  # opcodes 0..225
+_MT_NUM_OPS = 234  # opcodes 0..233 (+ OP_TAIL_CALL)
 
 
 def build_vm_exec_mt(atomic: bool = False) -> WasmFunc:
@@ -685,8 +685,8 @@ def build_vm_exec_mt(atomic: bool = False) -> WasmFunc:
         )
         br_dispatch()
 
-    # --- 28, 56, 29: Calls & Return ---
-    @reg(OP_CALL, OP_CALL_VAL)
+    # --- 28, 56, 233, 29: Calls & Return ---
+    @reg(OP_CALL, OP_CALL_VAL, OP_TAIL_CALL)
     def _(br_dispatch, br_halt):
         f.local_get(OP).i32_const(OP_CALL).i32_eq().if_()
         # OP_CALL <u8 fn_id> <u8 call_argc>
@@ -695,8 +695,11 @@ def build_vm_exec_mt(atomic: bool = False) -> WasmFunc:
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
         f.local_get(SP).local_get(IDX).i32_sub().local_tee(RESI).local_set(PSYM)  # new BP == old SP
         f.else_()
-        # OP_CALL_VAL <u8 call_argc>
-        read_u8()  # IDX = call_argc
+        # OP_CALL_VAL <u8 call_argc> / OP_TAIL_CALL <u8 (fin_pop<<5)|call_argc>
+        read_u8()  # IDX = call_argc (mask low 5 bits for OP_TAIL_CALL)
+        f.local_get(OP).i32_const(OP_TAIL_CALL).i32_eq().if_()
+        f.local_get(IDX).i32_const(31).i32_and().local_set(IDX)
+        f.end()
         f.local_get(SP).local_get(IDX).i32_sub().local_set(RESI)              # new BP
         f.local_get(RESI).i32_const(1).i32_sub().local_set(PSYM)              # callee slot = old SP
         tls_stk_tag_load(PSYM)

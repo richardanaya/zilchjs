@@ -147,14 +147,14 @@
       "range_id": "str_alloc",
       "kind": "leaf",
       "capacity": 256,
-      "used_length": 125,
+      "used_length": 476,
       "allowed_edges": []
     },
     {
       "range_id": "str_concat",
       "kind": "leaf",
       "capacity": 256,
-      "used_length": 251,
+      "used_length": 541,
       "allowed_edges": []
     },
     {
@@ -168,14 +168,14 @@
       "range_id": "gc_mark",
       "kind": "leaf",
       "capacity": 256,
-      "used_length": 599,
+      "used_length": 1656,
       "allowed_edges": []
     },
     {
       "range_id": "lex",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 13702,
+      "used_length": 14156,
       "allowed_edges": [
         "leaf_is_ws",
         "leaf_is_digit",
@@ -189,7 +189,7 @@
       "range_id": "parse_expr",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 50771,
+      "used_length": 61172,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",
@@ -204,7 +204,7 @@
       "range_id": "parse_stmt",
       "kind": "function",
       "capacity": 6144,
-      "used_length": 11327,
+      "used_length": 13685,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",
@@ -218,7 +218,7 @@
       "range_id": "vm_exec",
       "kind": "function",
       "capacity": 12288,
-      "used_length": 113573,
+      "used_length": 121489,
       "allowed_edges": [
         "leaf_is_truthy",
         "leaf_strict_eq",
@@ -235,7 +235,7 @@
       "range_id": "eval",
       "kind": "function",
       "capacity": 512,
-      "used_length": 1042,
+      "used_length": 1266,
       "allowed_edges": [
         "str_alloc",
         "lex",

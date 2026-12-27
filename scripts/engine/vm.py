@@ -10,7 +10,9 @@ from .stdlib_generator import (
     emit_vm_gen_call_intercept, emit_vm_gen_next,
     emit_vm_yield, emit_vm_gen_ret, emit_vm_for_of_gen,
 )
-from .stdlib_eval import emit_vm_eval
+from .stdlib_eval import (
+    emit_vm_eval, emit_vm_eval_ret_hook, emit_vm_eval_clear_phase, emit_vm_gc_safepoint,
+)
 from .stmt_finally import (
     emit_vm_fin_init, emit_vm_throw_fin_hook, emit_vm_ret_fin_hook,
     emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,
@@ -37,6 +39,22 @@ from .vm_dstr_iter import (
     emit_vm_iter_init, emit_vm_iter_ops, emit_vm_iter_ret_hook, emit_vm_iter_clear_phase,
 )
 from .expr_date_class import emit_vm_date_unbox, emit_vm_to_str_obj
+from .vm_tco import emit_vm_tail_call
+from .vm_obj_rest import (
+    emit_vm_obj_rest_init, emit_vm_obj_rest_clear_phase,
+    emit_vm_obj_rest, emit_vm_obj_rest_ret_hook,
+)
+from .vm_regex_box import (
+    emit_vm_op_new_regex, emit_vm_regex_unbox, emit_vm_regex_unbox_val,
+    emit_vm_is_regex_val, emit_vm_regex_get_prop, emit_vm_to_str_regex_err,
+    emit_eval_init_regex_box,
+)
+from .stmt_with_forlet import (
+    emit_vm_wave3_init, emit_vm_with_ops,
+    emit_vm_with_load_hook, emit_vm_with_store_hook,
+    emit_vm_with_try_push, emit_vm_with_try_unwind,
+    emit_vm_cell_ops, emit_vm_make_clos_body,
+)
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -51,8 +69,8 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(0).local_set(ESP)
     f.i32_const(0).local_set(CLOS)
     f.i32_const(TAG_OBJ).local_set(THIST)
-    f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).f64_convert_i32_s().local_set(THISV)
-    f.i32_const(5000000).local_set(FUEL)
+    f.i32_const(-1).call(FN_ALLOC_OBJ_GC).f64_convert_i32_s().local_set(THISV)
+    f.i32_const(50000000).local_set(FUEL)
     f.i32_const(RES_TAG).i32_const(TAG_UNDEF).i32_store()
     f.i32_const(RES_VAL).f64_const(0.0).f64_store()
 
@@ -107,11 +125,12 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 233  # opcodes 0..232 (+ OP_SET_FN_NAME, OP_ITER_INIT/STEP/REST/CLOSE)
+    NUM_OPS = 240  # opcodes 0..239 (+ OP_TAIL_CALL, OP_NEW_REGEX, OP_WITH_*, OP_CELL_*)
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K, FUEL=FUEL)
     emit_vm_fin_init(f)
     emit_vm_iter_init(f)
+    emit_vm_obj_rest_init(f)
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -367,11 +386,12 @@ def build_vm_exec() -> WasmFunc:
         cmp_fn().f64_convert_i32_s().f64_store()
         br_dispatch(op_code)
 
-    # 20: OP_JMP (with back-edge fuel check)
+    # 20: OP_JMP (with back-edge fuel check & GC safepoint)
     f.end()
     read_u16()
     f.local_get(IDX).local_get(PC).i32_lt_s().if_()
     f.local_get(FUEL).i32_const(1).i32_sub().local_tee(FUEL).i32_eqz().if_().i32_const(-6).ret().end()
+    emit_vm_gc_safepoint(f, L)
     f.end()
     f.local_get(IDX).local_set(PC)
     br_dispatch(20)
@@ -426,6 +446,7 @@ def build_vm_exec() -> WasmFunc:
     # 26: OP_LOAD_VAR (throws ReferenceError if undeclared TAG_TDZ)
     f.end()
     read_u8()
+    emit_vm_with_load_hook(f, L, push_val, lambda: f.br(NUM_OPS - 26 + 2))
     f.i32_const(VAR_TAG_BASE).local_get(IDX).i32_add().i32_load8_u().local_tee(TA)
     f.i32_const(TAG_TDZ).i32_eq().if_()
     emit_vm_throw_ref_error(f, L, None)
@@ -440,6 +461,7 @@ def build_vm_exec() -> WasmFunc:
     # 27: OP_STORE_VAR
     f.end()
     read_u8()
+    emit_vm_with_store_hook(f, L, lambda: f.br(NUM_OPS - 27 + 2))
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAR_TAG_BASE).local_get(IDX).i32_add()
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_store8()
@@ -492,8 +514,10 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(CALL_RET_PC).local_get(IDX).i32_add().i32_load().local_set(PC)
     f.i32_const(CALL_OLD_BP).local_get(IDX).i32_add().i32_load().local_set(SSP)
     f.i32_const(CALL_OLD_SP).local_get(IDX).i32_add().i32_load().local_set(SP)
+    emit_vm_eval_ret_hook(f, L)
     emit_vm_toprim_ret_hook(f, L, lambda: f.br(NUM_OPS - 29 + 2))
     emit_vm_iter_ret_hook(f, L, push_val, lambda: f.br(NUM_OPS - 29 + 2))
+    emit_vm_obj_rest_ret_hook(f, L, lambda: f.br(NUM_OPS - 29 + 1))
     push_val(lambda: f.local_get(TA), lambda: f.local_get(VA))
     emit_vm_binop_lhs_ret_hook(f, L, push_val)
     br_dispatch(29)
@@ -704,9 +728,9 @@ def build_vm_exec() -> WasmFunc:
     f.f64_store()
     br_dispatch(34)
 
-    # 35: OP_NEW_OBJ via shared leaf_alloc_obj
+    # 35: OP_NEW_OBJ via GC-aware alloc_obj_gc
     f.end()
-    f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).local_set(IDX)
+    f.i32_const(-1).call(FN_ALLOC_OBJ_GC).local_set(IDX)
     push_val(lambda: f.i32_const(TAG_OBJ), lambda: f.local_get(IDX).f64_convert_i32_s())
     br_dispatch(35)
 
@@ -719,6 +743,7 @@ def build_vm_exec() -> WasmFunc:
     emit_vm_get_prop_ic_fast(f, L, lambda: f.br(NUM_OPS - 36 + 2))
     emit_vm_proxy_get(f, L, lambda op: f.br(NUM_OPS - op + 2))
     emit_vm_fn_get_prop(f, L, lambda: f.br(NUM_OPS - 36 + 1))
+    emit_vm_regex_get_prop(f, L, lambda: f.br(NUM_OPS - 36 + 2))
     f.local_get(TA).i32_const(TAG_OBJ).i32_eq().if_()
     # Search via shared leaf_proto_lookup(obj_id, sym_id) -> slot or -1
     f.local_get(ARGC).local_get(IDX).call(FN_LEAF_PROTO_LOOKUP).local_tee(PSYM)
@@ -847,6 +872,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(EXC_SP_BASE).local_get(ESP).i32_const(2).i32_shl().i32_add().local_get(SP).i32_store()
     f.i32_const(EXC_CSP_BASE).local_get(ESP).i32_const(2).i32_shl().i32_add().local_get(CSP).i32_store()
     f.i32_const(EXC_BP_BASE).local_get(ESP).i32_const(2).i32_shl().i32_add().local_get(SSP).i32_store()
+    emit_vm_with_try_push(f, L)
     f.local_get(ESP).i32_const(1).i32_add().local_set(ESP)
     br_dispatch(39)
 
@@ -868,6 +894,9 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(EXC_BP_BASE).local_get(IDX).i32_add().i32_load().local_set(SSP)
     emit_vm_toprim_clear_phase(f, L)
     emit_vm_iter_clear_phase(f, L)
+    emit_vm_obj_rest_clear_phase(f, L)
+    emit_vm_eval_clear_phase(f, L)
+    emit_vm_with_try_unwind(f, L)
     push_val(lambda: f.local_get(TA), lambda: f.local_get(VA))
     br_dispatch(41)
 
@@ -1124,26 +1153,8 @@ def build_vm_exec() -> WasmFunc:
     f.local_set(PC)
     br_dispatch(56)
 
-    # 57: OP_MAKE_CLOS <u8 fn_idx> <u8 n_upvals>
-    f.end()
-    read_u8()  # IDX = fn_idx
-    f.i32_const(BC_BASE).local_get(PC).i32_add().i32_load8_u().local_set(ARGC)  # n_upvals
-    f.local_get(PC).i32_const(1).i32_add().local_set(PC)
-    f.i32_const(ST_CLOS_COUNT).i32_load().local_set(PSYM)  # clos_id
-    f.i32_const(ST_CLOS_COUNT).local_get(PSYM).i32_const(1).i32_add().i32_store()
-    f.i32_const(CLOS_FN_BASE).local_get(PSYM).i32_add().local_get(IDX).i32_store8()
-    f.i32_const(0).local_set(K)
-    f.block().loop()
-    f.local_get(K).local_get(ARGC).i32_ge_s().br_if(1)
-    f.i32_const(CLOS_ETAG_BASE).local_get(PSYM).i32_const(2).i32_shl().i32_add().local_get(K).i32_add()
-    f.i32_const(TAG_STACK_BASE).local_get(SSP).local_get(K).i32_add().i32_add().i32_load8_u().i32_store8()
-    f.i32_const(CLOS_EVAL_BASE).local_get(PSYM).i32_const(2).i32_shl().local_get(K).i32_add().i32_const(3).i32_shl().i32_add()
-    f.i32_const(VAL_STACK_BASE).local_get(SSP).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
-    f.local_get(K).i32_const(1).i32_add().local_set(K)
-    f.br(0)
-    f.end().end()
-    push_val(lambda: f.i32_const(TAG_FN), lambda: f.local_get(PSYM).i32_const(128).i32_add().f64_convert_i32_s())
-    br_dispatch(57)
+    # 57: OP_MAKE_CLOS <u8 fn_idx> <u8 n_upvals> (supports 0x80|k stack-capture for top-level for-let)
+    emit_vm_make_clos_body(f, L, read_u8, push_val, br_dispatch)
 
     # 58: OP_LOAD_UPV <u8 slot>
     f.end()
@@ -1187,8 +1198,8 @@ def build_vm_exec() -> WasmFunc:
     f.br(0)
     f.end().end()
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
-    # Allocate fresh object for `this` via shared leaf_alloc_obj
-    f.i32_const(FN_PROTO_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().call(FN_LEAF_ALLOC_OBJ).local_set(K)
+    # Allocate fresh object for `this` via GC-aware alloc_obj_gc
+    f.i32_const(FN_PROTO_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().call(FN_ALLOC_OBJ_GC).local_set(K)
     f.i32_const(TAG_OBJ).local_set(THIST)
     f.local_get(K).f64_convert_i32_s().local_set(THISV)
     # Enter ctor
@@ -1658,6 +1669,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().local_set(TA)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
+    emit_vm_to_str_regex_err(f, L, lambda: f.br(NUM_OPS - 71 + 2))
     emit_vm_to_str_obj(f, L, lambda: f.br(NUM_OPS - 71 + 2))
     f.local_get(TA).i32_const(TAG_ARR).i32_eq().if_()
     f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)
@@ -2001,8 +2013,10 @@ def build_vm_exec() -> WasmFunc:
 
     # 90: OP_STR_SPLIT (str, sep_1char or RegExp -> Array of substrings)
     f.end()
-    pop_a()  # VA = sep str_id
-    f.local_get(VA).i32_trunc_f64_s().local_tee(K).call(FN_STDLIB_REGEX_SPLIT_FLAGS).if_()
+    pop_a()  # (TA, VA) = sep str or boxed RegExp
+    emit_vm_regex_unbox_val(f, L, TA, VA, K)
+    emit_vm_is_regex_val(f, L, TA, VA, K)
+    f.if_()
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
     f.local_get(K).call(FN_STDLIB_STR_SPLIT_RE).local_set(IDX)
@@ -2289,11 +2303,12 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     pop_a()  # VA = to
     f.local_get(VA).i32_trunc_f64_s().local_set(TB)
-    pop_a()  # VA = from
-    f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)
+    pop_a()  # (TA, VA) = from str or boxed RegExp
+    emit_vm_regex_unbox_val(f, L, TA, VA, ARGC)
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
-    f.local_get(ARGC).call(FN_STDLIB_REGEX_SPLIT_FLAGS).if_(I32)
+    emit_vm_is_regex_val(f, L, TA, VA, ARGC)
+    f.if_(I32)
     f.local_get(K).local_get(ARGC).local_get(TB).call(FN_STDLIB_STR_REPLACE_RE)
     f.else_()
     f.local_get(K).local_get(ARGC).local_get(TB).call(FN_STDLIB_STR_REPLACE)
@@ -2411,7 +2426,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(VA).i32_trunc_f64_s()
     f.else_()
     f.i32_const(-1)
-    f.end().call(FN_LEAF_ALLOC_OBJ).local_set(IDX)
+    f.end().call(FN_ALLOC_OBJ_GC).local_set(IDX)
     push_val(lambda: f.i32_const(TAG_OBJ), lambda: f.local_get(IDX).f64_convert_i32_s())
     br_dispatch(115)
 
@@ -2648,21 +2663,22 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(128)
 
-    # 129: OP_REGEX_TEST (pat_str, txt_str -> bool)
+    # 129: OP_REGEX_TEST (pat_str/re_obj, txt_str -> bool)
     f.end()
     pop_a()  # VA = txt_str_id
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_tee(K)
-    f.local_get(VA).i32_trunc_f64_s().local_get(K).call(FN_STDLIB_REGEX_SPLIT_FLAGS).call(FN_STDLIB_REGEX_ALT_TEST).local_set(IDX)
+    emit_vm_regex_unbox(f, L, RESI, K)
+    f.local_get(K).local_get(VA).i32_trunc_f64_s().local_get(K).call(FN_STDLIB_REGEX_SPLIT_FLAGS).call(FN_STDLIB_REGEX_ALT_TEST).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(129)
 
-    # 130: OP_STR_SEARCH (txt_str, pat_str -> index or -1)
+    # 130: OP_STR_SEARCH (txt_str, pat_str/re_obj -> index or -1)
     f.end()
-    pop_a()  # VA = pat_str_id
+    pop_a()  # (TA, VA) = pat str or boxed RegExp
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.local_get(VA).i32_trunc_f64_s().local_tee(K)
+    emit_vm_regex_unbox_val(f, L, TA, VA, K)
+    f.local_get(K)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
     f.local_get(K).call(FN_STDLIB_REGEX_SPLIT_FLAGS).call(FN_STDLIB_REGEX_ALT_SEARCH).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
@@ -2685,10 +2701,10 @@ def build_vm_exec() -> WasmFunc:
     # 132: OP_REGEX_EXEC + u8 swap (0=str.match(re), 1=re.exec(str)) -> array [match] or null
     f.end()
     read_u8()  # swap flag
-    pop_a()  # VA = arg
+    pop_a()  # (TA, VA) = arg
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
-    f.local_get(VA).i32_trunc_f64_s().local_set(TB)
+    emit_vm_regex_unbox(f, L, RESI, K)
+    emit_vm_regex_unbox_val(f, L, TA, VA, TB)
     f.local_get(IDX).if_(I32)
     f.local_get(TB).local_get(K).call(FN_STDLIB_REGEX_EXEC)
     f.else_()
@@ -3714,19 +3730,8 @@ def build_vm_exec() -> WasmFunc:
     # 223..225: Local-variable jump-threaded loop superinstructions
     emit_vm_local_loop_superops(f, L, NUM_OPS)
 
-    # 226: OP_OBJ_REST (src, excl_arr -> new_obj copying own props except excluded keys)
-    f.end()
-    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)  # excl_arr_id
-    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_OBJ).i32_eq().if_(I32)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.local_get(K).call(FN_STDLIB_OBJ_REST)
-    f.else_()
-    f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ)
-    f.end().local_set(IDX)
-    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_OBJ).i32_store8()
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
-    br_dispatch(226)
+    # 226: OP_OBJ_REST (getter & enumerability aware)
+    emit_vm_obj_rest(f, L, pop_a, push_val, NUM_OPS)
 
     # 227: OP_CHK_COERCIBLE (peeks top: throws TypeError if TAG_NULL or TAG_UNDEF)
     f.end()
@@ -3752,6 +3757,18 @@ def build_vm_exec() -> WasmFunc:
 
     # 228..232: OP_SET_FN_NAME, OP_ITER_INIT, OP_ITER_STEP, OP_ITER_REST, OP_ITER_CLOSE
     emit_vm_iter_ops(f, L, read_u8, push_val, pop_a, NUM_OPS)
+
+    # 233: OP_TAIL_CALL <u8 (fin_pop<<5)|argc>
+    emit_vm_tail_call(f, L, read_u8, NUM_OPS)
+
+    # 234: OP_NEW_REGEX <u16 str_id|0xFFFF|0xFFFE>
+    emit_vm_op_new_regex(f, L, read_u16, push_val, NUM_OPS)
+
+    # 235..236: OP_WITH_PUSH, OP_WITH_POP
+    emit_vm_with_ops(f, L, pop_a, NUM_OPS)
+
+    # 237..239: OP_CELL_NEW, OP_CELL_GET, OP_CELL_SET
+    emit_vm_cell_ops(f, L, pop_a, push_val, NUM_OPS)
 
     # $default (unknown opcode)
     f.end()
@@ -3809,6 +3826,13 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_NFE_FN).i32_const(0).i32_store()
     f.i32_const(ST_ARR_PROTO_OBJ).i32_const(-1).i32_store()
     f.i32_const(ST_ARR_PROTO_SYM).i32_const(-1).i32_store()
+    emit_vm_wave3_init(f)
+    f.i32_const(ST_GC_STR_MODE).i32_const(0).i32_store()
+    f.i32_const(ST_GC_OBJ_MODE).i32_const(0).i32_store()
+    f.i32_const(ST_GC_SCAN_STR).i32_const(15).i32_store()
+    f.i32_const(ST_GC_SCAN_OBJ).i32_const(0).i32_store()
+    f.i32_const(ST_EVAL_DEPTH).i32_const(0).i32_store()
+    emit_eval_init_regex_box(f, I)
     f.i32_const(0xFE60).i32_const(0).i32_store8()
     f.memory_size().i32_const(17).i32_ge_s().if_()
     f.i32_const(MT_GC_ARR_CUR).i32_const(0).i32_store()

@@ -118,6 +118,40 @@ ITER_CSP_SLOT    = 0x45E20  # u8[64]    maps CSP -> iterator slot for OP_RET con
 ITER_CSP_PHASE   = 0x45E60  # u8[64]    maps CSP -> continuation phase (1=getIter, 2=stepNext, 3=restNext, 4=closeRet, 5=stepValGet, 6=restValGet)
 ST_ARR_PROTO_OBJ = 0x45EA0  # i32       lazy Array.prototype TAG_OBJ id (-1 = untouched default fast path)
 ST_ARR_PROTO_SYM = 0x45EA4  # i32       interned sym_id for "__arr_proto__" (-1 = not yet created)
+# --- Wave 3: 100% Test262 Conformance DOD Tables (0x45EA8..0x45FFF & Page 2 0x18000..0x1D1FF) ---
+ST_STRICT_MODE   = 0x45EA8  # i32       0=sloppy, 1=strict mode ("use strict")
+ST_WITH_SP       = 0x45EAC  # i32       active `with` scope stack depth (0..4)
+WITH_OBJ_BASE    = 0x45EB0  # i32[4]    (0x45EB0..0x45EBF) `with` scope object IDs
+EXC_WITH_BASE    = 0x45EC0  # u8[16]    (0x45EC0..0x45ECF) saved ST_WITH_SP per try frame
+ST_REGEXP_PROTO  = 0x45ED0  # i32       lazy RegExp.prototype obj_id (-1 = uninit)
+ST_REGEXP_CTOR   = 0x45ED4  # i32       lazy RegExp ctor fn_id (-1 = uninit)
+ST_ERR_CTOR_BASE = 0x45EE0  # i32[8]    (0x45EE0..0x45EFF) lazy Error/Type/Range/Ref/Syntax/Eval/URI ctor fn_ids
+ST_CELL_COUNT    = 0x45F00  # i32       allocated per-iteration `for (let)` cell count (0..63)
+ST_FOR_LET_N     = 0x45F04  # i32       compile-time count of active boxed `for (let)` vars (0..4)
+FOR_LET_SYM_BASE = 0x45F08  # u8[4]     (0x45F08..0x45F0B) renamed sym_ids of active boxed `for (let)` vars
+FOR_LET_BOX_BASE = 0x45F0C  # u8[4]     (0x45F0C..0x45F0F) box variable sym_ids holding current cell_id
+ST_GC_STR_MODE   = 0x45F10  # i32       0=bump alloc, 1=free-slot recycle from GC_STR_MARK
+ST_GC_OBJ_MODE   = 0x45F14  # i32       0=bump alloc, 1=free-slot recycle from GC_OBJ_MARK
+ST_GC_SCAN_STR   = 0x45F18  # i32       free-slot scan cursor for str_id (15..511)
+ST_GC_SCAN_OBJ   = 0x45F1C  # i32       free-slot scan cursor for obj_id (0..511)
+ST_EVAL_DEPTH    = 0x45F20  # i32       nested eval() depth (0..7)
+EVAL_SAVE_BC     = 0x45F24  # i32[8]    (0x45F24..0x45F43) saved ST_BC_LEN per eval frame
+EVAL_SAVE_FN     = 0x45F44  # i32[8]    (0x45F44..0x45F63) saved ST_FN_COUNT per eval frame
+EVAL_SAVE_CONST  = 0x45F64  # i32[8]    (0x45F64..0x45F83) saved ST_CONST_COUNT per eval frame
+EVAL_SAVE_STRICT = 0x45F84  # i32[8]    (0x45F84..0x45FA3) saved ST_STRICT_MODE per eval frame
+EVAL_SAVE_SYM    = 0x45FA4  # i32[8]    (0x45FA4..0x45FC3) saved ST_SYM_COUNT per eval frame
+# Page 2 free region (0x18000..0x1D1FF, 20.5 KB verified collision-free)
+OBJ_PFLAGS_BASE  = 0x18000  # u8[8192]  (0x18000..0x19FFF, 8 KB: inverted descriptor bits per obj slot: bit0=!W, bit1=!E, bit2=!C; 0=default W/E/C=true)
+OBJ_RE_STR_BASE  = 0x1A000  # u16[512]  (0x1A000..0x1A3FF, 1 KB: 0xFFFF=not RegExp, else pattern str_id)
+CELL_TAG_BASE    = 0x1A400  # u8[64]    (0x1A400..0x1A43F) per-iteration `for (let)` cell value tags
+CELL_VAL_BASE    = 0x1A480  # f64[64]   (0x1A480..0x1A67F, 512 B) per-iteration `for (let)` cell values
+OREST_CSP_ACTIVE = 0x1A680  # u8[64]    (0x1A680..0x1A6BF) 1 if CSP frame is an OP_OBJ_REST getter call
+OREST_SRC        = 0x1A6C0  # i32       OP_OBJ_REST active src obj_id
+OREST_DST        = 0x1A6C4  # i32       OP_OBJ_REST active dst obj_id
+OREST_EXCL       = 0x1A6C8  # i32       OP_OBJ_REST active excl arr_id
+OREST_IDX        = 0x1A6CC  # i32       OP_OBJ_REST active property cursor k
+OREST_KEY        = 0x1A6D0  # i32       OP_OBJ_REST active key sym_id being copied
+GC_COMPACT_BUF   = 0x1B000  # u8[8704]  (0x1B000..0x1D1FF, 8.5 KB) scratch buffer for live string compaction
 HEAP_BASE      = 0x30000  # Page 4+ dynamic heap (grows via memory.grow up to 128 pages = 8 MB)
 # Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
 F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
@@ -231,6 +265,8 @@ GEN_STAG_BASE   = 0x2E200
 GEN_SVAL_BASE   = 0x2E300
 TK_YIELD        = 89
 TK_IMPORT       = 91
+TK_REGEX        = 92
+TK_WITH         = 93
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
@@ -539,6 +575,13 @@ OP_ITER_INIT      = 229 # pops rhs -> acquires iterator slot (fast TAG_ARR, TAG_
 OP_ITER_STEP      = 230 # peeks iter slot -> advances 1 element, pushes value above slot
 OP_ITER_REST      = 231 # peeks iter slot -> drains remaining elements into fresh TAG_ARR, pushes above slot
 OP_ITER_CLOSE     = 232 # pops iter slot -> calls iter.return() if !done
+OP_TAIL_CALL      = 233 # + u8 argc: ES6 Proper Tail Call (reuses current call frame in-place when safe)
+OP_NEW_REGEX      = 234 # + u16 str_id: allocates fresh boxed RegExp TAG_OBJ with lastIndex=0 & RegExp.prototype
+OP_WITH_PUSH      = 235 # pops obj -> pushes onto WITH_OBJ_BASE scope stack
+OP_WITH_POP       = 236 # pops WITH_OBJ_BASE scope stack
+OP_CELL_NEW       = 237 # pops val -> allocates cell c in CELL_TAG/VAL_BASE, pushes (TAG_NUM, c)
+OP_CELL_GET       = 238 # pops cell_id -> pushes (CELL_TAG[c], CELL_VAL[c])
+OP_CELL_SET       = 239 # pops val, pops cell_id -> stores val into CELL_TAG/VAL_BASE[c], pushes val
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -778,5 +821,8 @@ FN_LEX_BIND_SYM            = 232
 FN_LEX_PRESCAN_BLOCK       = 233
 FN_PARSE_DSTR_PAT          = 234
 FN_STDLIB_OBJ_REST         = 235
+FN_GC_COLLECT              = 236
+FN_ALLOC_OBJ_GC            = 237
+FN_NEW_REGEX_OBJ           = 238
 
 

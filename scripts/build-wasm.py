@@ -22,7 +22,9 @@ from engine.runtime import (
     build_leaf_to_string, build_intern_ident, build_str_alloc,
     build_str_concat, build_str_eq, build_gc_mark,
     build_heap_grow, build_heap_alloc, build_rt_is_truthy, build_str_alloc_esc,
+    build_gc_collect, build_alloc_obj_gc,
 )
+from engine.vm_regex_box import build_stdlib_new_regex_obj
 from engine.stdlib import (
     build_stdlib_arr_sort, build_stdlib_obj_iter,
     build_stdlib_str_case, build_stdlib_str_match,
@@ -400,6 +402,9 @@ def main():
         ("lex_prescan_block",    build_lex_prescan_block(),    4),  # (i32, i32) -> i32
         ("parse_dstr_pat",       build_parse_dstr_pattern(),   0),  # (i32) -> i32
         ("stdlib_obj_rest",      build_stdlib_obj_rest(),      4),  # (i32, i32) -> i32
+        ("gc_collect",           build_gc_collect(),           4),  # (i32, i32) -> i32
+        ("alloc_obj_gc",         build_alloc_obj_gc(),         0),  # (i32) -> i32
+        ("new_regex_obj",        build_stdlib_new_regex_obj(), 0),  # (i32) -> i32
     ]
 
     types = [

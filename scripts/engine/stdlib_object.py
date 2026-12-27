@@ -1,6 +1,34 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
 
+
+def _emit_intern_perm(
+    f: WasmFunc,
+    text: str,
+    scratch_addr: int,
+    out_sym: int,
+    tmp_cnt: int,
+    tmp_sid: int,
+) -> None:
+    """Permanently intern ASCII `text` into `out_sym` (never aliases scratch RAM).
+
+    If `text` is already in the symbol table, returns its existing sym_id without
+    allocating any string slot. If newly interned, copies the bytes permanently
+    into `STR_DATA_BASE` via `FN_STR_ALLOC` and updates `SYM_OFF_BASE[out_sym]`.
+    """
+    raw = text.encode("ascii")
+    for idx, ch in enumerate(raw):
+        f.i32_const(scratch_addr + idx).i32_const(ch).i32_store8()
+    f.i32_const(ST_SYM_COUNT).i32_load().local_set(tmp_cnt)
+    f.i32_const(scratch_addr).i32_const(len(raw)).call(FN_INTERN_IDENT).local_set(out_sym)
+    f.local_get(out_sym).local_get(tmp_cnt).i32_eq().if_()
+    f.i32_const(scratch_addr).i32_const(len(raw)).call(FN_STR_ALLOC).local_set(tmp_sid)
+    f.i32_const(SYM_OFF_BASE).local_get(out_sym).i32_const(2).i32_shl().i32_add()
+    f.i32_const(STR_OFF_BASE).local_get(tmp_sid).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(STR_DATA_BASE).i32_add().i32_store()
+    f.end()
+
+
 # --- from stdlib_obj_meta.py ---
 def build_stdlib_obj_from_entries() -> WasmFunc:
     """stdlib_obj_from_entries(arr_id: i32) -> i32: builds a new JS object from [[key, val], ...] entries."""
@@ -48,6 +76,7 @@ def build_stdlib_obj_from_entries() -> WasmFunc:
     f.local_get(FOUND).i32_const(0).i32_lt_s().if_()
     f.local_get(DLEN).local_set(FOUND)
     f.i32_const(OBJ_PKEY_BASE).local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_add().local_get(SYM).i32_store8()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_add().i32_const(0).i32_store8()
     f.local_get(DLEN).i32_const(1).i32_add().local_set(DLEN)
     f.end()
 
@@ -111,22 +140,37 @@ FREEZE_MASK_ADDR = 0x2F914
 
 
 def build_stdlib_obj_freeze() -> WasmFunc:
-    """stdlib_obj_freeze(obj_id: i32) -> i32: mark obj_id (0..63) frozen in 64-bit bitmask at 0x05F4."""
+    """stdlib_obj_freeze(obj_id: i32) -> i32: mark obj_id frozen in bitmask and set own props !writable|!configurable."""
     # params: 0=obj_id
-    # locals: 1=word_addr
-    f = WasmFunc([I32], [I32], [(1, I32)])
-    OBJ_ID, WORD_ADDR = 0, 1
+    # locals: 1=word_addr, 2=olen, 3=i, 4=base
+    f = WasmFunc([I32], [I32], [(4, I32)])
+    OBJ_ID, WORD_ADDR, OLEN, I, BASE = range(5)
 
-    # word_addr = 0x05F4 + ((obj_id >> 5) << 2)
+    # word_addr = FREEZE_MASK_ADDR + ((obj_id >> 5) << 2)
+    f.local_get(OBJ_ID).i32_const(0).i32_ge_s().local_get(OBJ_ID).i32_const(64).i32_lt_s().i32_and().if_()
     f.i32_const(FREEZE_MASK_ADDR)
     f.local_get(OBJ_ID).i32_const(5).i32_shr_u().i32_const(2).i32_shl()
     f.i32_add().local_tee(WORD_ADDR)
-
-    # mem[word_addr] |= (1 << (obj_id & 31))
     f.local_get(WORD_ADDR).i32_load()
     f.i32_const(1).local_get(OBJ_ID).i32_const(31).i32_and().i32_shl()
     f.i32_or()
     f.i32_store()
+    f.end()
+
+    # Set !writable (1) | !configurable (4) = 5 on all own properties
+    f.local_get(OBJ_ID).i32_const(0).i32_ge_s().local_get(OBJ_ID).i32_const(512).i32_lt_s().i32_and().if_()
+    f.i32_const(OBJ_LEN_BASE).local_get(OBJ_ID).i32_const(2).i32_shl().i32_add().i32_load().local_set(OLEN)
+    f.local_get(OBJ_ID).i32_const(4).i32_shl().local_set(BASE)
+    f.i32_const(0).local_set(I)
+    f.block().loop()
+    f.local_get(I).local_get(OLEN).i32_ge_s().br_if(1)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_add()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_add().i32_load8_u()
+    f.i32_const(5).i32_or().i32_store8()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+    f.end()
 
     f.local_get(OBJ_ID)
     return f
@@ -155,22 +199,37 @@ SEAL_MASK_ADDR = 0x2F908
 
 
 def build_stdlib_obj_seal() -> WasmFunc:
-    """stdlib_obj_seal(obj_id: i32) -> i32: mark obj_id (0..63) sealed in 64-bit bitmask at 0x05E8."""
+    """stdlib_obj_seal(obj_id: i32) -> i32: mark obj_id sealed in bitmask and set own props !configurable."""
     # params: 0=obj_id
-    # locals: 1=word_addr
-    f = WasmFunc([I32], [I32], [(1, I32)])
-    OBJ_ID, WORD_ADDR = 0, 1
+    # locals: 1=word_addr, 2=olen, 3=i, 4=base
+    f = WasmFunc([I32], [I32], [(4, I32)])
+    OBJ_ID, WORD_ADDR, OLEN, I, BASE = range(5)
 
-    # word_addr = 0x05E8 + ((obj_id >> 5) << 2)
+    # word_addr = SEAL_MASK_ADDR + ((obj_id >> 5) << 2)
+    f.local_get(OBJ_ID).i32_const(0).i32_ge_s().local_get(OBJ_ID).i32_const(64).i32_lt_s().i32_and().if_()
     f.i32_const(SEAL_MASK_ADDR)
     f.local_get(OBJ_ID).i32_const(5).i32_shr_u().i32_const(2).i32_shl()
     f.i32_add().local_tee(WORD_ADDR)
-
-    # mem[word_addr] |= (1 << (obj_id & 31))
     f.local_get(WORD_ADDR).i32_load()
     f.i32_const(1).local_get(OBJ_ID).i32_const(31).i32_and().i32_shl()
     f.i32_or()
     f.i32_store()
+    f.end()
+
+    # Set !configurable (4) on all own properties
+    f.local_get(OBJ_ID).i32_const(0).i32_ge_s().local_get(OBJ_ID).i32_const(512).i32_lt_s().i32_and().if_()
+    f.i32_const(OBJ_LEN_BASE).local_get(OBJ_ID).i32_const(2).i32_shl().i32_add().i32_load().local_set(OLEN)
+    f.local_get(OBJ_ID).i32_const(4).i32_shl().local_set(BASE)
+    f.i32_const(0).local_set(I)
+    f.block().loop()
+    f.local_get(I).local_get(OLEN).i32_ge_s().br_if(1)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_add()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_add().i32_load8_u()
+    f.i32_const(4).i32_or().i32_store8()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+    f.end()
 
     f.local_get(OBJ_ID)
     return f
@@ -283,57 +342,132 @@ def build_stdlib_reflect_has() -> WasmFunc:
 
 # --- from stdlib_def_prop.py ---
 def build_stdlib_obj_def_prop() -> WasmFunc:
-    """stdlib_obj_def_prop(obj_id: i32, key_str_id: i32, desc_obj_id: i32) -> i32: Object.defineProperty (value, get, set)."""
-    # params: 0=obj_id, 1=key_str_id, 2=desc_obj_id
-    # locals: 3=sym, 4=dlen, 5=i, 6=k, 7=vtag, 8=found, 9=get_fn, 10=set_fn; f64: 11=vval
-    f = WasmFunc([I32, I32, I32], [I32], [(8, I32), (1, F64)])
-    OBJ, KSID, DESC, SYM, DLEN, I, K, VTAG, FOUND, GET_FN, SET_FN, VVAL = range(12)
+    """stdlib_obj_def_prop(obj_id: i32, key_str_id: i32, desc_obj_id: i32) -> i32.
 
-    # Intern key_str_id -> sym
+    Object.defineProperty(obj, key, desc) supporting full property descriptor
+    fields (`value`, `get`, `set`, `writable`, `enumerable`, `configurable`) and
+    inverted descriptor bitmask storage in `OBJ_PFLAGS_BASE[(obj << 4) + slot]`:
+      - bit 0 (1): !writable
+      - bit 1 (2): !enumerable
+      - bit 2 (4): !configurable
+    New properties default omitted W/E/C attributes to `false` (flags = 7);
+    existing properties preserve omitted attributes and update only specified ones.
+    """
+    # params: 0=OBJ, 1=KSID, 2=DESC
+    # i32 locals: 3=SYM, 4=DLEN, 5=I, 6=K, 7=VTAG, 8=FOUND, 9=GET_FN, 10=SET_FN,
+    #             11=PRES, 12=DFLAGS, 13=SLEN, 14=SOFF, 15=SLOT, 16=PTAG
+    # f64 locals: 17=VVAL, 18=PVAL
+    f = WasmFunc([I32, I32, I32], [I32], [(14, I32), (2, F64)])
+    (
+        OBJ, KSID, DESC,
+        SYM, DLEN, I, K, VTAG, FOUND, GET_FN, SET_FN,
+        PRES, DFLAGS, SLEN, SOFF, SLOT, PTAG,
+        VVAL, PVAL,
+    ) = range(19)
+
+    def emit_bytes_eq(name: str):
+        raw = name.encode("ascii")
+        f.local_get(SOFF).i32_load8_u().i32_const(raw[0]).i32_eq()
+        for idx in range(1, len(raw)):
+            f.local_get(SOFF).i32_const(idx).i32_add().i32_load8_u()
+            f.i32_const(raw[idx]).i32_eq().i32_and()
+
+    def emit_flag_attr(bit: int):
+        f.local_get(PRES).i32_const(bit).i32_or().local_set(PRES)
+        f.local_get(PTAG).local_get(PVAL).call(FN_RT_IS_TRUTHY).i32_eqz().if_()
+        f.local_get(DFLAGS).i32_const(bit).i32_or().local_set(DFLAGS)
+        f.else_()
+        f.local_get(DFLAGS).i32_const(7 ^ bit).i32_and().local_set(DFLAGS)
+        f.end()
+
+    # Bounds guard on obj_id
+    f.local_get(OBJ).i32_const(0).i32_lt_s().local_get(OBJ).i32_const(512).i32_ge_s().i32_or().if_()
+    f.local_get(OBJ).ret()
+    f.end()
+
+    # Intern key_str_id -> SYM
     f.i32_const(STR_DATA_BASE)
     f.i32_const(STR_OFF_BASE).local_get(KSID).i32_const(2).i32_shl().i32_add().i32_load().i32_add()
     f.i32_const(STR_LEN_BASE).local_get(KSID).i32_const(2).i32_shl().i32_add().i32_load()
     f.call(FN_INTERN_IDENT).local_set(SYM)
 
-    # Default value: (TAG_UNDEF, 0.0), get_fn=-1, set_fn=-1
+    # Defaults for descriptor extraction
     f.i32_const(TAG_UNDEF).local_set(VTAG)
     f.f64_const(0.0).local_set(VVAL)
     f.i32_const(-1).local_set(GET_FN)
     f.i32_const(-1).local_set(SET_FN)
+    f.i32_const(0).local_set(PRES)
+    f.i32_const(0).local_set(DFLAGS)
 
-    # Scan desc_obj_id own properties for "value" (len=5,'v'=118), "get" (len=3,'g'=103), "set" (len=3,'s'=115)
+    # Scan desc_obj_id own properties for value, get, set, writable, enumerable, configurable
+    f.local_get(DESC).i32_const(0).i32_ge_s().local_get(DESC).i32_const(512).i32_lt_s().i32_and().if_()
     f.i32_const(OBJ_LEN_BASE).local_get(DESC).i32_const(2).i32_shl().i32_add().i32_load().local_set(DLEN)
     f.i32_const(0).local_set(I)
     f.block().loop()
     f.local_get(I).local_get(DLEN).i32_ge_s().br_if(1)
-    f.i32_const(OBJ_PKEY_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_add().i32_load8_u().local_set(K)
-    f.i32_const(SYM_LEN_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_const(5).i32_eq().if_()
-    f.i32_const(SYM_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(118).i32_eq().if_()
-    f.i32_const(OBJ_PTAG_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_add().i32_load8_u().local_set(VTAG)
-    f.i32_const(OBJ_PVAL_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_const(3).i32_shl().i32_add().f64_load().local_set(VVAL)
-    f.end()
-    f.end()
-    f.i32_const(SYM_LEN_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_const(3).i32_eq().if_()
-    f.i32_const(SYM_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(103).i32_eq().if_()
-    f.i32_const(OBJ_PTAG_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_add().i32_load8_u().i32_const(TAG_FN).i32_eq().if_()
-    f.i32_const(OBJ_PVAL_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(GET_FN)
+    f.local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().local_set(SLOT)
+    f.i32_const(OBJ_PKEY_BASE).local_get(SLOT).i32_add().i32_load8_u().local_set(K)
+    f.i32_const(OBJ_PTAG_BASE).local_get(SLOT).i32_add().i32_load8_u().local_set(PTAG)
+    f.i32_const(OBJ_PVAL_BASE).local_get(SLOT).i32_const(3).i32_shl().i32_add().f64_load().local_set(PVAL)
+    f.i32_const(SYM_LEN_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().local_set(SLEN)
+    f.i32_const(SYM_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().local_set(SOFF)
+
+    # "value" (len 5)
+    f.local_get(SLEN).i32_const(5).i32_eq().if_()
+    emit_bytes_eq("value")
+    f.if_()
+    f.local_get(PRES).i32_const(8).i32_or().local_set(PRES)
+    f.local_get(PTAG).local_set(VTAG)
+    f.local_get(PVAL).local_set(VVAL)
     f.end().end()
-    f.i32_const(SYM_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(115).i32_eq().if_()
-    f.i32_const(OBJ_PTAG_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_add().i32_load8_u().i32_const(TAG_FN).i32_eq().if_()
-    f.i32_const(OBJ_PVAL_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(SET_FN)
+
+    # "get" / "set" (len 3)
+    f.local_get(SLEN).i32_const(3).i32_eq().if_()
+    emit_bytes_eq("get")
+    f.if_()
+    f.local_get(PRES).i32_const(16).i32_or().local_set(PRES)
+    f.local_get(PTAG).i32_const(TAG_FN).i32_eq().if_()
+    f.local_get(PVAL).i32_trunc_f64_s().local_set(GET_FN)
+    f.else_()
+    f.i32_const(-1).local_set(GET_FN)
+    f.end().end()
+    emit_bytes_eq("set")
+    f.if_()
+    f.local_get(PRES).i32_const(32).i32_or().local_set(PRES)
+    f.local_get(PTAG).i32_const(TAG_FN).i32_eq().if_()
+    f.local_get(PVAL).i32_trunc_f64_s().local_set(SET_FN)
+    f.else_()
+    f.i32_const(-1).local_set(SET_FN)
     f.end().end()
     f.end()
+
+    # "writable" (len 8) -> bit 0 (1)
+    f.local_get(SLEN).i32_const(8).i32_eq().if_()
+    emit_bytes_eq("writable")
+    f.if_()
+    emit_flag_attr(1)
+    f.end().end()
+
+    # "enumerable" (len 10) -> bit 1 (2)
+    f.local_get(SLEN).i32_const(10).i32_eq().if_()
+    emit_bytes_eq("enumerable")
+    f.if_()
+    emit_flag_attr(2)
+    f.end().end()
+
+    # "configurable" (len 12) -> bit 2 (4)
+    f.local_get(SLEN).i32_const(12).i32_eq().if_()
+    emit_bytes_eq("configurable")
+    f.if_()
+    emit_flag_attr(4)
+    f.end().end()
+
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-
-    # If getter or setter was provided, allocate TAG_ACCESSOR
-    f.local_get(GET_FN).i32_const(0).i32_ge_s().local_get(SET_FN).i32_const(0).i32_ge_s().i32_or().if_()
-    f.local_get(GET_FN).local_get(SET_FN).call(FN_STDLIB_ACC_NEW).f64_convert_i32_s().local_set(VVAL)
-    f.i32_const(TAG_ACCESSOR).local_set(VTAG)
     f.end()
 
-    # Update or append (sym, vtag, vval) on obj_id
+    # Scan obj_id own properties for SYM -> FOUND
     f.i32_const(OBJ_LEN_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().i32_load().local_set(DLEN)
     f.i32_const(-1).local_set(FOUND)
     f.i32_const(0).local_set(I)
@@ -348,14 +482,67 @@ def build_stdlib_obj_def_prop() -> WasmFunc:
     f.br(0)
     f.end().end()
 
-    f.local_get(FOUND).i32_const(0).i32_lt_s().if_()
-    f.local_get(DLEN).local_set(FOUND)
-    f.i32_const(OBJ_PKEY_BASE).local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_add().local_get(SYM).i32_store8()
-    f.i32_const(OBJ_LEN_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().local_get(DLEN).i32_const(1).i32_add().i32_store()
-    f.end()
+    # K = PRES & 7 (attribute bits explicitly present in desc)
+    f.local_get(PRES).i32_const(7).i32_and().local_set(K)
 
-    f.i32_const(OBJ_PTAG_BASE).local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_add().local_get(VTAG).i32_store8()
-    f.i32_const(OBJ_PVAL_BASE).local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_const(3).i32_shl().i32_add().local_get(VVAL).f64_store()
+    f.local_get(FOUND).i32_const(0).i32_lt_s().if_()
+    # --- NEW property slot ---
+    f.local_get(DLEN).i32_const(16).i32_ge_s().if_()
+    f.local_get(OBJ).ret()
+    f.end()
+    f.local_get(DLEN).local_set(FOUND)
+    f.local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().local_set(SLOT)
+    f.i32_const(OBJ_PKEY_BASE).local_get(SLOT).i32_add().local_get(SYM).i32_store8()
+    f.i32_const(OBJ_LEN_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().local_get(DLEN).i32_const(1).i32_add().i32_store()
+
+    # Omitted W/E/C default to false (1 in inverted bitmask): flags = (K ^ 7) | (DFLAGS & K)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(SLOT).i32_add()
+    f.local_get(K).i32_const(7).i32_xor()
+    f.local_get(DFLAGS).local_get(K).i32_and()
+    f.i32_or().i32_store8()
+
+    # Value or accessor
+    f.local_get(PRES).i32_const(48).i32_and().if_()
+    f.local_get(GET_FN).local_get(SET_FN).call(FN_STDLIB_ACC_NEW).f64_convert_i32_s().local_set(VVAL)
+    f.i32_const(TAG_ACCESSOR).local_set(VTAG)
+    f.end()
+    f.i32_const(OBJ_PTAG_BASE).local_get(SLOT).i32_add().local_get(VTAG).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(SLOT).i32_const(3).i32_shl().i32_add().local_get(VVAL).f64_store()
+    f.else_()
+    # --- EXISTING property slot ---
+    f.local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().local_set(SLOT)
+
+    # Preserve existing flags for omitted attributes: flags = (old & ~K) | (DFLAGS & K)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(SLOT).i32_add()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(SLOT).i32_add().i32_load8_u()
+    f.local_get(K).i32_const(-1).i32_xor().i32_and()
+    f.local_get(DFLAGS).local_get(K).i32_and()
+    f.i32_or().i32_store8()
+
+    # Update accessor / value only if explicitly present in desc
+    f.local_get(PRES).i32_const(48).i32_and().if_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(SLOT).i32_add().i32_load8_u().i32_const(TAG_ACCESSOR).i32_eq().if_()
+    # Merge get/set into existing accessor slot
+    f.i32_const(OBJ_PVAL_BASE).local_get(SLOT).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
+    f.local_get(PRES).i32_const(16).i32_and().if_()
+    f.i32_const(ACC_GET_BASE).local_get(K).i32_const(2).i32_shl().i32_add().local_get(GET_FN).i32_store()
+    f.end()
+    f.local_get(PRES).i32_const(32).i32_and().if_()
+    f.i32_const(ACC_SET_BASE).local_get(K).i32_const(2).i32_shl().i32_add().local_get(SET_FN).i32_store()
+    f.end()
+    f.else_()
+    # Convert data property -> accessor property
+    f.local_get(GET_FN).local_get(SET_FN).call(FN_STDLIB_ACC_NEW).f64_convert_i32_s().local_set(VVAL)
+    f.i32_const(OBJ_PTAG_BASE).local_get(SLOT).i32_add().i32_const(TAG_ACCESSOR).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(SLOT).i32_const(3).i32_shl().i32_add().local_get(VVAL).f64_store()
+    f.end()
+    f.else_()
+    f.local_get(PRES).i32_const(8).i32_and().if_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(SLOT).i32_add().local_get(VTAG).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(SLOT).i32_const(3).i32_shl().i32_add().local_get(VVAL).f64_store()
+    f.end()
+    f.end()
+    f.end()
 
     f.local_get(OBJ)
     return f
@@ -363,19 +550,32 @@ def build_stdlib_obj_def_prop() -> WasmFunc:
 
 # --- from stdlib_get_desc.py ---
 def build_stdlib_obj_get_desc() -> WasmFunc:
-    """stdlib_obj_get_desc(obj_id: i32, key_str_id: i32) -> i32: Object.getOwnPropertyDescriptor."""
-    # params: 0=obj_id, 1=key_str_id
-    # locals: 2=sym, 3=olen, 4=i, 5=found, 6=vtag, 7=desc, 8=sym_val; f64: 9=vval
-    f = WasmFunc([I32, I32], [I32], [(7, I32), (1, F64)])
-    OBJ, KSID, SYM, OLEN, I, FOUND, VTAG, DESC, SYM_VAL, VVAL = range(10)
+    """stdlib_obj_get_desc(obj_id: i32, key_str_id: i32) -> i32: Object.getOwnPropertyDescriptor.
 
-    # Intern key_str_id -> sym
+    Returns a descriptor object with all 4 standard properties and cleared pflags:
+      - Data property:     { value, writable, enumerable, configurable }
+      - Accessor property: { get, set, enumerable, configurable }
+    Returns -1 if `key_str_id` is not an own property of `obj_id`.
+    """
+    # params: 0=OBJ, 1=KSID
+    # i32 locals: 2=SYM, 3=OLEN, 4=I, 5=FOUND, 6=VTAG, 7=DESC, 8=DSYM,
+    #             9=FLAGS, 10=DBASE, 11=TMP1, 12=TMP2
+    # f64 locals: 13=VVAL
+    f = WasmFunc([I32, I32], [I32], [(11, I32), (1, F64)])
+    OBJ, KSID, SYM, OLEN, I, FOUND, VTAG, DESC, DSYM, FLAGS, DBASE, TMP1, TMP2, VVAL = range(14)
+
+    # Bounds guard on obj_id
+    f.local_get(OBJ).i32_const(0).i32_lt_s().local_get(OBJ).i32_const(512).i32_ge_s().i32_or().if_()
+    f.i32_const(-1).ret()
+    f.end()
+
+    # Intern key_str_id -> SYM
     f.i32_const(STR_DATA_BASE)
     f.i32_const(STR_OFF_BASE).local_get(KSID).i32_const(2).i32_shl().i32_add().i32_load().i32_add()
     f.i32_const(STR_LEN_BASE).local_get(KSID).i32_const(2).i32_shl().i32_add().i32_load()
     f.call(FN_INTERN_IDENT).local_set(SYM)
 
-    # Scan obj_id own properties for sym
+    # Scan obj_id own properties for SYM
     f.i32_const(OBJ_LEN_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().i32_load().local_set(OLEN)
     f.i32_const(-1).local_set(FOUND)
     f.i32_const(0).local_set(I)
@@ -395,24 +595,89 @@ def build_stdlib_obj_get_desc() -> WasmFunc:
     f.i32_const(-1).ret()
     f.end()
 
-    # Load (vtag, vval)
-    f.i32_const(OBJ_PTAG_BASE).local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_add().i32_load8_u().local_set(VTAG)
-    f.i32_const(OBJ_PVAL_BASE).local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_const(3).i32_shl().i32_add().f64_load().local_set(VVAL)
+    # Load (VTAG, VVAL, FLAGS) from flat slot I = (OBJ << 4) + FOUND
+    f.local_get(OBJ).i32_const(4).i32_shl().local_get(FOUND).i32_add().local_set(I)
+    f.i32_const(OBJ_PTAG_BASE).local_get(I).i32_add().i32_load8_u().local_set(VTAG)
+    f.i32_const(OBJ_PVAL_BASE).local_get(I).i32_const(3).i32_shl().i32_add().f64_load().local_set(VVAL)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(I).i32_add().i32_load8_u().local_set(FLAGS)
 
-    # Allocate descriptor object desc = FN_LEAF_ALLOC_OBJ(-1)
+    # Allocate descriptor object desc = FN_LEAF_ALLOC_OBJ(-1) and clear pflags[0..3] = 0
     f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).local_set(DESC)
+    f.local_get(DESC).i32_const(4).i32_shl().local_set(DBASE)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(DBASE).i32_add().i32_const(0).i32_store()
 
-    # Write ASCII "value" into scratch 0x0500..0x0504 and intern it
-    for idx, ch in enumerate(b"value"):
-        f.i32_const(0x0500 + idx).i32_const(ch).i32_store8()
-    f.i32_const(0x0500).i32_const(5).call(FN_INTERN_IDENT).local_set(SYM_VAL)
+    def store_desc_slot(slot_idx: int, name: str, tag_fn, val_fn):
+        _emit_intern_perm(f, name, ERR_SCRATCH, DSYM, TMP1, TMP2)
+        f.i32_const(OBJ_PKEY_BASE).local_get(DBASE)
+        if slot_idx:
+            f.i32_const(slot_idx).i32_add()
+        f.i32_add().local_get(DSYM).i32_store8()
+        f.i32_const(OBJ_PTAG_BASE).local_get(DBASE)
+        if slot_idx:
+            f.i32_const(slot_idx).i32_add()
+        f.i32_add()
+        tag_fn()
+        f.i32_store8()
+        f.i32_const(OBJ_PVAL_BASE).local_get(DBASE)
+        if slot_idx:
+            f.i32_const(slot_idx).i32_add()
+        f.i32_const(3).i32_shl().i32_add()
+        val_fn()
+        f.f64_store()
 
-    # Set desc property 0 = (sym_val, vtag, vval) and OBJ_LEN_BASE[desc] = 1
-    f.i32_const(OBJ_PKEY_BASE).local_get(DESC).i32_const(4).i32_shl().i32_add().local_get(SYM_VAL).i32_store8()
-    f.i32_const(OBJ_PTAG_BASE).local_get(DESC).i32_const(4).i32_shl().i32_add().local_get(VTAG).i32_store8()
-    f.i32_const(OBJ_PVAL_BASE).local_get(DESC).i32_const(7).i32_shl().i32_add().local_get(VVAL).f64_store()
-    f.i32_const(OBJ_LEN_BASE).local_get(DESC).i32_const(2).i32_shl().i32_add().i32_const(1).i32_store()
+    f.local_get(VTAG).i32_const(TAG_ACCESSOR).i32_eq().if_()
+    # Accessor descriptor: slot 0 = "get", slot 1 = "set" (reuse OLEN for acc_id)
+    f.local_get(VVAL).i32_trunc_f64_s().local_set(OLEN)
 
+    # Slot 0: "get"
+    _emit_intern_perm(f, "get", ERR_SCRATCH, DSYM, TMP1, TMP2)
+    f.i32_const(OBJ_PKEY_BASE).local_get(DBASE).i32_add().local_get(DSYM).i32_store8()
+    f.i32_const(ACC_GET_BASE).local_get(OLEN).i32_const(2).i32_shl().i32_add().i32_load().local_tee(TMP2)
+    f.i32_const(0).i32_ge_s().if_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(DBASE).i32_add().i32_const(TAG_FN).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(DBASE).i32_const(3).i32_shl().i32_add().local_get(TMP2).f64_convert_i32_s().f64_store()
+    f.else_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(DBASE).i32_add().i32_const(TAG_UNDEF).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(DBASE).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.end()
+
+    # Slot 1: "set"
+    _emit_intern_perm(f, "set", ERR_SCRATCH, DSYM, TMP1, TMP2)
+    f.i32_const(OBJ_PKEY_BASE).local_get(DBASE).i32_const(1).i32_add().i32_add().local_get(DSYM).i32_store8()
+    f.i32_const(ACC_SET_BASE).local_get(OLEN).i32_const(2).i32_shl().i32_add().i32_load().local_tee(TMP2)
+    f.i32_const(0).i32_ge_s().if_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(DBASE).i32_const(1).i32_add().i32_add().i32_const(TAG_FN).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(DBASE).i32_const(1).i32_add().i32_const(3).i32_shl().i32_add().local_get(TMP2).f64_convert_i32_s().f64_store()
+    f.else_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(DBASE).i32_const(1).i32_add().i32_add().i32_const(TAG_UNDEF).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(DBASE).i32_const(1).i32_add().i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.end()
+    f.else_()
+    # Data descriptor: slot 0 = "value", slot 1 = "writable"
+    store_desc_slot(0, "value", lambda: f.local_get(VTAG), lambda: f.local_get(VVAL))
+    store_desc_slot(
+        1,
+        "writable",
+        lambda: f.i32_const(TAG_BOOL),
+        lambda: f.local_get(FLAGS).i32_const(1).i32_and().i32_eqz().f64_convert_i32_s(),
+    )
+    f.end()
+
+    # Common slots: slot 2 = "enumerable", slot 3 = "configurable"
+    store_desc_slot(
+        2,
+        "enumerable",
+        lambda: f.i32_const(TAG_BOOL),
+        lambda: f.local_get(FLAGS).i32_const(2).i32_and().i32_eqz().f64_convert_i32_s(),
+    )
+    store_desc_slot(
+        3,
+        "configurable",
+        lambda: f.i32_const(TAG_BOOL),
+        lambda: f.local_get(FLAGS).i32_const(4).i32_and().i32_eqz().f64_convert_i32_s(),
+    )
+
+    f.i32_const(OBJ_LEN_BASE).local_get(DESC).i32_const(2).i32_shl().i32_add().i32_const(4).i32_store()
     f.local_get(DESC)
     return f
 
@@ -517,6 +782,7 @@ def build_stdlib_obj_get_descs() -> WasmFunc:
     f.i32_const(OBJ_PKEY_BASE).local_get(RES).i32_const(4).i32_shl().local_get(RLEN).i32_add().i32_add().local_get(SYM).i32_store8()
     f.i32_const(OBJ_PTAG_BASE).local_get(RES).i32_const(4).i32_shl().local_get(RLEN).i32_add().i32_add().i32_const(TAG_OBJ).i32_store8()
     f.i32_const(OBJ_PVAL_BASE).local_get(RES).i32_const(4).i32_shl().local_get(RLEN).i32_add().i32_const(3).i32_shl().i32_add().local_get(DESC).f64_convert_i32_s().f64_store()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(RES).i32_const(4).i32_shl().local_get(RLEN).i32_add().i32_add().i32_const(0).i32_store8()
     f.local_get(RLEN).i32_const(1).i32_add().local_set(RLEN)
     f.end()
 
@@ -963,6 +1229,11 @@ def build_stdlib_reflect_set() -> WasmFunc:
     f.local_get(OBJ).i32_const(1).call(FN_STDLIB_OBJ_CAN_MUTATE).i32_eqz().if_()
     f.i32_const(0).ret()
     f.end()
+    # Deny write if property is non-writable (OBJ_PFLAGS_BASE bit 0)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_add().i32_load8_u()
+    f.i32_const(1).i32_and().if_()
+    f.i32_const(0).ret()
+    f.end()
     f.i32_const(OBJ_PTAG_BASE).local_get(BASE).local_get(I).i32_add().i32_add().local_get(VTAG).i32_store8()
     f.i32_const(OBJ_PVAL_BASE).local_get(BASE).local_get(I).i32_add().i32_const(3).i32_shl().i32_add().local_get(VVAL).f64_store()
     f.i32_const(1).ret()
@@ -982,6 +1253,7 @@ def build_stdlib_reflect_set() -> WasmFunc:
     f.i32_const(OBJ_PKEY_BASE).local_get(BASE).local_get(OLEN).i32_add().i32_add().local_get(SYM).i32_store8()
     f.i32_const(OBJ_PTAG_BASE).local_get(BASE).local_get(OLEN).i32_add().i32_add().local_get(VTAG).i32_store8()
     f.i32_const(OBJ_PVAL_BASE).local_get(BASE).local_get(OLEN).i32_add().i32_const(3).i32_shl().i32_add().local_get(VVAL).f64_store()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(OLEN).i32_add().i32_add().i32_const(0).i32_store8()
     f.i32_const(OBJ_LEN_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().local_get(OLEN).i32_const(1).i32_add().i32_store()
 
     f.i32_const(1)
@@ -1017,6 +1289,11 @@ def build_stdlib_reflect_del() -> WasmFunc:
     f.local_get(I).local_get(OLEN).i32_ge_s().br_if(1)
     f.i32_const(OBJ_PKEY_BASE).local_get(BASE).local_get(I).i32_add().i32_add().i32_load8_u()
     f.local_get(SYM).i32_eq().if_()
+    # Deny deletion if property is non-configurable (OBJ_PFLAGS_BASE bit 2)
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_add().i32_load8_u()
+    f.i32_const(4).i32_and().if_()
+    f.i32_const(0).ret()
+    f.end()
     # Shift [I+1 .. OLEN-1] left by 1
     f.block().loop()
     f.local_get(I).i32_const(1).i32_add().local_get(OLEN).i32_ge_s().br_if(1)
@@ -1026,6 +1303,8 @@ def build_stdlib_reflect_del() -> WasmFunc:
     f.i32_const(OBJ_PTAG_BASE).local_get(BASE).local_get(I).i32_add().i32_const(1).i32_add().i32_add().i32_load8_u().i32_store8()
     f.i32_const(OBJ_PVAL_BASE).local_get(BASE).local_get(I).i32_add().i32_const(3).i32_shl().i32_add()
     f.i32_const(OBJ_PVAL_BASE).local_get(BASE).local_get(I).i32_add().i32_const(1).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_add()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).local_get(I).i32_add().i32_const(1).i32_add().i32_add().i32_load8_u().i32_store8()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
@@ -1064,15 +1343,16 @@ def build_stdlib_new_error() -> WasmFunc:
 
     Allocates a JS Error object `{ name: <ErrorName>, message: <msg_str> }`:
       - `err_kind`: 0="Error", 1="TypeError", 2="RangeError",
-                    3="ReferenceError", 4="SyntaxError", 5="URIError"
-                    (any other value defaults to "Error").
+                    3="ReferenceError", 4="SyntaxError", 5="EvalError",
+                    6="URIError" (any other value defaults to "Error").
       - `message`: `FN_LEAF_TO_STRING(msg_tag, msg_val)` if `msg_tag != TAG_UNDEF`,
                    else `""` (empty string).
+      - Clears `OBJ_PFLAGS_BASE` for slots 0..1 (`0` = W/E/C true).
     """
     # params: 0=KIND, 1=MTAG, 2=MVAL(f64)
-    # locals: 3=OBJ, 4=BASE, 5=SYM, 6=SID
-    f = WasmFunc([I32, I32, F64], [I32], [(4, I32)])
-    KIND, MTAG, MVAL, OBJ, BASE, SYM, SID = 0, 1, 2, 3, 4, 5, 6
+    # locals: 3=OBJ, 4=BASE, 5=SYM, 6=SID, 7=TMP1, 8=TMP2
+    f = WasmFunc([I32, I32, F64], [I32], [(6, I32)])
+    KIND, MTAG, MVAL, OBJ, BASE, SYM, SID, TMP1, TMP2 = range(9)
 
     def write_scratch(text: str):
         for idx, ch in enumerate(text.encode("ascii")):
@@ -1081,10 +1361,6 @@ def build_stdlib_new_error() -> WasmFunc:
     def alloc_str_literal(text: str):
         write_scratch(text)
         f.i32_const(ERR_SCRATCH).i32_const(len(text)).call(FN_STR_ALLOC).local_set(SID)
-
-    def intern_literal(text: str):
-        write_scratch(text)
-        f.i32_const(ERR_SCRATCH).i32_const(len(text)).call(FN_INTERN_IDENT).local_set(SYM)
 
     # Allocate new object with null prototype (-1)
     f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).local_set(OBJ)
@@ -1104,31 +1380,40 @@ def build_stdlib_new_error() -> WasmFunc:
     alloc_str_literal("SyntaxError")
     f.else_()
     f.local_get(KIND).i32_const(5).i32_eq().if_()
+    alloc_str_literal("EvalError")
+    f.else_()
+    f.local_get(KIND).i32_const(6).i32_eq().if_()
     alloc_str_literal("URIError")
     f.else_()
     alloc_str_literal("Error")
-    f.end().end().end().end().end()
+    f.end().end().end().end().end().end()
 
     # Property 0: "name" = (TAG_STR, SID)
-    intern_literal("name")
+    _emit_intern_perm(f, "name", ERR_SCRATCH, SYM, TMP1, TMP2)
     f.i32_const(OBJ_PKEY_BASE).local_get(BASE).i32_add().local_get(SYM).i32_store8()
     f.i32_const(OBJ_PTAG_BASE).local_get(BASE).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(OBJ_PVAL_BASE).local_get(BASE).i32_const(3).i32_shl().i32_add()
     f.local_get(SID).f64_convert_i32_s().f64_store()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).i32_add().i32_const(0).i32_store8()
 
     # Allocate message string: ToString(msg) if msg_tag != TAG_UNDEF else ""
     f.local_get(MTAG).i32_const(TAG_UNDEF).i32_ne().if_()
+    f.local_get(MTAG).i32_const(TAG_STR).i32_eq().if_()
+    f.local_get(MVAL).i32_trunc_f64_s().local_set(SID)
+    f.else_()
     f.local_get(MTAG).local_get(MVAL).call(FN_LEAF_TO_STRING).local_set(SID)
+    f.end()
     f.else_()
     f.i32_const(ERR_SCRATCH).i32_const(0).call(FN_STR_ALLOC).local_set(SID)
     f.end()
 
     # Property 1: "message" = (TAG_STR, SID)
-    intern_literal("message")
+    _emit_intern_perm(f, "message", ERR_SCRATCH, SYM, TMP1, TMP2)
     f.i32_const(OBJ_PKEY_BASE).local_get(BASE).i32_const(1).i32_add().i32_add().local_get(SYM).i32_store8()
     f.i32_const(OBJ_PTAG_BASE).local_get(BASE).i32_const(1).i32_add().i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(OBJ_PVAL_BASE).local_get(BASE).i32_const(1).i32_add().i32_const(3).i32_shl().i32_add()
     f.local_get(SID).f64_convert_i32_s().f64_store()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(BASE).i32_const(1).i32_add().i32_add().i32_const(0).i32_store8()
 
     # OBJ_LEN[obj] = 2
     f.i32_const(OBJ_LEN_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().i32_const(2).i32_store()
@@ -1138,24 +1423,21 @@ def build_stdlib_new_error() -> WasmFunc:
 
 # --- merged from stdlib_err_is_error.py ---
 # Standalone fallback so this module can be imported before layout.py is patched.
-ERR_SCRATCH = globals().get("ERR_SCRATCH", 0x2F720)
+ERR_SCRATCH = globals().get("ERR_SCRATCH", 0x2E1F0)
 
 
 def build_stdlib_is_error() -> WasmFunc:
     """stdlib_is_error(tag: i32, val_i32: i32) -> i32 (1 if Error, else 0).
 
-    Returns 1 if `tag == TAG_OBJ` and the object has both own `"name"` and
-    `"message"` properties (as created by `FN_STDLIB_NEW_ERROR`), else 0.
+    Returns 1 if `tag == TAG_OBJ` and the object has own `"message"` and own
+    `"name"` string ending in `"Error"` (recognizing Error, TypeError,
+    RangeError, ReferenceError, SyntaxError, EvalError, URIError, etc.), else 0.
     """
     # params: 0=TAG, 1=VAL
-    # locals: 2=N, 3=BASE, 4=SYM_NAME, 5=SYM_MSG, 6=I, 7=K, 8=HAS_NAME, 9=HAS_MSG
-    f = WasmFunc([I32, I32], [I32], [(8, I32)])
-    TAG, VAL, N, BASE, SYM_NAME, SYM_MSG, I, K, HAS_NAME, HAS_MSG = range(10)
-
-    def intern_literal(text: str, dst: int):
-        for idx, ch in enumerate(text.encode("ascii")):
-            f.i32_const(ERR_SCRATCH + idx).i32_const(ch).i32_store8()
-        f.i32_const(ERR_SCRATCH).i32_const(len(text)).call(FN_INTERN_IDENT).local_set(dst)
+    # locals: 2=N, 3=BASE, 4=SYM_NAME, 5=SYM_MSG, 6=I, 7=K, 8=HAS_NAME, 9=HAS_MSG,
+    #         10=SID, 11=SLEN, 12=SPTR
+    f = WasmFunc([I32, I32], [I32], [(11, I32)])
+    TAG, VAL, N, BASE, SYM_NAME, SYM_MSG, I, K, HAS_NAME, HAS_MSG, SID, SLEN, SPTR = range(13)
 
     # Must be TAG_OBJ
     f.local_get(TAG).i32_const(TAG_OBJ).i32_ne().if_()
@@ -1173,9 +1455,9 @@ def build_stdlib_is_error() -> WasmFunc:
     f.i32_const(0).ret()
     f.end()
 
-    # Intern "name" and "message"
-    intern_literal("name", SYM_NAME)
-    intern_literal("message", SYM_MSG)
+    # Permanently intern "name" and "message"
+    _emit_intern_perm(f, "name", ERR_SCRATCH, SYM_NAME, SID, SLEN)
+    _emit_intern_perm(f, "message", ERR_SCRATCH, SYM_MSG, SID, SLEN)
 
     f.local_get(VAL).i32_const(4).i32_shl().local_set(BASE)  # obj_id * 16
     f.i32_const(0).local_set(I)
@@ -1186,10 +1468,29 @@ def build_stdlib_is_error() -> WasmFunc:
     f.loop()
     f.local_get(I).local_get(N).i32_ge_s().br_if(1)
 
-    f.i32_const(OBJ_PKEY_BASE).local_get(BASE).i32_add().local_get(I).i32_add().i32_load8_u().local_set(K)
+    f.i32_const(OBJ_PKEY_BASE).local_get(BASE).local_get(I).i32_add().i32_add().i32_load8_u().local_set(K)
 
     f.local_get(K).local_get(SYM_NAME).i32_eq().if_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(BASE).local_get(I).i32_add().i32_add().i32_load8_u()
+    f.i32_const(TAG_STR).i32_eq().if_()
+    f.i32_const(OBJ_PVAL_BASE).local_get(BASE).local_get(I).i32_add().i32_const(3).i32_shl().i32_add()
+    f.f64_load().i32_trunc_f64_s().local_tee(SID)
+    f.i32_const(0).i32_ge_s().local_get(SID).i32_const(512).i32_lt_s().i32_and().if_()
+    f.i32_const(STR_LEN_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load().local_tee(SLEN)
+    f.i32_const(5).i32_ge_s().if_()
+    f.i32_const(STR_OFF_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(STR_DATA_BASE).i32_add().local_get(SLEN).i32_const(5).i32_sub().i32_add().local_set(SPTR)
+    f.local_get(SPTR).i32_load8_u().i32_const(69).i32_eq()                       # 'E'
+    f.local_get(SPTR).i32_const(1).i32_add().i32_load8_u().i32_const(114).i32_eq().i32_and()  # 'r'
+    f.local_get(SPTR).i32_const(2).i32_add().i32_load8_u().i32_const(114).i32_eq().i32_and()  # 'r'
+    f.local_get(SPTR).i32_const(3).i32_add().i32_load8_u().i32_const(111).i32_eq().i32_and()  # 'o'
+    f.local_get(SPTR).i32_const(4).i32_add().i32_load8_u().i32_const(114).i32_eq().i32_and()  # 'r'
+    f.if_()
     f.i32_const(1).local_set(HAS_NAME)
+    f.end()
+    f.end()
+    f.end()
+    f.end()
     f.end()
 
     f.local_get(K).local_get(SYM_MSG).i32_eq().if_()
@@ -1295,6 +1596,7 @@ def build_stdlib_deep_clone(fn_self: int) -> WasmFunc:
     f.i32_const(OBJ_PKEY_BASE).local_get(DOFF).local_get(K).i32_add().i32_add().local_get(PKEY).i32_store8()
     f.i32_const(OBJ_PTAG_BASE).local_get(DOFF).local_get(K).i32_add().i32_add().local_get(ETAG).i32_store8()
     f.i32_const(OBJ_PVAL_BASE).local_get(DOFF).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().local_get(CVAL).f64_store()
+    f.i32_const(OBJ_PFLAGS_BASE).local_get(DOFF).local_get(K).i32_add().i32_add().i32_const(0).i32_store8()
     f.local_get(K).i32_const(1).i32_add().local_set(K)
     f.br(0)
     f.end().end()

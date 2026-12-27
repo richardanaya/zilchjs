@@ -63,6 +63,7 @@ from .layout import (
     STR_LEN_BASE,
     STR_OFF_BASE,
     TAG_NUM,
+    TK_WITH,
     TAG_STR,
     TAG_SYM,
     TK_ARROW,
@@ -146,7 +147,7 @@ _KW_PROP_LENS = (
     (TK_EXTENDS, 7), (TK_ASYNC, 5), (TK_AWAIT, 5), (TK_YIELD, 5),
     (TK_DO, 2), (TK_FINALLY, 7), (TK_CONST, 5), (TK_SWITCH, 6),
     (TK_CASE, 4), (TK_DEFAULT, 7), (TK_INSTOF, 10), (TK_IN, 2),
-    (TK_EXPORT, 6), (TK_IMPORT, 6), (TK_DELETE, 6),
+    (TK_EXPORT, 6), (TK_IMPORT, 6), (TK_DELETE, 6), (TK_WITH, 4),
 )
 
 
