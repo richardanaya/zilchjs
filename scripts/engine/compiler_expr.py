@@ -410,13 +410,54 @@ def build_parse_expr() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().local_set(BC)
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_set(CIDX)
+    # isLockFree(size) ('i'=105): 1 arg -> OP_PARALLEL 5
+    f.local_get(BC).i32_const(105).i32_eq().if_()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_PARALLEL); emit_u8_const(5)
+    f.else_()
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # ta
     peek_tk()
     f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
     advance()
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # idx
-    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().local_set(BC)
-    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_set(CIDX)
+    # Reload OP/BC/CIDX after recursive FN_PARSE_EXPR (they are locals, preserved, just for clarity!)
+    # wait(ta, idx, expected[, timeout]) ('w'=119): 3 or 4 args -> OP_ATOMICS_WAIT
+    f.local_get(BC).i32_const(119).i32_eq().if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # expected
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_eq().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # timeout_ms
+    f.else_()
+    emit_u8_const(OP_PUSH_INF)  # infinite timeout
+    f.end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_ATOMICS_WAIT)
+    f.else_()
+    # notify(ta, idx[, count]) ('n'=110): 2 or 3 args -> OP_ATOMICS_NOTIFY
+    f.local_get(BC).i32_const(110).i32_eq().if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_eq().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # count
+    f.else_()
+    emit_u8_const(OP_PUSH_UNDEF)  # wake all (default -1 / Infinity)
+    f.end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_ATOMICS_NOTIFY)
+    f.else_()
     # compareExchange (len=15, 'c'=99): 4 args
     f.local_get(BC).i32_const(99).i32_eq().if_()
     peek_tk()
@@ -469,6 +510,69 @@ def build_parse_expr() -> WasmFunc:
     f.else_()
     emit_u8_const(7)  # exchange
     f.end().end().end().end().end().end()
+    f.end().end().end().end().end()
+    f.br(2)
+    f.end()
+
+    # Parallel.<op>(...): SYM is "Parallel" (len=8, 'P'=80, char[1]='a'=97) followed by '.'
+    f.local_get(TK).i32_const(TK_DOT).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(8).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().i32_const(80).i32_eq().i32_and()
+    f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(97).i32_eq().i32_and().if_()
+    advance()  # '.'
+    peek_tk()
+    # Allow keyword 'for' (TK_FOR) as well as TK_IDENT for Parallel.for(...)!
+    f.local_get(TK).i32_const(TK_FOR).i32_eq().if_()
+    f.i32_const(102).local_set(BC)  # 'f'
+    f.else_()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().local_set(BC)
+    f.end()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    # threads() ('t'=116): 0 args -> OP_PARALLEL 4
+    f.local_get(BC).i32_const(116).i32_eq().if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_PARALLEL); emit_u8_const(4)
+    f.else_()
+    # for(start, end, fn) ('f'=102): 3 args -> OP_PARALLEL 2
+    f.local_get(BC).i32_const(102).i32_eq().if_()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # start
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # end
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # fn
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_PARALLEL); emit_u8_const(2)
+    f.else_()
+    # 2-arg ops: map(fn, count) ('m'=109 -> 0), reduce(fn, count) ('r'=114 -> 1), spawn(fn, threads) ('s'=115 -> 3)
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # fn
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # count/threads
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_PARALLEL)
+    f.local_get(BC).i32_const(109).i32_eq().if_()
+    emit_u8_const(0)  # map
+    f.else_()
+    f.local_get(BC).i32_const(114).i32_eq().if_()
+    emit_u8_const(1)  # reduce
+    f.else_()
+    emit_u8_const(3)  # spawn
+    f.end().end()
     f.end().end()
     f.br(2)
     f.end()
@@ -1264,9 +1368,11 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(OP).i32_const(10).i32_eq().local_get(BC).i32_load8_u().i32_const(85).i32_eq().i32_and().if_()
     f.i32_const(1).local_set(CIDX)  # Uint8Array
     f.end()
-    f.local_get(OP).i32_const(11).i32_eq().local_get(BC).i32_load8_u().i32_const(65).i32_eq().i32_and()
-    f.local_get(OP).i32_const(17).i32_eq().local_get(BC).i32_load8_u().i32_const(83).i32_eq().i32_and().i32_or().if_()
-    f.i32_const(1).local_set(CIDX)  # ArrayBuffer / SharedArrayBuffer (backed by Uint8Array)
+    f.local_get(OP).i32_const(11).i32_eq().local_get(BC).i32_load8_u().i32_const(65).i32_eq().i32_and().if_()
+    f.i32_const(1).local_set(CIDX)  # ArrayBuffer (backed by Uint8Array)
+    f.end()
+    f.local_get(OP).i32_const(17).i32_eq().local_get(BC).i32_load8_u().i32_const(83).i32_eq().i32_and().if_()
+    f.i32_const(5).local_set(CIDX)  # SharedArrayBuffer (backed by SHM_SAB_BASE in shared build!)
     f.end()
     # new DataView(buf) (len=8, 'D'=68) -> returns buf directly (TAG_F32ARR)
     f.local_get(OP).i32_const(8).i32_eq().local_get(BC).i32_load8_u().i32_const(68).i32_eq().i32_and().if_()

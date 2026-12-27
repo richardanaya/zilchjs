@@ -1,0 +1,61 @@
+{
+  "schema": "zerolang-spec-v1",
+  "params": [
+    { "name": "start", "kind": "int", "sort": "u32" },
+    { "name": "chunk", "kind": "int", "sort": "u32" },
+    { "name": "total", "kind": "int", "sort": "u32" }
+  ],
+  "returns": [
+    { "name": "r", "sort": "u32" }
+  ],
+  "requires": [
+    {
+      "op": "ule",
+      "a": { "op": "param", "name": "start" },
+      "b": { "op": "param", "name": "total" }
+    }
+  ],
+  "ensures": [
+    {
+      "op": "uge",
+      "a": { "op": "result", "name": "r" },
+      "b": { "op": "param", "name": "start" }
+    },
+    {
+      "op": "ule",
+      "a": { "op": "result", "name": "r" },
+      "b": { "op": "param", "name": "total" }
+    },
+    {
+      "op": "ule",
+      "a": {
+        "op": "sub",
+        "a": { "op": "result", "name": "r" },
+        "b": { "op": "param", "name": "start" }
+      },
+      "b": { "op": "param", "name": "chunk" }
+    },
+    {
+      "op": "eq",
+      "a": { "op": "result", "name": "r" },
+      "b": {
+        "op": "ite",
+        "cond": {
+          "op": "ult",
+          "a": { "op": "param", "name": "chunk" },
+          "b": {
+            "op": "sub",
+            "a": { "op": "param", "name": "total" },
+            "b": { "op": "param", "name": "start" }
+          }
+        },
+        "then": {
+          "op": "add",
+          "a": { "op": "param", "name": "start" },
+          "b": { "op": "param", "name": "chunk" }
+        },
+        "else": { "op": "param", "name": "total" }
+      }
+    }
+  ]
+}

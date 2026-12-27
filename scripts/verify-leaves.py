@@ -32,6 +32,10 @@ from engine.stdlib_math_f16 import build_leaf_math_f16round
 from engine.leaves_ic import (
     build_leaf_ic_pack, build_leaf_ic_match, build_leaf_both_num,
 )
+from engine.leaves_mt import (
+    build_leaf_mt_tls_base, build_leaf_mt_chunk_end,
+    build_leaf_mt_sab_addr, build_leaf_mt_cacheline_addr,
+)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERO = "/home/wizard/.zerolang/bin/zero"
@@ -101,6 +105,10 @@ def main():
         ("leaf_ic_pack",          build_leaf_ic_pack()),
         ("leaf_ic_match",         build_leaf_ic_match()),
         ("leaf_both_num",         build_leaf_both_num()),
+        ("leaf_mt_tls_base",      build_leaf_mt_tls_base()),
+        ("leaf_mt_chunk_end",     build_leaf_mt_chunk_end()),
+        ("leaf_mt_sab_addr",      build_leaf_mt_sab_addr()),
+        ("leaf_mt_cacheline_addr", build_leaf_mt_cacheline_addr()),
     ]
 
     verified = []

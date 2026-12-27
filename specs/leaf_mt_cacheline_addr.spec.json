@@ -1,0 +1,52 @@
+{
+  "schema": "zerolang-spec-v1",
+  "params": [
+    { "name": "slot", "kind": "int", "sort": "u32" }
+  ],
+  "returns": [
+    { "name": "r", "sort": "u32" }
+  ],
+  "requires": [],
+  "ensures": [
+    {
+      "op": "eq",
+      "a": {
+        "op": "bitand",
+        "a": { "op": "result", "name": "r" },
+        "b": { "op": "lit", "sort": "u32", "v": 63 }
+      },
+      "b": { "op": "lit", "sort": "u32", "v": 0 }
+    },
+    {
+      "op": "uge",
+      "a": { "op": "result", "name": "r" },
+      "b": { "op": "lit", "sort": "u32", "v": 1048576 }
+    },
+    {
+      "op": "ule",
+      "a": {
+        "op": "add",
+        "a": { "op": "result", "name": "r" },
+        "b": { "op": "lit", "sort": "u32", "v": 64 }
+      },
+      "b": { "op": "lit", "sort": "u32", "v": 1049600 }
+    },
+    {
+      "op": "eq",
+      "a": { "op": "result", "name": "r" },
+      "b": {
+        "op": "add",
+        "a": { "op": "lit", "sort": "u32", "v": 1048576 },
+        "b": {
+          "op": "shl",
+          "a": {
+            "op": "bitand",
+            "a": { "op": "param", "name": "slot" },
+            "b": { "op": "lit", "sort": "u32", "v": 15 }
+          },
+          "b": { "op": "lit", "sort": "u32", "v": 6 }
+        }
+      }
+    }
+  ]
+}

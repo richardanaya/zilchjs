@@ -63,8 +63,12 @@ from .layout import (
     OP_POP,
     OP_PUSH_NUM,
     OP_SET_RES,
+    OP_STORE_LOC,
     OP_STORE_VAR,
     OP_SUB,
+    OP_S_LT_LL_JF,
+    OP_S_INC_LN,
+    OP_S_ADD_LL_RES,
     RES_TAG,
     RES_VAL,
     TAG_ACCESSOR,
@@ -608,3 +612,128 @@ def emit_vm_superops(f: WasmFunc, L: dict, push_val, num_ops: int) -> None:
     f.local_get(TA).i32_const(1).i32_store8(off=BC_BASE + 9)
     f.local_get(TA).local_set(PC)
     f.br(num_ops - OP_S_CALL1_SUB)
+
+
+def emit_vm_local_loop_superops(f: WasmFunc, L: dict, num_ops: int) -> None:
+    """Emit self-deoptimizing local-variable loop superops (`223..225`) in `vm.py`."""
+    PC = L["PC"]
+    SSP = L["SSP"]
+    TA = L["TA"]
+    TB = L["TB"]
+    ARGC = L["ARGC"]
+    IDX = L["IDX"]
+    RESI = L["RESI"]
+    PSYM = L["PSYM"]
+    K = L["K"]
+    FUEL = L.get("FUEL", 15)
+
+    # 223: OP_S_LT_LL_JF <l1> <l2> <t0> <t1> <f0> <f1> (span 8B, start = PC - 1)
+    f.end()
+    f.local_get(PC).i32_load8_u(off=BC_BASE).local_tee(IDX)       # IDX = l1
+    f.local_get(SSP).i32_add().local_set(PSYM)                    # PSYM = BP + l1
+    f.local_get(PC).i32_load8_u(off=BC_BASE + 1).local_tee(TB)    # TB = l2
+    f.local_get(SSP).i32_add().local_set(RESI)                    # RESI = BP + l2
+    f.local_get(PSYM).i32_load8_u(off=TAG_STACK_BASE).i32_const(TAG_NUM).i32_sub()
+    f.local_get(RESI).i32_load8_u(off=TAG_STACK_BASE).i32_const(TAG_NUM).i32_sub()
+    f.i32_or().i32_eqz().if_()
+    f.local_get(PSYM).i32_const(3).i32_shl().f64_load(off=VAL_STACK_BASE)
+    f.local_get(RESI).i32_const(3).i32_shl().f64_load(off=VAL_STACK_BASE)
+    f.f64_lt().if_()
+    f.local_get(PC)
+    _i32_load16_u(f, off=BC_BASE + 4, align=0).local_tee(K)       # threaded fallthrough
+    f.local_get(PC).i32_lt_s().if_()
+    f.local_get(FUEL).i32_const(1).i32_sub().local_tee(FUEL).i32_eqz().if_().i32_const(-6).ret().end()
+    f.end()
+    f.local_get(K).local_set(PC)
+    f.else_()
+    f.local_get(PC)
+    _i32_load16_u(f, off=BC_BASE + 2, align=0).local_set(PC)      # tgt
+    f.end()
+    f.else_()
+    # Deopt: restore [51, l1, 51, l2, 16, 23, t0, t1]
+    f.local_get(PC)
+    _i32_load16_u(f, off=BC_BASE + 2, align=0).local_set(ARGC)    # t0..t1
+    f.local_get(PC).i32_const(1).i32_sub().local_tee(TA)          # start
+    f.i32_const(OP_LOAD_LOC).i32_store8(off=BC_BASE)
+    f.local_get(TA).local_get(IDX).i32_store8(off=BC_BASE + 1)
+    f.local_get(TA).i32_const(OP_LOAD_LOC).i32_store8(off=BC_BASE + 2)
+    f.local_get(TA).local_get(TB).i32_store8(off=BC_BASE + 3)
+    f.local_get(TA).i32_const(OP_LT).i32_store8(off=BC_BASE + 4)
+    f.local_get(TA).i32_const(OP_JMP_FALSE_POP).i32_store8(off=BC_BASE + 5)
+    f.local_get(TA).local_get(ARGC)
+    _i32_store16(f, off=BC_BASE + 6, align=0)
+    f.local_get(TA).local_set(PC)
+    f.end()
+    f.br(num_ops - OP_S_LT_LL_JF)
+
+    # 224: OP_S_INC_LN <l> <c0> <c1> <n0> <n1> (span 9B, start = PC - 1)
+    f.end()
+    f.local_get(PC).i32_load8_u(off=BC_BASE).local_tee(IDX)       # IDX = l
+    f.local_get(SSP).i32_add().local_set(PSYM)                    # PSYM = BP + l
+    f.local_get(PC)
+    _i32_load16_u(f, off=BC_BASE + 1, align=0).local_set(K)       # K = c
+    f.local_get(PSYM).i32_load8_u(off=TAG_STACK_BASE).i32_const(TAG_NUM).i32_eq().if_()
+    f.local_get(PSYM).i32_const(3).i32_shl().local_tee(RESI)
+    f.local_get(RESI).f64_load(off=VAL_STACK_BASE)
+    f.local_get(K).i32_const(3).i32_shl().f64_load(off=CONST_BASE)
+    f.f64_add().f64_store(off=VAL_STACK_BASE)
+    f.local_get(PC)
+    _i32_load16_u(f, off=BC_BASE + 3, align=0).local_tee(K)       # threaded next_pc
+    f.local_get(PC).i32_lt_s().if_()
+    f.local_get(FUEL).i32_const(1).i32_sub().local_tee(FUEL).i32_eqz().if_().i32_const(-6).ret().end()
+    f.end()
+    f.local_get(K).local_set(PC)
+    f.else_()
+    # Deopt: restore [51, l, 5, c0, c1, 9, 52, l, 24]
+    f.local_get(PC).i32_const(1).i32_sub().local_tee(TA)
+    f.i32_const(OP_LOAD_LOC).i32_store8(off=BC_BASE)
+    f.local_get(TA).local_get(IDX).i32_store8(off=BC_BASE + 1)
+    f.local_get(TA).i32_const(OP_PUSH_NUM).i32_store8(off=BC_BASE + 2)
+    f.local_get(TA).local_get(K)
+    _i32_store16(f, off=BC_BASE + 3, align=0)
+    f.local_get(TA).i32_const(OP_ADD).i32_store8(off=BC_BASE + 5)
+    f.local_get(TA).i32_const(OP_STORE_LOC).i32_store8(off=BC_BASE + 6)
+    f.local_get(TA).local_get(IDX).i32_store8(off=BC_BASE + 7)
+    f.local_get(TA).i32_const(OP_POP).i32_store8(off=BC_BASE + 8)
+    f.local_get(TA).local_set(PC)
+    f.end()
+    f.br(num_ops - OP_S_INC_LN)
+
+    # 225: OP_S_ADD_LL_RES <dst> <a> <b> <n0> <n1> (span 8B, start = PC - 1)
+    f.end()
+    f.local_get(PC).i32_load8_u(off=BC_BASE).local_set(IDX)       # dst
+    f.local_get(PC).i32_load8_u(off=BC_BASE + 1).local_set(ARGC)  # a
+    f.local_get(PC).i32_load8_u(off=BC_BASE + 2).local_set(K)     # b
+    f.local_get(SSP).local_get(ARGC).i32_add().local_set(PSYM)    # BP + a
+    f.local_get(SSP).local_get(K).i32_add().local_set(RESI)       # BP + b
+    f.local_get(PSYM).i32_load8_u(off=TAG_STACK_BASE).i32_const(TAG_NUM).i32_sub()
+    f.local_get(RESI).i32_load8_u(off=TAG_STACK_BASE).i32_const(TAG_NUM).i32_sub()
+    f.i32_or().i32_eqz().if_()
+    f.local_get(PSYM).i32_const(3).i32_shl().f64_load(off=VAL_STACK_BASE)
+    f.local_get(RESI).i32_const(3).i32_shl().f64_load(off=VAL_STACK_BASE)
+    f.f64_add().local_set(L["VA"])
+    f.local_get(SSP).local_get(IDX).i32_add().local_tee(TA)
+    f.i32_const(TAG_NUM).i32_store8(off=TAG_STACK_BASE)
+    f.local_get(TA).i32_const(3).i32_shl().local_get(L["VA"]).f64_store(off=VAL_STACK_BASE)
+    f.i32_const(RES_TAG).i32_const(TAG_NUM).i32_store()
+    f.i32_const(RES_VAL).local_get(L["VA"]).f64_store()
+    f.local_get(PC)
+    _i32_load16_u(f, off=BC_BASE + 3, align=0).local_tee(K)       # threaded next_pc
+    f.local_get(PC).i32_lt_s().if_()
+    f.local_get(FUEL).i32_const(1).i32_sub().local_tee(FUEL).i32_eqz().if_().i32_const(-6).ret().end()
+    f.end()
+    f.local_get(K).local_set(PC)
+    f.else_()
+    # Deopt: restore [51, a, 51, b, 9, 52, dst, 25]
+    f.local_get(PC).i32_const(1).i32_sub().local_tee(TA)
+    f.i32_const(OP_LOAD_LOC).i32_store8(off=BC_BASE)
+    f.local_get(TA).local_get(ARGC).i32_store8(off=BC_BASE + 1)
+    f.local_get(TA).i32_const(OP_LOAD_LOC).i32_store8(off=BC_BASE + 2)
+    f.local_get(TA).local_get(K).i32_store8(off=BC_BASE + 3)
+    f.local_get(TA).i32_const(OP_ADD).i32_store8(off=BC_BASE + 4)
+    f.local_get(TA).i32_const(OP_STORE_LOC).i32_store8(off=BC_BASE + 5)
+    f.local_get(TA).local_get(IDX).i32_store8(off=BC_BASE + 6)
+    f.local_get(TA).i32_const(OP_SET_RES).i32_store8(off=BC_BASE + 7)
+    f.local_get(TA).local_set(PC)
+    f.end()
+    f.br(num_ops - OP_S_ADD_LL_RES)

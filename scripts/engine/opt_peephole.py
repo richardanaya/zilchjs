@@ -35,6 +35,9 @@ OP_S_LOC_SUB_N    = globals().get("OP_S_LOC_SUB_N",    216)
 OP_S_VAR_MOD_N    = globals().get("OP_S_VAR_MOD_N",    217)
 OP_S_ADD_VAR_PROP = globals().get("OP_S_ADD_VAR_PROP", 218)
 OP_S_CALL1_SUB    = globals().get("OP_S_CALL1_SUB",    219)
+OP_S_LT_LL_JF     = globals().get("OP_S_LT_LL_JF",     223)
+OP_S_INC_LN       = globals().get("OP_S_INC_LN",       224)
+OP_S_ADD_LL_RES   = globals().get("OP_S_ADD_LL_RES",   225)
 
 BC_MAX_LEN = 8192
 FN_MAX_CNT = 256
@@ -52,7 +55,7 @@ _OPS_LEN3_NON = frozenset({
 _OPS_LEN2 = frozenset({
     26, 27, 31, 36, 37, 38, 43, 44, 51, 52, 53, 54, 55, 56, 58, 60,
     62, 63, 64, 65, 68, 95, 96, 98, 116, 125, 127, 132, 134, 137, 141, 147,
-    148, 149, 156, 167, 180, 181, 193, 199, 205, 208,
+    148, 149, 156, 167, 180, 181, 193, 199, 205, 208, 222,
 })
 
 
@@ -96,7 +99,7 @@ def build_opt_peephole() -> WasmFunc:
     START_PC, END_PC, PC, OP, TGT, I, CNT, TMP0, TMP1, TMP2, TMP3 = range(11)
 
     max_op = max(
-        211,
+        225,
         OP_S_LT_VN_JF,
         OP_S_INC_VN,
         OP_S_ADD_VV_RES,
@@ -105,6 +108,9 @@ def build_opt_peephole() -> WasmFunc:
         OP_S_VAR_MOD_N,
         OP_S_ADD_VAR_PROP,
         OP_S_CALL1_SUB,
+        OP_S_LT_LL_JF,
+        OP_S_INC_LN,
+        OP_S_ADD_LL_RES,
     )
 
     def emit_bc_eq(off: int, val: int) -> None:
@@ -223,6 +229,9 @@ def build_opt_peephole() -> WasmFunc:
     p1_targets[OP_S_VAR_MOD_N] = 9
     p1_targets[OP_S_ADD_VAR_PROP] = 10
     p1_targets[OP_S_CALL1_SUB] = 11
+    p1_targets[OP_S_LT_LL_JF] = 12
+    p1_targets[OP_S_INC_LN] = 7
+    p1_targets[OP_S_ADD_LL_RES] = 8
 
     def p1_load_args() -> None:
         f.i32_const(ST_HAS_ARGS).i32_const(1).i32_store()
@@ -236,11 +245,12 @@ def build_opt_peephole() -> WasmFunc:
         lambda: emit_mark_jmp_at(2, 4),       # 4: 4-byte jump opcodes (u16 at +2)
         p1_load_args,                         # 5: OP_LOAD_ARGS (168)
         lambda: emit_mark_jmp_at(4, 9),       # 6: 212/215 (span 9, u16 at +4)
-        lambda: emit_adv(9),                  # 7: 213 (span 9)
-        lambda: emit_adv(8),                  # 8: 214 (span 8)
+        lambda: emit_adv(9),                  # 7: 213/224 (span 9)
+        lambda: emit_adv(8),                  # 8: 214/225 (span 8)
         lambda: emit_adv(6),                  # 9: 216/217 (span 6)
         lambda: emit_adv(5),                  # 10: 218 (span 5)
         lambda: emit_adv(10),                 # 11: 219 (span 10)
+        lambda: emit_mark_jmp_at(3, 8),       # 12: 223 (span 8, u16 at +3)
     ]
 
     f.local_get(START_PC).local_set(PC)
@@ -429,7 +439,74 @@ def build_opt_peephole() -> WasmFunc:
 
         emit_try_pattern(9, check_215, rewrite_215)
 
-        # 2. OP_S_LOC_SUB_N (216, span 6): [51, l, 5, c0, c1, 10] -> [216, l, c0, c1]
+        # 2. OP_S_INC_LN (224, span 9): [51, l, 5, c0, c1, 9, 52, l, 24] -> [224, l, c0, c1, n0, n1]
+        def check_224() -> None:
+            emit_bc_eq(2, OP_PUSH_NUM)
+            emit_bc_eq(5, OP_ADD)
+            f.i32_and()
+            emit_bc_eq(6, OP_STORE_LOC)
+            f.i32_and()
+            emit_bc_eq(8, OP_POP)
+            f.i32_and()
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 1)
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 7).i32_eq()
+            f.i32_and()
+
+        def rewrite_224() -> None:
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 3).local_set(TMP0)  # c0
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 4).local_set(TMP1)  # c1
+            f.local_get(PC).i32_const(OP_S_INC_LN).i32_store8(off=BC_BASE + 0)
+            # BC[PC + 1] already holds l
+            f.local_get(PC).local_get(TMP0).i32_store8(off=BC_BASE + 2)
+            f.local_get(PC).local_get(TMP1).i32_store8(off=BC_BASE + 3)
+            emit_thread_next_pc(9, 4)
+
+        emit_try_pattern(9, check_224, rewrite_224)
+
+        # 3. OP_S_LT_LL_JF (223, span 8): [51, l1, 51, l2, 16, 23, t0, t1] -> [223, l1, l2, t0, t1, f0, f1]
+        def check_223() -> None:
+            emit_bc_eq(2, OP_LOAD_LOC)
+            emit_bc_eq(4, OP_LT)
+            f.i32_and()
+            emit_bc_eq(5, OP_JMP_FALSE_POP)
+            f.i32_and()
+
+        def rewrite_223() -> None:
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 3).local_set(TMP0)  # l2
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 6).local_set(TMP1)  # t0
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 7).local_set(TMP2)  # t1
+            f.local_get(PC).i32_const(OP_S_LT_LL_JF).i32_store8(off=BC_BASE + 0)
+            # BC[PC + 1] already holds l1
+            f.local_get(PC).local_get(TMP0).i32_store8(off=BC_BASE + 2)
+            f.local_get(PC).local_get(TMP1).i32_store8(off=BC_BASE + 3)
+            f.local_get(PC).local_get(TMP2).i32_store8(off=BC_BASE + 4)
+            emit_thread_next_pc(8, 5)
+
+        emit_try_pattern(8, check_223, rewrite_223)
+
+        # 4. OP_S_ADD_LL_RES (225, span 8): [51, a, 51, b, 9, 52, dst, 25] -> [225, dst, a, b, n0, n1]
+        def check_225() -> None:
+            emit_bc_eq(2, OP_LOAD_LOC)
+            emit_bc_eq(4, OP_ADD)
+            f.i32_and()
+            emit_bc_eq(5, OP_STORE_LOC)
+            f.i32_and()
+            emit_bc_eq(7, OP_SET_RES)
+            f.i32_and()
+
+        def rewrite_225() -> None:
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 6).local_set(TMP0)  # dst
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 1).local_set(TMP1)  # a
+            f.local_get(PC).i32_load8_u(off=BC_BASE + 3).local_set(TMP2)  # b
+            f.local_get(PC).i32_const(OP_S_ADD_LL_RES).i32_store8(off=BC_BASE + 0)
+            f.local_get(PC).local_get(TMP0).i32_store8(off=BC_BASE + 1)
+            f.local_get(PC).local_get(TMP1).i32_store8(off=BC_BASE + 2)
+            f.local_get(PC).local_get(TMP2).i32_store8(off=BC_BASE + 3)
+            emit_thread_next_pc(8, 4)
+
+        emit_try_pattern(8, check_225, rewrite_225)
+
+        # 5. OP_S_LOC_SUB_N (216, span 6): [51, l, 5, c0, c1, 10] -> [216, l, c0, c1]
         def check_216() -> None:
             emit_bc_eq(2, OP_PUSH_NUM)
             emit_bc_eq(5, OP_SUB)
@@ -466,6 +543,9 @@ def build_opt_peephole() -> WasmFunc:
     p2_targets[OP_S_INC_VN] = 9
     p2_targets[OP_S_LOC_LE_JF] = 9
     p2_targets[OP_S_CALL1_SUB] = 10
+    p2_targets[OP_S_LT_LL_JF] = 8
+    p2_targets[OP_S_INC_LN] = 9
+    p2_targets[OP_S_ADD_LL_RES] = 8
 
     p2_handlers = [
         lambda: emit_adv(1),   # 0: 1-byte opcodes (default)

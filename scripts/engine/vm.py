@@ -31,7 +31,7 @@ from .vm_fn_props import (
     emit_vm_fn_get_prop, emit_vm_fn_set_prop,
     FN_PLEN_BASE, FN_PKEY_BASE, FN_PVAL_BASE,
 )
-from .vm_superops import emit_vm_get_prop_ic_fast, emit_vm_get_prop_ic_store, emit_vm_superops
+from .vm_superops import emit_vm_get_prop_ic_fast, emit_vm_get_prop_ic_store, emit_vm_superops, emit_vm_local_loop_superops
 from .vm_fast_call import emit_vm_call_val_fast, emit_vm_ret_fast, emit_vm_mark_slow_call
 
 def build_vm_exec() -> WasmFunc:
@@ -103,7 +103,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 220  # opcodes 0..219 (incl. 8 self-deoptimizing jump-threaded superinstructions 212..219)
+    NUM_OPS = 226  # opcodes 0..225 (incl. 11 superops 212..219 & 223..225, Atomics 220..221, Parallel 222)
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K, FUEL=FUEL)
     emit_vm_fin_init(f)
@@ -1418,11 +1418,63 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(PROM_VAL_BASE).local_get(ARGC).i32_const(3).i32_shl().i32_add().f64_load().f64_store()
     br_dispatch(67)
 
-    # 68: OP_NEW_TA <u8 kind> (0=f32,1=u8,2=i32,3=f64)
+    # 68: OP_NEW_TA <u8 kind> (0=f32,1=u8,2=i32,3=f64,5=SharedArrayBuffer); also supports zero-copy view new Int32Array(sab)
     f.end()
     read_u8()  # IDX = kind
     pop_a()
+    # Zero-copy view over existing ArrayBuffer / SharedArrayBuffer (TA == TAG_F32ARR)
+    f.local_get(TA).i32_const(TAG_F32ARR).i32_eq().if_()
+    f.local_get(VA).i32_trunc_f64_s().local_set(K)  # src_ta_id
+    f.i32_const(F32_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().local_set(PSYM)
+    f.i32_const(F32_LEN_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)  # src elem len
+    f.i32_const(TA_KIND_BASE).local_get(K).i32_add().i32_load8_u().local_set(ARGC)
+    # Convert src len to byte_len in TB
+    f.local_get(ARGC).i32_const(1).i32_ne().if_()
+    f.local_get(ARGC).i32_const(3).i32_eq().if_()
+    f.local_get(TB).i32_const(3).i32_shl().local_set(TB)
+    f.else_()
+    f.local_get(TB).i32_const(2).i32_shl().local_set(TB)
+    f.end().end()
+    # Convert byte_len in TB to target elem len in ARGC
+    f.local_get(IDX).i32_const(5).i32_eq().if_().i32_const(1).local_set(IDX).end()
+    f.local_get(IDX).i32_const(1).i32_eq().if_(I32)
+    f.local_get(TB)
+    f.else_()
+    f.local_get(IDX).i32_const(3).i32_eq().if_(I32)
+    f.local_get(TB).i32_const(3).i32_shr_u()
+    f.else_()
+    f.local_get(TB).i32_const(2).i32_shr_u()
+    f.end().end().local_set(ARGC)
+    f.i32_const(ST_F32_COUNT).i32_load().local_set(RESI)
+    f.i32_const(F32_OFF_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(PSYM).i32_store()
+    f.i32_const(F32_LEN_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(ARGC).i32_store()
+    f.i32_const(TA_KIND_BASE).local_get(RESI).i32_add().local_get(IDX).i32_store8()
+    f.i32_const(ST_F32_COUNT).local_get(RESI).i32_const(1).i32_add().i32_store()
+    push_val(lambda: f.i32_const(TAG_F32ARR), lambda: f.local_get(RESI).f64_convert_i32_s())
+    f.else_()
     f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)  # elem len
+    # SharedArrayBuffer (kind == 5) -> backed by SHM_SAB_BASE when shared pages (>= 22) are mapped!
+    f.local_get(IDX).i32_const(5).i32_eq().memory_size().i32_const(22).i32_ge_s().i32_and().if_()
+    f.i32_const(1).local_set(IDX)
+    f.local_get(ARGC).local_set(TB)  # byte_len
+    f.i32_const(MT_SAB_PTR).i32_load().call(FN_LEAF_ALIGN8).local_set(K)  # sab_off in [0..SHM_SAB_SIZE)
+    f.i32_const(MT_SAB_PTR).local_get(K).local_get(TB).i32_add().i32_store()
+    f.i32_const(SHM_SAB_OFFSET).local_get(K).i32_add().local_set(PSYM)
+    f.i32_const(ST_F32_COUNT).i32_load().local_set(RESI)
+    f.i32_const(F32_OFF_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(PSYM).i32_store()
+    f.i32_const(F32_LEN_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(ARGC).i32_store()
+    f.i32_const(TA_KIND_BASE).local_get(RESI).i32_add().local_get(IDX).i32_store8()
+    f.i32_const(ST_F32_COUNT).local_get(RESI).i32_const(1).i32_add().i32_store()
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
+    f.i32_const(F32_DATA_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_const(0).i32_store8()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    push_val(lambda: f.i32_const(TAG_F32ARR), lambda: f.local_get(RESI).f64_convert_i32_s())
+    f.else_()
+    f.local_get(IDX).i32_const(5).i32_eq().if_().i32_const(1).local_set(IDX).end()
     # byte_len in TB: kind==1 -> len, kind==3 -> len<<3, else len<<2
     f.local_get(IDX).i32_const(1).i32_eq().if_(I32)
     f.local_get(ARGC)
@@ -1449,6 +1501,7 @@ def build_vm_exec() -> WasmFunc:
     f.br(0)
     f.end().end()
     push_val(lambda: f.i32_const(TAG_F32ARR), lambda: f.local_get(RESI).f64_convert_i32_s())
+    f.end().end()
     br_dispatch(68)
 
     # 69: OP_JSON_STR (pop val -> push JSON string; handles primitives, quoted strings, and flat arrays)
@@ -3495,8 +3548,102 @@ def build_vm_exec() -> WasmFunc:
 
     # 211: OP_FIN_JMP <u16 target_pc> (break/continue jump that unwinds enclosing finally blocks)
     emit_vm_op_jmp_fin(f, L, read_u16, NUM_OPS, 211)
-    # 212..218: 7 Self-deoptimizing superinstructions
+    # 212..219: 8 Self-deoptimizing superinstructions
     emit_vm_superops(f, L, push_val, NUM_OPS)
+
+    # 220: OP_ATOMICS_WAIT (ta, idx, expected, timeout_ms -> "ok"|"not-equal"|"timed-out")
+    f.end()
+    pop_a(); f.local_get(VA).local_set(VB)                      # timeout_ms (f64)
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)  # expected (i32)
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)     # idx (i32)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(ARGC).local_get(VB).call(FN_STDLIB_ATOMICS_WAIT).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
+    f.i32_const(12).local_get(IDX).i32_add().f64_convert_i32_s().f64_store()
+    br_dispatch(220)
+
+    # 221: OP_ATOMICS_NOTIFY (ta, idx, count -> woken_count)
+    f.end()
+    pop_a()
+    f.local_get(TA).i32_const(TAG_UNDEF).i32_eq().if_(I32)
+    f.i32_const(-1)
+    f.else_()
+    f.local_get(VA).i32_trunc_f64_s()
+    f.end().local_set(ARGC)  # count (-1 = wake all)
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)  # idx
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(ARGC).call(FN_STDLIB_ATOMICS_NOTIFY).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(221)
+
+    # 222: OP_PARALLEL <u8 mode> (0=map, 1=reduce, 2=for, 3=spawn, 4=threads, 5=Atomics.isLockFree)
+    f.end()
+    read_u8()  # IDX = mode
+    # mode 4: Parallel.threads() -> 1 + MT_WORKERS_READY
+    f.local_get(IDX).i32_const(4).i32_eq().if_()
+    f.memory_size().i32_const(17).i32_ge_s().if_(I32)
+    f.i32_const(1).i32_const(MT_WORKERS_READY).i32_load().i32_add()
+    f.else_()
+    f.i32_const(1)
+    f.end().local_set(K)
+    push_val(lambda: f.i32_const(TAG_NUM), lambda: f.local_get(K).f64_convert_i32_s())
+    f.else_()
+    # mode 5: Atomics.isLockFree(size) -> bool (size === 1 || size === 2 || size === 4)
+    f.local_get(IDX).i32_const(5).i32_eq().if_()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
+    f.local_get(K).i32_const(1).i32_eq()
+    f.local_get(K).i32_const(2).i32_eq().i32_or()
+    f.local_get(K).i32_const(4).i32_eq().i32_or().local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(ARGC).f64_convert_i32_s().f64_store()
+    f.else_()
+    # mode 2: Parallel.for(start, end, fn) -> deterministic chunked sum
+    f.local_get(IDX).i32_const(2).i32_eq().if_()
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)  # fn_id
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(TB)    # end
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)     # start
+    f.i32_const(2).local_get(ARGC).local_get(K).local_get(TB).i32_const(0).call(FN_MT_DISPATCH).local_set(VA)
+    push_val(lambda: f.i32_const(TAG_NUM), lambda: f.local_get(VA))
+    f.else_()
+    # mode 0: Parallel.map(fn, count) -> JS Array of results
+    f.local_get(IDX).i32_eqz().if_()
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)     # count
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)  # fn_id
+    f.i32_const(0).local_get(ARGC).local_get(K).i32_const(0).i32_const(0).call(FN_MT_DISPATCH).i32_trunc_f64_s().local_set(TB)  # actual count
+    f.i32_const(ST_ARR_COUNT).i32_load().local_set(RESI)   # new arr_id
+    f.i32_const(ST_ARR_ELEM_N).i32_load().local_set(PSYM)  # data_off
+    f.i32_const(ARR_LEN_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(TB).i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(RESI).i32_const(2).i32_shl().i32_add().local_get(PSYM).i32_store()
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).local_get(K).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(MT_JOB_RES).local_get(K).i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.i32_const(ST_ARR_COUNT).local_get(RESI).i32_const(1).i32_add().i32_store()
+    f.i32_const(ST_ARR_ELEM_N).local_get(PSYM)
+    f.local_get(TB).i32_const(16).i32_lt_s().if_(I32).i32_const(16).else_().local_get(TB).end()
+    f.i32_add().i32_store()
+    push_val(lambda: f.i32_const(TAG_ARR), lambda: f.local_get(RESI).f64_convert_i32_s())
+    f.else_()
+    # mode 1 (Parallel.reduce(fn, count)) & mode 3 (Parallel.spawn(fn, threads))
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)     # count / threads
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)  # fn_id
+    f.local_get(IDX).local_get(ARGC).local_get(K).i32_const(0).i32_const(0).call(FN_MT_DISPATCH).local_set(VA)
+    push_val(lambda: f.i32_const(TAG_NUM), lambda: f.local_get(VA))
+    f.end().end().end().end()
+    br_dispatch(222)
+
+    # 223..225: Local-variable jump-threaded loop superinstructions
+    emit_vm_local_loop_superops(f, L, NUM_OPS)
 
     # $default (unknown opcode)
     f.end()
@@ -3547,11 +3694,17 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_LBL_DEPTH).i32_const(0).i32_store()
     f.i32_const(ST_GEN_COUNT).i32_const(0).i32_store()
     f.i32_const(0xFE60).i32_const(0).i32_store8()
+    f.memory_size().i32_const(17).i32_ge_s().if_()
+    f.i32_const(MT_GC_ARR_CUR).i32_const(0).i32_store()
+    f.i32_const(MT_GC_OBJ_CUR).i32_const(0).i32_store()
+    f.i32_const(MT_SAB_PTR).i32_const(0).i32_store()
+    f.end()
 
-    # Pre-register static strings as str_id 0..10:
+    # Pre-register static strings as str_id 0..14:
     # 0="undefined"(9), 1="object"(6), 2="boolean"(7), 3="number"(6), 4="string"(6),
-    # 5="null"(4), 6="true"(4), 7="false"(5), 8="NaN"(3), 9="symbol"(6), 10="function"(8)
-    for off, ln in [(0, 9), (9, 6), (15, 7), (22, 6), (28, 6), (34, 4), (38, 4), (42, 5), (47, 3), (50, 6), (56, 8), (64, 6)]:
+    # 5="null"(4), 6="true"(4), 7="false"(5), 8="NaN"(3), 9="symbol"(6), 10="function"(8), 11="bigint"(6),
+    # 12="ok"(2), 13="not-equal"(9), 14="timed-out"(9)
+    for off, ln in [(0, 9), (9, 6), (15, 7), (22, 6), (28, 6), (34, 4), (38, 4), (42, 5), (47, 3), (50, 6), (56, 8), (64, 6), (70, 2), (72, 9), (81, 9)]:
         f.i32_const(TYPEOF_DATA + off).i32_const(ln).call(FN_STR_ALLOC).drop()
 
     # Clear VAR_TAG_BASE (256 bytes) and init FN_PROTO_BASE (64 i32s = -1)

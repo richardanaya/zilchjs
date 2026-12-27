@@ -125,7 +125,19 @@ from engine.stdlib_es2025_utils import build_stdlib_regex_escape, build_stdlib_m
 from engine.stdlib_bigint_ops import build_stdlib_bigint_as_int_n
 from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
 from engine.stdlib_math_f16 import build_leaf_math_f16round
-from engine.stdlib_atomics import build_stdlib_atomics_op, build_stdlib_atomics_cmpxchg
+from engine.stdlib_atomics import (
+    build_stdlib_atomics_op, build_stdlib_atomics_cmpxchg,
+    build_stdlib_atomics_wait, build_stdlib_atomics_notify,
+)
+from engine.leaves_mt import (
+    build_leaf_mt_tls_base, build_leaf_mt_chunk_end,
+    build_leaf_mt_sab_addr, build_leaf_mt_cacheline_addr,
+)
+from engine.vm_mt import build_vm_exec_mt
+from engine.mt_pool import (
+    build_mt_steal_loop, build_mt_dispatch,
+    build_mt_pool_worker, build_mt_selftest, build_mt_pool_shutdown,
+)
 from engine.str_esc_unicode import build_str_alloc_esc_unicode
 from engine.vm_toprim_sym_hint import build_stdlib_find_prim_v3
 from engine.rt_float_str import build_leaf_to_string_v2
@@ -354,6 +366,18 @@ def main():
         ("vm_exec",              build_vm_exec(),              5),  # () -> i32
         ("eval",                 build_eval(),                 4),  # (i32, i32) -> i32
         ("opt_peephole",         build_opt_peephole(),        24),  # (i32, i32) -> ()
+        ("leaf_mt_tls_base",     build_leaf_mt_tls_base(),     0),  # (i32) -> i32
+        ("leaf_mt_chunk_end",    build_leaf_mt_chunk_end(),    3),  # (i32, i32, i32) -> i32
+        ("leaf_mt_sab_addr",     build_leaf_mt_sab_addr(),     4),  # (i32, i32) -> i32
+        ("leaf_mt_cacheline_addr", build_leaf_mt_cacheline_addr(), 0), # (i32) -> i32
+        ("stdlib_atomics_wait",  build_stdlib_atomics_wait(False), 14), # (i32, i32, i32, f64) -> i32
+        ("stdlib_atomics_notify", build_stdlib_atomics_notify(False), 3), # (i32, i32, i32) -> i32
+        ("vm_exec_mt",           build_vm_exec_mt(False),     25),  # (i32, i32, i32, f64, f64) -> f64
+        ("mt_steal_loop",        build_mt_steal_loop(False),   0),  # (i32) -> i32
+        ("mt_dispatch",          build_mt_dispatch(False),    26),  # (i32, i32, i32, i32, i32) -> f64
+        ("mt_pool_worker",       build_mt_pool_worker(False),  0),  # (i32) -> i32
+        ("mt_selftest_parallel_vm", build_mt_selftest(False),  5),  # () -> i32
+        ("mt_pool_shutdown",     build_mt_pool_shutdown(False), 5), # () -> i32
     ]
 
     types = [
@@ -382,6 +406,8 @@ def main():
         ([I32, F64, I32], [F64]),           # 22
         ([I32, I32, F64, I32], [I32]),      # 23
         ([I32, I32], []),                   # 24
+        ([I32, I32, I32, F64, F64], [F64]), # 25: vm_exec_mt
+        ([I32, I32, I32, I32, I32], [F64]), # 26: mt_dispatch
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:
@@ -422,8 +448,8 @@ def main():
             for i in range(0, len(body), 32):
                 hf.write(body[i:i+32].hex() + "\n")
 
-    # Data section: static typeof strings at TYPEOF_DATA (0x2F00)
-    typeof_bytes = b"undefinedobjectbooleannumberstringnulltruefalseNaNsymbolfunctionbigint"
+    # Data section: static typeof & Atomics.wait status strings at TYPEOF_DATA (0x2F00..0x2F59)
+    typeof_bytes = b"undefinedobjectbooleannumberstringnulltruefalseNaNsymbolfunctionbigintoknot-equaltimed-out"
     data_payload = b"\x01\x00\x41" + sleb(TYPEOF_DATA) + b"\x0B" + uleb(len(typeof_bytes)) + typeof_bytes
 
     wasm = (
@@ -440,21 +466,38 @@ def main():
     with open(out_wasm, "wb") as wf:
         wf.write(wasm)
 
-    # Also emit build/js_vm_shared.wasm (imported shared memory 0x03 + atomic gc_mark)
-    imp_sec = b"\x01\x03env\x06memory\x02\x03\x08\x80\x01"
-    shared_exp = bytearray(uleb(3))
-    for name, kind, idx in [(b"lex", 0x00, FN_LEX), (b"eval", 0x00, FN_EVAL), (b"gc_mark", 0x00, FN_GC_MARK)]:
+    # Also emit build/js_vm_shared.wasm (imported shared memory 24..256 pages = 1.5..16 MB + full WASM Threads/Atomics)
+    imp_sec = b"\x01\x03env\x06memory\x02\x03" + uleb(24) + uleb(256)
+    shared_exports = [
+        (b"lex",                      0x00, FN_LEX),
+        (b"eval",                     0x00, FN_EVAL),
+        (b"gc_mark",                  0x00, FN_GC_MARK),
+        (b"vm_exec_mt",               0x00, FN_VM_EXEC_MT),
+        (b"mt_steal_loop",            0x00, FN_MT_STEAL_LOOP),
+        (b"mt_dispatch",              0x00, FN_MT_DISPATCH),
+        (b"mt_pool_worker",           0x00, FN_MT_POOL_WORKER),
+        (b"mt_pool_shutdown",         0x00, FN_MT_POOL_SHUTDOWN),
+        (b"mt_selftest_parallel_vm",  0x00, FN_MT_SELFTEST),
+    ]
+    shared_exp = bytearray(uleb(len(shared_exports)))
+    for name, kind, idx in shared_exports:
         shared_exp.extend(uleb(len(name)) + name + bytes([kind]) + uleb(idx))
+    atomic_overrides = {
+        "gc_mark":                 build_gc_mark(atomic=True),
+        "stdlib_atomics_op":       build_stdlib_atomics_op(atomic=True),
+        "stdlib_atomics_cas":      build_stdlib_atomics_cmpxchg(atomic=True),
+        "stdlib_atomics_wait":     build_stdlib_atomics_wait(atomic=True),
+        "stdlib_atomics_notify":   build_stdlib_atomics_notify(atomic=True),
+        "vm_exec_mt":              build_vm_exec_mt(atomic=True),
+        "mt_steal_loop":           build_mt_steal_loop(atomic=True),
+        "mt_dispatch":             build_mt_dispatch(atomic=True),
+        "mt_pool_worker":          build_mt_pool_worker(atomic=True),
+        "mt_selftest_parallel_vm": build_mt_selftest(atomic=True),
+        "mt_pool_shutdown":        build_mt_pool_shutdown(atomic=True),
+    }
     shared_code = bytearray(uleb(len(funcs)))
     for name, fn, _ in funcs:
-        if name == "gc_mark":
-            body = build_gc_mark(atomic=True).encode_body()
-        elif name == "stdlib_atomics_op":
-            body = build_stdlib_atomics_op(atomic=True).encode_body()
-        elif name == "stdlib_atomics_cas":
-            body = build_stdlib_atomics_cmpxchg(atomic=True).encode_body()
-        else:
-            body = fn.encode_body()
+        body = atomic_overrides.get(name, fn).encode_body()
         shared_code.extend(uleb(len(body)) + body)
     shared_wasm = (
         b"\x00asm\x01\x00\x00\x00"

@@ -45,6 +45,49 @@ IC_BASE        = 0x6C000 # u16[8192] (16 KB on Page 6: 0x6C000..0x6FFFF) Monomor
 JMP_TGT_BITMAP = 0x5A000 # u8[8192]  (8 KB on Page 5: 0x5A000..0x5BFFF) Peephole jump-target bitmap
 CALL_FAST_BASE = 0x2E080 # u8[64]    (0x2E080..0x2E0BF) 1=fast call frame, 0=slow call frame
 ST_HAS_ARGS    = 0x2E0C0 # u32       1 if bytecode uses OP_LOAD_ARGS (168), else 0
+# --- WASM Multithreading Shared-Memory Layout (Pages 8..23: 0x80000..0x17FFFF, 0 overlaps with Pages 0..7) ---
+MT_TLS_BASE      = 0x80000  # Pages 8..15 (512 KB): 32 disjoint 16 KB per-thread VM arenas (tid << 14)
+MT_TLS_STRIDE    = 0x4000   # 16 KB per thread
+MT_OFF_TAG_STK   = 0x0000   # u8[512]   operand tag stack
+MT_OFF_VAL_STK   = 0x0200   # f64[512]  operand value stack (4096 B)
+MT_OFF_RET_PC    = 0x1200   # u32[128]  call return PC stack (512 B)
+MT_OFF_OLD_BP    = 0x1400   # u32[128]  call old BP stack (512 B)
+MT_OFF_OLD_SP    = 0x1600   # u32[128]  call old SP stack (512 B)
+MT_OFF_VAR_TAG   = 0x1800   # u8[256]   per-thread variable tag snapshot (256 B)
+MT_OFF_VAR_VAL   = 0x1900   # f64[256]  per-thread variable value snapshot (2048 B)
+MT_OFF_RES_TAG   = 0x2100   # i32       per-thread result tag
+MT_OFF_RES_VAL   = 0x2108   # f64       per-thread result value
+MT_OFF_JOBS_DONE = 0x2110   # i32       per-thread stolen job counter (telemetry)
+MT_OFF_ERR       = 0x2114   # i32       per-thread error status
+
+# Page 16..17 (0x100000..0x11FFFF): 64-byte cache-line-isolated atomic control block & job tables
+MT_CTRL_BASE     = 0x100000 # 16 x 64 B cache-line-aligned atomic slots (0x100000..0x1003FF)
+MT_NEXT_JOB      = 0x100000 # slot 0:  atomic i32 work-stealing claim cursor
+MT_TOTAL_JOBS    = 0x100040 # slot 1:  i32 total jobs/items
+MT_DONE_COUNT    = 0x100080 # slot 2:  atomic i32 completed jobs (futex notified at completion)
+MT_THREAD_SEQ    = 0x1000C0 # slot 3:  atomic i32 thread ID claimer
+MT_EPOCH         = 0x100100 # slot 4:  atomic i32 futex wakeup epoch for persistent worker pool
+MT_WORKERS_READY = 0x100140 # slot 5:  atomic i32 count of live parked WASM workers
+MT_DISPATCH_LOCK = 0x100180 # slot 6:  atomic i32 0=idle, 1=running, 2=shutdown
+MT_FN_ID         = 0x1001C0 # slot 7:  i32 compiled JS function ID to execute
+MT_MODE          = 0x100200 # slot 8:  i32 0=batch/map fn(j), 1=reduce fn(j), 2=chunked for fn(s,e), 3=spawn fn(tid,n)
+MT_CHUNK_SIZE    = 0x100240 # slot 9:  i32 work-stealing chunk size
+MT_RANGE_START   = 0x100280 # slot 10: i32 range start for Parallel.for
+MT_INIT_STATE    = 0x1002C0 # slot 11: atomic i32 0=uninit, 1=init, 2=ready (once-init for mt_selftest)
+MT_GC_ARR_CUR    = 0x100300 # slot 12: atomic i32 parallel GC array work-stealing cursor
+MT_GC_OBJ_CUR    = 0x100340 # slot 13: atomic i32 parallel GC object work-stealing cursor
+MT_SAB_PTR       = 0x100380 # slot 14: atomic i32 8B-aligned bump offset inside SHM_SAB_BASE
+MT_NUM_CHUNKS    = 0x1003C0 # slot 15: i32 total chunks for deterministic chunked reduction
+MT_JOB_ARG0      = 0x100400 # f64[4096] (32 KB: 0x100400..0x1083FF)
+MT_JOB_ARG1      = 0x108400 # f64[4096] (32 KB: 0x108400..0x1103FF)
+MT_JOB_RES       = 0x100400 + 0x10000 # 0x110400: f64[4096] (32 KB: 0x110400..0x1183FF)
+MT_JOB_TAG       = 0x118400 # u8[4096]  (4 KB:  0x118400..0x1193FF)
+MT_CHUNK_SUMS    = 0x119400 # f64[256]  (2 KB:  0x119400..0x119BFF) deterministic chunk partial reductions
+
+# Pages 18..21 (0x120000..0x15FFFF, 256 KB): True Cross-Thread SharedArrayBuffer Backing Arena
+SHM_SAB_BASE     = 0x120000 # 256 KB shared buffer arena (4-byte aligned, sandboxed by leaf_mt_sab_addr)
+SHM_SAB_SIZE     = 0x40000  # 256 KB
+SHM_SAB_OFFSET   = 0xFFF00  # SHM_SAB_BASE - F32_DATA_BASE (0x120000 - 0x20100)
 HEAP_BASE      = 0x30000  # Page 4+ dynamic heap (grows via memory.grow up to 128 pages = 8 MB)
 # Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
 F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
@@ -453,6 +496,12 @@ OP_S_LOC_SUB_N    = 216 # <u8 l><u16 c>        (6B) fused LOAD_LOC+PUSH_NUM+SUB
 OP_S_VAR_MOD_N    = 217 # <u8 v><u16 c>        (6B) fused LOAD_VAR+PUSH_NUM+MOD
 OP_S_ADD_VAR_PROP = 218 # <u8 v><u8 sym>       (5B) fused LOAD_VAR+GET_PROP(IC)+ADD
 OP_S_CALL1_SUB    = 219 # <u8 fv><u8 l><u16 c> (10B) fused LOAD_VAR+LOAD_LOC+PUSH_NUM+SUB+CALL_VAL 1
+OP_ATOMICS_WAIT   = 220 # (ta, idx, expected, timeout_ms) -> "ok"|"not-equal"|"timed-out" via memory.atomic.wait32
+OP_ATOMICS_NOTIFY = 221 # (ta, idx, count) -> woken count via memory.atomic.notify
+OP_PARALLEL       = 222 # + u8 mode: 0=map(fn,n), 1=reduce(fn,n), 2=for(s,e,fn), 3=spawn(fn,n), 4=threads()
+OP_S_LT_LL_JF     = 223 # <u8 l1><u8 l2><u16 tgt><u16 fallthrough> (8B) fused LOAD_LOC+LOAD_LOC+LT+JMP_FALSE_POP
+OP_S_INC_LN       = 224 # <u8 l><u16 c><u16 next_pc>               (9B) fused LOAD_LOC+PUSH_NUM+ADD+STORE_LOC+POP
+OP_S_ADD_LL_RES   = 225 # <u8 dst><u8 a><u8 b><u16 next_pc>        (8B) fused LOAD_LOC+LOAD_LOC+ADD+STORE_LOC+SET_RES
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -667,5 +716,17 @@ FN_PARSE_STMT              = 207
 FN_VM_EXEC                 = 208
 FN_EVAL                    = 209
 FN_OPT_PEEPHOLE            = 210
+FN_LEAF_MT_TLS_BASE        = 211
+FN_LEAF_MT_CHUNK_END       = 212
+FN_LEAF_MT_SAB_ADDR        = 213
+FN_LEAF_MT_CACHELINE_ADDR  = 214
+FN_STDLIB_ATOMICS_WAIT     = 215
+FN_STDLIB_ATOMICS_NOTIFY   = 216
+FN_VM_EXEC_MT              = 217
+FN_MT_STEAL_LOOP           = 218
+FN_MT_DISPATCH             = 219
+FN_MT_POOL_WORKER          = 220
+FN_MT_SELFTEST             = 221
+FN_MT_POOL_SHUTDOWN        = 222
 
 

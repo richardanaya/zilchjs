@@ -395,6 +395,13 @@
     { "expr": "let o = { valueOf: function() { return 5; } }; 10 - o === 5 && 4 * o === 20 && 20 / o === 4 && 3 < o", "expect": true },
     { "expr": "let s = 0; for (let i = 0; i < 4; i = i + 1) { if (i === 2) s = \"x\"; s = s + i; } s", "expect": "x23" },
     { "expr": "let p = { get x() { return 10; }, y: 5 }; let s = 0; for (let i = 0; i < 3; i = i + 1) { s = s + p.x + p.y; } s", "expect": 45 },
-    { "expr": "function f(n) { if (n <= 1) { return 1; } return f(n - 1) + 1; } let a = f(4); let orig = f; let c = 10; f = (x) => x + c; a + orig(3)", "expect": 17 }
+    { "expr": "function f(n) { if (n <= 1) { return 1; } return f(n - 1) + 1; } let a = f(4); let orig = f; let c = 10; f = (x) => x + c; a + orig(3)", "expect": 17 },
+    { "expr": "let sab = new SharedArrayBuffer(16); let ia = new Int32Array(sab); Atomics.store(ia, 0, 7); Atomics.add(ia, 0, 35); ia[0] === 42 && ia.length === 4", "expect": true },
+    { "expr": "Atomics.isLockFree(1) && Atomics.isLockFree(2) && Atomics.isLockFree(4) && !Atomics.isLockFree(3) && !Atomics.isLockFree(8)", "expect": true },
+    { "expr": "let sab = new SharedArrayBuffer(16); let ia = new Int32Array(sab); Atomics.store(ia, 0, 5); Atomics.wait(ia, 0, 99, 1) === \"not-equal\" && Atomics.wait(ia, 0, 5, 0) === \"timed-out\" && Atomics.notify(ia, 0, 1) === 0", "expect": true },
+    { "expr": "function sq(x) { return x * x; } let a = Parallel.map(sq, 6); a.length === 6 && a[0] === 0 && a[5] === 25 && Parallel.reduce(sq, 6) === 55", "expect": true },
+    { "expr": "function sumC(s, e) { let acc = 0; for (let i = s; i < e; i = i + 1) { acc = acc + i; } return acc; } Parallel.for(0, 1000, sumC)", "expect": 499500 },
+    { "expr": "let sab = new SharedArrayBuffer(64); let ia = new Int32Array(sab); function w(tid, n) { Atomics.add(ia, 0, tid + 1); return tid * 10; } Parallel.spawn(w, 4) === 60 && ia[0] === 10", "expect": true },
+    { "expr": "Parallel.threads() >= 1", "expect": true }
   ]
 }

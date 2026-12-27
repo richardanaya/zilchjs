@@ -2,11 +2,11 @@
 Standalone JS Atomics stdlib helpers on Int32Array (TAG_F32ARR).
 
 Memory layout (from layout.py):
-- F32_OFF_BASE  (u32[32]): byte offset into F32_DATA_BASE
+- F32_OFF_BASE  (u32[32]): byte offset into F32_DATA_BASE (holds SHM_SAB_OFFSET + off for SharedArrayBuffer views)
 - F32_DATA_BASE:           raw byte slab
 """
 
-from .wasm_emit import WasmFunc, I32
+from .wasm_emit import WasmFunc, I32, I64, F64
 from .layout import F32_OFF_BASE, F32_DATA_BASE
 
 
@@ -28,10 +28,11 @@ def build_stdlib_atomics_op(atomic: bool = False) -> WasmFunc:
     ADDR, OLD = 4, 5
     f = WasmFunc([I32, I32, I32, I32], [I32], [(2, I32)])
 
-    # addr = F32_DATA_BASE + F32_OFF_BASE[ta_id] + (idx << 2)
+    # addr = (F32_DATA_BASE + F32_OFF_BASE[ta_id] + (idx << 2)) & ~3
     f.i32_const(F32_OFF_BASE).local_get(TA_ID).i32_const(2).i32_shl().i32_add().i32_load()
     f.i32_const(F32_DATA_BASE).i32_add()
-    f.local_get(IDX).i32_const(2).i32_shl().i32_add().local_set(ADDR)
+    f.local_get(IDX).i32_const(2).i32_shl().i32_add()
+    f.i32_const(-4).i32_and().local_set(ADDR)
 
     # 0: load
     f.local_get(OP_KIND).i32_eqz().if_()
@@ -139,10 +140,11 @@ def build_stdlib_atomics_cmpxchg(atomic: bool = False) -> WasmFunc:
     ADDR, OLD = 4, 5
     f = WasmFunc([I32, I32, I32, I32], [I32], [(2, I32)])
 
-    # addr = F32_DATA_BASE + F32_OFF_BASE[ta_id] + (idx << 2)
+    # addr = (F32_DATA_BASE + F32_OFF_BASE[ta_id] + (idx << 2)) & ~3
     f.i32_const(F32_OFF_BASE).local_get(TA_ID).i32_const(2).i32_shl().i32_add().i32_load()
     f.i32_const(F32_DATA_BASE).i32_add()
-    f.local_get(IDX).i32_const(2).i32_shl().i32_add().local_set(ADDR)
+    f.local_get(IDX).i32_const(2).i32_shl().i32_add()
+    f.i32_const(-4).i32_and().local_set(ADDR)
 
     if atomic:
         f.local_get(ADDR).local_get(EXPECTED).local_get(REPLACEMENT)
@@ -153,5 +155,76 @@ def build_stdlib_atomics_cmpxchg(atomic: bool = False) -> WasmFunc:
         f.local_get(ADDR).local_get(REPLACEMENT).i32_store()
         f.end()
         f.local_get(OLD)
+
+    return f
+
+
+def build_stdlib_atomics_wait(atomic: bool = False) -> WasmFunc:
+    """
+    stdlib_atomics_wait(ta_id: i32, idx: i32, expected: i32, timeout_ms: f64) -> i32
+
+    Hardware WASM futex wait (memory.atomic.wait32) when atomic=True.
+    Return codes match WASM memory.atomic.wait32 / JS Atomics.wait:
+      0 -> "ok"        (woken by notify)
+      1 -> "not-equal" (value at addr != expected)
+      2 -> "timed-out"
+    """
+    TA_ID, IDX, EXPECTED, TIMEOUT_MS = 0, 1, 2, 3
+    ADDR, TIMEOUT_NS = 4, 5
+    f = WasmFunc([I32, I32, I32, F64], [I32], [(1, I32), (1, I64)])
+
+    # addr = (F32_DATA_BASE + F32_OFF_BASE[ta_id] + (idx << 2)) & ~3
+    f.i32_const(F32_OFF_BASE).local_get(TA_ID).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(F32_DATA_BASE).i32_add()
+    f.local_get(IDX).i32_const(2).i32_shl().i32_add()
+    f.i32_const(-4).i32_and().local_set(ADDR)
+
+    if atomic:
+        # timeout_ns = -1 if (timeout_ms < 0 || NaN || timeout_ms >= 9e12) else i64(timeout_ms) * 1_000_000
+        f.local_get(TIMEOUT_MS).f64_const(0.0).f64_lt()
+        f.local_get(TIMEOUT_MS).local_get(TIMEOUT_MS).f64_ne().i32_or()
+        f.local_get(TIMEOUT_MS).f64_const(9000000000000.0).f64_ge().i32_or()
+        f.if_()
+        f.i64_const(-1).local_set(TIMEOUT_NS)
+        f.else_()
+        f.local_get(TIMEOUT_MS).i64_trunc_f64_s().i64_const(1000000).i64_mul().local_set(TIMEOUT_NS)
+        f.end()
+
+        f.local_get(ADDR).local_get(EXPECTED).local_get(TIMEOUT_NS).atomic_wait32(off=0, align=2)
+    else:
+        f.local_get(ADDR).i32_load().local_get(EXPECTED).i32_ne().if_()
+        f.i32_const(1).ret()
+        f.end()
+        f.i32_const(2)
+
+    return f
+
+
+def build_stdlib_atomics_notify(atomic: bool = False) -> WasmFunc:
+    """
+    stdlib_atomics_notify(ta_id: i32, idx: i32, count: i32) -> i32
+
+    Hardware WASM futex notify (memory.atomic.notify) when atomic=True.
+    Returns number of woken waiters (0 when atomic=False).
+    """
+    TA_ID, IDX, COUNT = 0, 1, 2
+    ADDR = 3
+    f = WasmFunc([I32, I32, I32], [I32], [(1, I32)])
+
+    # addr = (F32_DATA_BASE + F32_OFF_BASE[ta_id] + (idx << 2)) & ~3
+    f.i32_const(F32_OFF_BASE).local_get(TA_ID).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(F32_DATA_BASE).i32_add()
+    f.local_get(IDX).i32_const(2).i32_shl().i32_add()
+    f.i32_const(-4).i32_and().local_set(ADDR)
+
+    if atomic:
+        # Clamp negative count (e.g. omitted / Infinity -> -1) to 0x7FFFFFFF to wake all waiters
+        f.local_get(COUNT).i32_const(0).i32_lt_s().if_()
+        f.i32_const(0x7FFFFFFF).local_set(COUNT)
+        f.end()
+
+        f.local_get(ADDR).local_get(COUNT).atomic_notify(off=0, align=2)
+    else:
+        f.i32_const(0)
 
     return f

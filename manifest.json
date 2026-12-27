@@ -2,11 +2,11 @@
   "schema": "zerolang-manifest-v2",
   "target": "wasm32-core",
   "abi": "zerolang-wasm32-leaf-v1",
-  "bundle_digest": "sha256:df3fdf4406ac12d1134f7d8ca9cf17d24ccafbb3497943937ec6cc13b7eae722",
+  "bundle_digest": "sha256:e87ba7d4a5759c2afde0702e1ea5873f9980aee644b590f7cbbf2492b6585f8e",
   "mt_worker_digest": "sha256:968e3b928925c71ed25fab75b8f5b2a7ad6da449d4bb960d25cae1162ae5079d",
-  "tests_digest": "sha256:a911858d11b68697000761f8598e38985033fe77183598eafbe74211793ac580",
+  "tests_digest": "sha256:392c9b2bb0d49860a0fe61e7c9451c60db0370793bd627b77b24479f558b3094",
   "intent_digest": "sha256:69400bec5be3ec0e6a89384f02fe964224d0ab02155f89d514e08770bcef725e",
-  "project_digest": "sha256:e0d5c7cb9c4d05e8a8bf1da6e849d0f77b1731efd018d807bd519341f2a37810",
+  "project_digest": "sha256:4970133b091d0d6ccbb255514a3de527ac9c6b3749ce441f219e0e5b7288471d",
   "verified_leaves": [
     {
       "name": "leaf_is_ws",
@@ -187,6 +187,26 @@
       "name": "leaf_both_num",
       "bytes": 14,
       "sha256": "sha256:3b3fe7899b24b41e0a1534db9cea1cdef9ab463c13fc26c7791e6cf908ee29eb"
+    },
+    {
+      "name": "leaf_mt_tls_base",
+      "bytes": 15,
+      "sha256": "sha256:cee635d8095e7d1a4e3c4475a8884bffa907afaf656ecd64418ef9f0b35cb6ea"
+    },
+    {
+      "name": "leaf_mt_chunk_end",
+      "bytes": 32,
+      "sha256": "sha256:9ec0b60ecfe1c1c5c273ee1302badc80be2a0d180de0cde351b0e0c70320c7fb"
+    },
+    {
+      "name": "leaf_mt_sab_addr",
+      "bytes": 21,
+      "sha256": "sha256:d7410de2f5502fcc9ba30c433d9f9abae45b284bf8031c27d891979340578621"
+    },
+    {
+      "name": "leaf_mt_cacheline_addr",
+      "bytes": 16,
+      "sha256": "sha256:f8d538fba49d1bab82e3857f59c345f7135bd9480a3dec722028ff55dbe141c9"
     }
   ],
   "proved_leaves": [
@@ -356,6 +376,34 @@
       "solver": "z3",
       "spec_sha256": "sha256:510372fc642472d068f6b2f156fc37492e24299aa6039094a44273f3fa024c77",
       "vc_set_sha256": "sha256:ccf8698617e965f81ac076425b0a06e56eed3f2781de065670808e04b30cc019",
+      "seal": null
+    },
+    {
+      "name": "leaf_mt_tls_base",
+      "solver": "z3",
+      "spec_sha256": "sha256:c3a9bf5a69eb44d353b94ad8fe75f032302453809574e1dcbab1831b8c57d7bc",
+      "vc_set_sha256": "sha256:ab3fd143474aa2e84c9bf7d8dd717948b4084d7d9b3beac61c540e714f6e191b",
+      "seal": null
+    },
+    {
+      "name": "leaf_mt_chunk_end",
+      "solver": "z3",
+      "spec_sha256": "sha256:8ded86126c59b53999acaa702e5aef7b71b675d4992abb8a49cb61370708ac37",
+      "vc_set_sha256": "sha256:69e927f7915d707edf56d0cb66c20a53d3109e59f6af49b0d1514534961bd391",
+      "seal": null
+    },
+    {
+      "name": "leaf_mt_sab_addr",
+      "solver": "z3",
+      "spec_sha256": "sha256:71bedad19078e6644572feb5552125092ded05d169b54159fb9ac50d393a65fc",
+      "vc_set_sha256": "sha256:2b8cea758d459d17f619c430a12829906294031e99de551ccbec1041398bd80c",
+      "seal": null
+    },
+    {
+      "name": "leaf_mt_cacheline_addr",
+      "solver": "z3",
+      "spec_sha256": "sha256:ca053ddcddcbcaebd980ad3690c583156eb9f89796872bb5afc7d8a774b701cd",
+      "vc_set_sha256": "sha256:6a2b2031539a1aa831b4faf5a40e7f7406baecb4f16a6dcab9f526c5ed2cbc97",
       "seal": null
     }
   ]
