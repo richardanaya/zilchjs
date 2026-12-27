@@ -161,6 +161,10 @@
     { "expr": "let a = [1, 2]; let b = [...a, 3, 4]; b.length === 4 && b[2] === 3;", "expect": true },
     { "expr": "let p = \"a,b,c\".split(\",\"); p.length === 3 && p[1] === \"b\";", "expect": true },
     { "expr": "JSON.parse(\"42\") + (JSON.parse(\"true\") ? 1 : 0)", "expect": 43 },
-    { "expr": "JSON.parse('\"hello\"')", "expect": "hello" }
+    { "expr": "JSON.parse('\"hello\"')", "expect": "hello" },
+
+    { "expr": "let a = [3, 1, 4, 2]; a.sort(); a.join(\",\");", "expect": "1,2,3,4" },
+    { "expr": "let ks = \"\"; for (let k in { a: 1, b: 2 }) { ks += k; } ks;", "expect": "ab" },
+    { "expr": "let e = new Error(\"boom\"); typeof e === \"object\";", "expect": true }
   ]
 }

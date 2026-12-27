@@ -410,6 +410,23 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(OP).i32_const(10).i32_eq().local_get(BC).i32_load8_u().i32_const(73).i32_eq().i32_and().if_()
     f.i32_const(2).local_set(CIDX)  # Int32Array
     f.end()
+    # new Error(msg) (len=5,'E'=69) -> OP_NEW_OBJ
+    f.local_get(OP).i32_const(5).i32_eq().local_get(BC).i32_load8_u().i32_const(69).i32_eq().i32_and().if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    emit_u8_const(OP_POP)
+    peek_tk()
+    f.end()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_NEW_OBJ)
+    f.br(2)
+    f.end()
+
     # new Set() -> OP_NEW_ARR 0; new Map() -> OP_NEW_OBJ; new Error(msg) -> OP_NEW_OBJ
     f.local_get(OP).i32_const(3).i32_eq().local_get(BC).i32_load8_u().i32_const(83).i32_eq().i32_and().if_()  # Set
     peek_tk()
@@ -671,6 +688,18 @@ def build_parse_expr() -> WasmFunc:
     peek_tk()
     advance()  # ')'
     emit_u8_const(OP_STR_TRIM)
+    f.br(3)
+    f.end().end()
+
+    # .sort() (len=4,'s'=115, followed by '()')
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(4).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(115).i32_eq().i32_and().if_()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().i32_const(TK_RPAREN).i32_eq().if_()
+    advance()
+    peek_tk()
+    advance()
+    emit_u8_const(OP_ARR_SORT)
     f.br(3)
     f.end().end()
 
@@ -1414,6 +1443,30 @@ def build_parse_stmt() -> WasmFunc:
     f.local_get(TK).i32_const(TK_LET).i32_eq()
     f.local_get(TK).i32_const(TK_CONST).i32_eq().i32_or()
     f.local_get(TK).i32_const(TK_VAR).i32_eq().i32_or().if_()
+    # Check if token at CUR+2 is TK_IN ('in') -> for (let k in obj) body (reuses OP_OBJ_KEYS + OP_FOR_OF_NEXT!)
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(2).i32_add().i32_add().i32_load8_u().i32_const(TK_IN).i32_eq().if_()
+    advance()  # let/const/var
+    peek_tk()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    advance()  # ident
+    peek_tk()
+    advance()  # 'in'
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_OBJ_KEYS)
+    emit_u8_const(OP_FOR_OF_INIT)
+    f.i32_const(ST_BC_LEN).i32_load().local_set(LPC)
+    emit_u8_const(OP_FOR_OF_NEXT)
+    emit_u8(lambda: f.local_get(SYM))
+    emit_u16_placeholder(P1)
+    f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
+    emit_u8_const(OP_JMP)
+    emit_u16_local(LPC)
+    patch_u16(P1)
+    f.i32_const(0).ret()
+    f.end()
     # Check if token at CUR+2 is TK_IDENT "of" (len=2, 'o'=111)
     f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(2).i32_add().i32_add().i32_load8_u().i32_const(TK_IDENT).i32_eq().if_()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_add().i32_const(2).i32_shl().i32_add().i32_load().local_set(PSYM)

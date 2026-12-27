@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 92  # opcodes 0..91
+    NUM_OPS = 93  # opcodes 0..92
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1450,6 +1450,36 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     f.end().end().end().end()
     br_dispatch(91)
+
+    # 92: OP_ARR_SORT (arr -> in-place insertion sort ascending, leaves arr on stack)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(PSYM)
+    f.i32_const(1).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_load8_u().local_set(TA)
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
+    f.local_get(K).i32_const(1).i32_sub().local_set(IDX)
+    f.block().loop()
+    f.local_get(IDX).i32_const(0).i32_lt_s().br_if(1)
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).local_get(IDX).i32_add().i32_const(3).i32_shl().i32_add().f64_load().local_tee(VB)
+    f.local_get(VA).f64_le().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).local_get(IDX).i32_add().i32_const(1).i32_add().i32_add()
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).local_get(IDX).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).local_get(IDX).i32_add().i32_const(1).i32_add().i32_const(3).i32_shl().i32_add()
+    f.local_get(VB).f64_store()
+    f.local_get(IDX).i32_const(1).i32_sub().local_set(IDX)
+    f.br(0)
+    f.end().end()
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).local_get(IDX).i32_add().i32_const(1).i32_add().i32_add().local_get(TA).i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).local_get(IDX).i32_add().i32_const(1).i32_add().i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    br_dispatch(92)
 
     # $default (unknown opcode)
     f.end()

@@ -175,7 +175,7 @@
       "range_id": "lex",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 8605,
+      "used_length": 8690,
       "allowed_edges": [
         "leaf_is_ws",
         "leaf_is_digit",
@@ -189,7 +189,7 @@
       "range_id": "parse_expr",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 8351,
+      "used_length": 8642,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",
@@ -204,7 +204,7 @@
       "range_id": "parse_stmt",
       "kind": "function",
       "capacity": 6144,
-      "used_length": 6551,
+      "used_length": 6880,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",
@@ -218,7 +218,7 @@
       "range_id": "vm_exec",
       "kind": "function",
       "capacity": 12288,
-      "used_length": 13045,
+      "used_length": 13304,
       "allowed_edges": [
         "leaf_is_truthy",
         "leaf_strict_eq",
