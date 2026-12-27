@@ -193,6 +193,9 @@
     { "expr": "Boolean(\"\") === false && Boolean({}) === true && Boolean([]) === true", "expect": true },
     { "expr": "isNaN(undefined + null) && !isNaN(42) && isFinite(42) && !isFinite(1 / 0)", "expect": true },
     { "expr": "let x = 41; ++x;", "expect": 42 },
-    { "expr": "let y = 0; try { y = 40; } finally { y += 2; } y;", "expect": 42 }
+    { "expr": "let y = 0; try { y = 40; } finally { y += 2; } y;", "expect": 42 },
+    { "expr": "new Number(40) + 2", "expect": 42 },
+    { "expr": "new String(\"hi\") + \"!\"", "expect": "hi!" },
+    { "expr": "typeof new Object() === \"object\" && new Boolean(1) === true", "expect": true }
   ]
 }

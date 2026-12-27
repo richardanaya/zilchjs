@@ -189,7 +189,7 @@
       "range_id": "parse_expr",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 11379,
+      "used_length": 11752,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",
