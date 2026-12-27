@@ -65,7 +65,7 @@ const BENCHMARKS = [
 runZero("function fib(n) { if (n <= 1) { return n; } return fib(n - 1) + fib(n - 2); } fib(15);");
 runQjs("function fib(n) { if (n <= 1) { return n; } return fib(n - 1) + fib(n - 2); } fib(15);");
 
-console.log(`Binary size: zerolang-js-wasm = ${wasmBytes.length} bytes\n`);
+console.log(`Binary size: ZilchJS = ${wasmBytes.length} bytes\n`);
 for (const b of BENCHMARKS) {
   const z = runZero(b.src);
   const q = runQjs(b.src);

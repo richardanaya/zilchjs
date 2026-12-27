@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Multi-threaded Test262 benchmark for zerolang-js-wasm.
+ * Multi-threaded Test262 benchmark for ZilchJS.
  * Runs all 668 cloned tc39/test262 tests in parallel across 4 Worker threads
- * (each owning an isolated zerolang-js-wasm instance) via an atomic
+ * (each owning an isolated ZilchJS instance) via an atomic
  * SharedArrayBuffer work queue, and compares wall-clock time and speedup
  * against single-threaded execution.
  */
@@ -171,7 +171,7 @@ function isNaN(x) { return x !== x; }
     return { pass, traps, ms };
   }
 
-  // 2. Spawn 4 workers with isolated zerolang-js-wasm instances
+  // 2. Spawn 4 workers with isolated ZilchJS instances
   const workers = [];
   for (let w = 0; w < NUM_WORKERS; w++) {
     const worker = new Worker(fileURLToPath(import.meta.url), {
@@ -240,7 +240,7 @@ function isNaN(x) { return x !== x; }
   const pct = ((mt.pass / totalTests) * 100).toFixed(1);
   const speedup = st.ms / mt.ms;
 
-  console.log(`Test262 suite (${totalTests} tests) on zerolang-js-wasm:`);
+  console.log(`Test262 suite (${totalTests} tests) on ZilchJS:`);
   console.log(
     `  Single-threaded (1 instance)  : ${st.pass}/${totalTests} passed (${pct}%), traps=${st.traps}, wall-clock=${st.ms.toFixed(2)} ms`
   );

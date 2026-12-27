@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 4-worker parallel unit-test runner for zerolang-js-wasm.
+ * 4-worker parallel unit-test runner for ZilchJS.
  * Runs all tests/public.json cases across 4 Worker threads via an atomic
  * SharedArrayBuffer work queue and compares wall-clock time vs single-threaded.
  */

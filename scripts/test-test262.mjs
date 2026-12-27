@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Filtered Test262 conformance runner for zerolang-js-wasm.
+ * Filtered Test262 conformance runner for ZilchJS.
  * Usage: TEST262_DIR=/path/to/test262 node scripts/test-test262.mjs
  */
 import fs from "node:fs";

@@ -1,4 +1,4 @@
-# zilchjs
+# ZilchJS
 
 A Data-Oriented Design (DOD), QuickJS-inspired JavaScript engine built in **ZeroLang Wasm32** (`wasm32-core`) and verified with `zero 0.18.0`.
 
@@ -9,7 +9,7 @@ A Data-Oriented Design (DOD), QuickJS-inspired JavaScript engine built in **Zero
 
 Run with `node scripts/bench-vs-quickjs.mjs`:
 
-| Benchmark | zilchjs (Wasm) | quickjs-wasm | Speedup |
+| Benchmark | ZilchJS (Wasm) | quickjs-wasm | Speedup |
 | --- | ---: | ---: | ---: |
 | `fib(25)` | 5.97 ms | 16.16 ms | **2.71x faster** |
 | `1M for-loop` | 12.81 ms | 59.49 ms | **4.64x faster** |
@@ -20,7 +20,7 @@ Run with `node scripts/bench-vs-quickjs.mjs`:
 
 Run with `node scripts/test-test262-full.mjs`:
 
-- **zilchjs:** **1,640 / 1,640 (100.0%)** across all 27 `Test262/test/language` suites — positive `1,092 / 1,092 (100.0%)`, negative `548 / 548 (100.0%)`, `0` Wasm traps, `199.2 ms` total runtime.
+- **ZilchJS:** **1,640 / 1,640 (100.0%)** across all 27 `Test262/test/language` suites — positive `1,092 / 1,092 (100.0%)`, negative `548 / 548 (100.0%)`, `0` Wasm traps, `199.2 ms` total runtime.
 - **QuickJS:** 1,615 / 1,640 (98.5%).
 
 <details>

@@ -1,5 +1,5 @@
 """
-Function.prototype.bind(thisArg, ...boundArgs) implementation for zerolang-js-wasm.
+Function.prototype.bind(thisArg, ...boundArgs) implementation for ZilchJS.
 
 Bound functions are represented as TAG_FN values with payload `256 + bind_id`
 (0..127 = plain fn_idx, 128..255 = closure 128+clos_id, 256+ = bound fn).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build driver for zerolang-js-wasm.
+Build driver for ZilchJS.
 Assembles build/js_vm.wasm and src/wasm32/*.hex from modular scripts/engine/*.py.
 """
 import json

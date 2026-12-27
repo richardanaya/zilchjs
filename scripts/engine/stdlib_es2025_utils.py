@@ -1,6 +1,6 @@
 """ES2025 Stdlib Utilities: RegExp.escape(str) and Math.sumPrecise(arr).
 
-Standalone Wasm32 builders matching the zerolang-js-wasm DOD linear memory ABI:
+Standalone Wasm32 builders matching the ZilchJS DOD linear memory ABI:
   1. build_stdlib_regex_escape() -> WasmFunc:  (str_id: i32) -> i32
   2. build_stdlib_math_sum_precise() -> WasmFunc: (arr_id: i32) -> f64
 """

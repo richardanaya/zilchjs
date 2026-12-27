@@ -1,5 +1,5 @@
 """
-Compile-time lexical block scope renaming module for zerolang-js-wasm.
+Compile-time lexical block scope renaming module for ZilchJS.
 
 Exports 5 WasmFunc builders matching the function indices in layout.py:
   - build_lex_resolve_sym()    -> FN_LEX_RESOLVE_SYM   ([I32], [I32])

@@ -1,5 +1,5 @@
 """Strict mode (`"use strict"`, `catch(eval/arguments)`), `with (obj) stmt`,
-and ES6 per-iteration `for (let)` closure cells for zerolang-js-wasm.
+and ES6 per-iteration `for (let)` closure cells for ZilchJS.
 
 Standalone compiler + VM emitter module. All DOD memory addresses and opcodes
 are imported from `scripts/engine/layout.py`:

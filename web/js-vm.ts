@@ -1,5 +1,5 @@
 /**
- * Zero-copy TypeScript wrapper for zerolang-js-wasm (33.5 KB fuel-bounded JS sandbox).
+ * Zero-copy TypeScript wrapper for ZilchJS (33.5 KB fuel-bounded JS sandbox).
  * TypedArrays (Float32Array, Uint8Array, Int32Array, Float64Array) returned from eval()
  * are direct views into Wasm linear memory — ready for Three.js BufferAttribute or WebGPU writeBuffer.
  */

@@ -4,7 +4,7 @@
  * both positive and negative parse/early/runtime tests, with per-directory breakdown).
  *
  * Usage:
- *   node scripts/test-test262-full.mjs               # run zerolang-js-wasm on all 1,640 tests
+ *   node scripts/test-test262-full.mjs               # run ZilchJS on all 1,640 tests
  *   node scripts/test-test262-full.mjs --vs-quickjs  # also compare side-by-side with QuickJS
  *   node scripts/test-test262-full.mjs --failures    # print remaining failing test paths
  */
@@ -173,7 +173,7 @@ if (vsQuickJS) {
 }
 
 console.log(`=== Full Test262/test/language Conformance (${total} tests) ===`);
-console.log(`zerolang-js-wasm : ${pass}/${total} (${((pass * 100) / total).toFixed(1)}%) | pos ${posPass}/${posTotal} (${((posPass * 100) / posTotal).toFixed(1)}%) | neg ${negPass}/${negTotal} (${((negPass * 100) / negTotal).toFixed(1)}%) | traps=${traps} | ${zMs.toFixed(1)} ms`);
+console.log(`ZilchJS : ${pass}/${total} (${((pass * 100) / total).toFixed(1)}%) | pos ${posPass}/${posTotal} (${((posPass * 100) / posTotal).toFixed(1)}%) | neg ${negPass}/${negTotal} (${((negPass * 100) / negTotal).toFixed(1)}%) | traps=${traps} | ${zMs.toFixed(1)} ms`);
 if (vsQuickJS) {
   console.log(`quickjs-emscripten: ${qPass}/${total} (${((qPass * 100) / total).toFixed(1)}%) | ${qMs.toFixed(1)} ms (${(qMs / zMs).toFixed(1)}x slower)`);
 }

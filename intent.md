@@ -1,4 +1,4 @@
-# Intent: zerolang-js-wasm (Phase 1a)
+# Intent: ZilchJS (Phase 1a)
 
 ## Purpose
 Provide a statically verifiable, Data-Oriented Design (DOD) JavaScript expression engine compiled to `wasm32-core` bytecode, forming Phase 1a of a QuickJS-compliant JavaScript engine.

@@ -1,6 +1,6 @@
 """TypedArray.prototype.fill(val) as a DOD Wasm helper.
 
-TypedArrays in zerolang-js-wasm (TAG_F32ARR) use the Page 3 DOD slab:
+TypedArrays in ZilchJS (TAG_F32ARR) use the Page 3 DOD slab:
 - F32_OFF_BASE  (u32[32]): byte offset into F32_DATA_BASE
 - F32_LEN_BASE  (u32[32]): element count
 - TA_KIND_BASE  (u8[32]):  0=Float32Array, 1=Uint8Array, 2=Int32Array, 3=Float64Array

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runs all 267 cloned tc39/test262 tests on both zerolang-js-wasm and quickjs-emscripten
+ * Runs all 267 cloned tc39/test262 tests on both ZilchJS and quickjs-emscripten
  * and compares pass counts and total execution time side-by-side.
  */
 import fs from "node:fs";
@@ -80,7 +80,7 @@ for (const rel of DIRS) {
   }
 }
 
-// 1. Run all 267 on zerolang-js-wasm
+// 1. Run all 267 on ZilchJS
 let zPass = 0, zTraps = 0;
 const zPassedIdx = [];
 const t0 = performance.now();
@@ -137,8 +137,8 @@ for (const idx of zPassedIdx) {
 const qSubMs = performance.now() - t3;
 
 console.log(`Full 267-test Test262 suite:`);
-console.log(`  zerolang-js-wasm  : ${zPass}/${tests.length} passed (${((zPass/tests.length)*100).toFixed(1)}%), traps=${zTraps}, total=${zTotalMs.toFixed(2)} ms`);
+console.log(`  ZilchJS  : ${zPass}/${tests.length} passed (${((zPass/tests.length)*100).toFixed(1)}%), traps=${zTraps}, total=${zTotalMs.toFixed(2)} ms`);
 console.log(`  quickjs-emscripten: ${qPass}/${tests.length} passed (${((qPass/tests.length)*100).toFixed(1)}%), total=${qTotalMs.toFixed(2)} ms`);
 console.log(`\nApples-to-apples on the ${zPassedIdx.length} passing tests:`);
-console.log(`  zerolang-js-wasm  : ${zSubMs.toFixed(2)} ms`);
+console.log(`  ZilchJS  : ${zSubMs.toFixed(2)} ms`);
 console.log(`  quickjs-emscripten: ${qSubMs.toFixed(2)} ms (${(qSubMs / zSubMs).toFixed(1)}x faster!)`);
