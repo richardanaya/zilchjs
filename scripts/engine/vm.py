@@ -16,6 +16,7 @@ from .stmt_finally import (
     emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,
 )
 from .stmt_finally_jmp import emit_vm_op_jmp_fin, emit_vm_op_fin_end_jmp
+from .vm_toprim_sym_hint import emit_vm_prim_call_with_hint
 from .vm_toprim_binop import emit_vm_binop_rhs_toprim
 from .vm_toprim_lhs import emit_vm_binop_lhs_toprim, emit_vm_binop_lhs_ret_hook
 from .vm_ref_error import emit_vm_throw_ref_error
@@ -239,14 +240,14 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_set(TA)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
     # ToPrimitive for LHS & RHS TAG_OBJ (Symbol.toPrimitive / valueOf / toString)
-    emit_vm_binop_lhs_toprim(f, L, 9, num_ops=NUM_OPS)
+    emit_vm_binop_lhs_toprim(f, L, 9, num_ops=NUM_OPS, hint="default")
     f.local_get(TB).i32_const(TAG_OBJ).i32_eq().if_()
     f.local_get(VB).i32_trunc_f64_s().local_tee(ARGC)
     f.local_get(TA).i32_const(TAG_STR).i32_eq()
     f.call(FN_STDLIB_FIND_PRIM_METHOD).local_tee(PSYM)
     f.i32_const(0).i32_ge_s().if_()
     emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=lambda: f.local_get(TA).i32_const(TAG_STR).i32_eq(), phase=1)
-    emit_vm_prim_call(f, L, SP, PSYM, ARGC, ret_pc_delta=-1)
+    emit_vm_prim_call_with_hint(f, L, SP, PSYM, ARGC, hint="default", ret_pc_delta=-1)
     f.br(NUM_OPS - 9 + 2)
     f.end().end()
     emit_vm_check_symbol_arith(f, L, lambda: f.br(NUM_OPS - 9 + 1))

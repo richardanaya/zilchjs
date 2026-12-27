@@ -75,6 +75,13 @@ def build_parse_stmt() -> WasmFunc:
 
     # let / var / const { a, b } = obj; or [x, y] = arr; or ident [= expr] [, ident [= expr]]*;
     f.local_get(TK).i32_const(TK_LET).i32_eq()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().local_tee(P1)
+    f.i32_const(TK_IDENT).i32_eq()
+    f.local_get(P1).i32_const(TK_LBRACKET).i32_eq().i32_or()
+    f.local_get(P1).i32_const(TK_LBRACE).i32_eq()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(2).i32_add().i32_add().i32_load8_u().i32_const(TK_RBRACE).i32_ne()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(3).i32_add().i32_add().i32_load8_u().i32_const(TK_ASSIGN).i32_eq().i32_or()
+    f.i32_and().i32_or().i32_and()
     f.local_get(TK).i32_const(TK_VAR).i32_eq().i32_or()
     f.local_get(TK).i32_const(TK_CONST).i32_eq().i32_or().if_()
     advance()

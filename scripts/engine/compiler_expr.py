@@ -37,8 +37,15 @@ def build_parse_expr() -> WasmFunc:
     f.block()
 
     # Identifier: x => expr arrow, assignment, ++/--, +=/-=, or variable/upvalue load
-    f.local_get(TK).i32_const(TK_IDENT).i32_eq().if_()
+    f.local_get(TK).i32_const(TK_IDENT).i32_eq()
+    f.local_get(TK).i32_const(TK_LET).i32_eq().i32_or().if_()
+    f.local_get(TK).i32_const(TK_LET).i32_eq().if_()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(3).call(FN_INTERN_IDENT).local_tee(SYM)
+    f.i32_const(0).i32_lt_s().if_().i32_const(-2).ret().end()
+    f.else_()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    f.end()
     advance()
     peek_tk()
     # Symbol() constructor: SYM is "Symbol" (len=6, 'S'=83, 2nd='y'=121) followed by '('

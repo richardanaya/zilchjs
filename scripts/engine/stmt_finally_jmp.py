@@ -197,6 +197,10 @@ def emit_vm_op_fin_end_jmp(f: WasmFunc, L: dict, push_val, num_ops: int) -> None
     # Chain to next enclosing finally if another finally is between PC and target_pc
     emit_vm_jmp_fin_hook(f, L, IDX, lambda: f.br(disp + 6))  # 3 outer ifs + 3 hook ifs
     f.local_get(IDX).local_set(PC)
+    f.else_()
+    # Case 0: PEND_NORMAL -> restore saved (RES_TAG, RES_VAL)
+    f.i32_const(RES_TAG).local_get(TA).i32_store()
+    f.i32_const(RES_VAL).local_get(VA).f64_store()
     f.end()
 
     f.end()

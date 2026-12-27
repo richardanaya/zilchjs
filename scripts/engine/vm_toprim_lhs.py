@@ -2,7 +2,7 @@
 
 from .wasm_emit import WasmFunc
 from .layout import TAG_OBJ, FN_STDLIB_FIND_PRIM_METHOD
-from .stdlib_object import emit_vm_prim_call
+from .vm_toprim_sym_hint import emit_vm_prim_call_with_hint
 from .vm_toprim_fallback import emit_vm_toprim_mark_phase
 
 NUM_OPS = 210
@@ -20,6 +20,7 @@ def emit_vm_binop_lhs_toprim(
     op_num: int,
     prefer_str_expr=None,
     num_ops: int = NUM_OPS,
+    hint: str = "number",
 ):
     """Emit LHS ToPrimitive check for binary opcodes (OP_SUB, OP_MUL, OP_DIV, OP_MOD, OP_LT..OP_GE).
 
@@ -66,7 +67,7 @@ def emit_vm_binop_lhs_toprim(
     f.local_get(VB).f64_store()
     # Invoke valueOf/toString with return landing in LHS slot (RESI) and PC -= 1
     emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=prefer_str_expr, phase=1)
-    emit_vm_prim_call(f, L, RESI, PSYM, ARGC, ret_pc_delta=-1)
+    emit_vm_prim_call_with_hint(f, L, RESI, PSYM, ARGC, hint=hint, ret_pc_delta=-1)
     f.br(num_ops - op_num + 2)
     f.end().end()
 

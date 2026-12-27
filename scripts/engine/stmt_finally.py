@@ -23,6 +23,7 @@ Semantics supported:
 
 from .wasm_emit import WasmFunc, I32
 from .stmt_try_dstr import emit_catch_param_binding
+from .layout import OP_PUSH_UNDEF, OP_SET_RES, ST_IN_FN
 from .layout import (
     BC_BASE,
     CALL_IS_NEW,
@@ -148,6 +149,10 @@ def emit_try_finally_stmt(
     # try { ... }
     _emit_u8_const(f, OP_TRY_PUSH)
     _emit_u16_placeholder(f, P1)  # catch_pc
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    _emit_u8_const(f, OP_PUSH_UNDEF)
+    _emit_u8_const(f, OP_SET_RES)
+    f.end()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
     _emit_u8_const(f, OP_TRY_POP)
     _emit_u8_const(f, OP_JMP)
@@ -164,6 +169,10 @@ def emit_try_finally_stmt(
     emit_catch_param_binding(f, TK, CUR, SYM, BC, ARGC, PSYM, peek_tk, advance)
     f.else_()
     _emit_u8_const(f, OP_POP)
+    f.end()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    _emit_u8_const(f, OP_PUSH_UNDEF)
+    _emit_u8_const(f, OP_SET_RES)
     f.end()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
     _patch_u16_here(f, P2)
@@ -293,9 +302,11 @@ def emit_vm_op_fin_enter(f: WasmFunc, L: dict, br_dispatch) -> None:
     f.end()
     # Pop active FIN handler
     f.i32_const(ST_FIN_SP).i32_const(ST_FIN_SP).i32_load().i32_const(1).i32_sub().i32_store()
-    # Push PEND_NORMAL
+    # Push PEND_NORMAL + save (RES_TAG, RES_VAL)
     f.i32_const(ST_PEND_SP).i32_load().local_set(IDX)
     f.i32_const(PEND_KIND_BASE).local_get(IDX).i32_add().i32_const(PEND_NORMAL).i32_store8()
+    f.i32_const(PEND_TAG_BASE).local_get(IDX).i32_add().i32_const(RES_TAG).i32_load().i32_store8()
+    f.i32_const(PEND_VAL_BASE).local_get(IDX).i32_const(3).i32_shl().i32_add().i32_const(RES_VAL).f64_load().f64_store()
     f.i32_const(ST_PEND_SP).local_get(IDX).i32_const(1).i32_add().i32_store()
     br_dispatch(OP_FIN_ENTER)
 
