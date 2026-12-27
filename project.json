@@ -175,7 +175,7 @@
       "range_id": "lex",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 11033,
+      "used_length": 11261,
       "allowed_edges": [
         "leaf_is_ws",
         "leaf_is_digit",
@@ -204,7 +204,7 @@
       "range_id": "parse_stmt",
       "kind": "function",
       "capacity": 6144,
-      "used_length": 11226,
+      "used_length": 12697,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",

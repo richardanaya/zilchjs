@@ -8,9 +8,9 @@ NUM_OPS = 210
 
 # Per-call-frame (indexed by CSP, up to 16 nested frames) scratch tables in Page 3
 # right after TOPRIM_SCRATCH (0x2F700..0x2F70F) to preserve RHS across LHS ToPrimitive calls.
-LHS_SAVED_FLAG_BASE = 0x2F710  # u8[16]: 1 if frame must re-push saved RHS on OP_RET
-LHS_SAVED_RTAG_BASE = 0x2F720  # u8[16]: saved RHS tag (TB)
-LHS_SAVED_RVAL_BASE = 0x2F730  # f64[16]: saved RHS f64 payload (VB), 0x2F730..0x2F7AF
+LHS_SAVED_FLAG_BASE = 0x2F920  # u8[16]: 1 if frame must re-push saved RHS on OP_RET
+LHS_SAVED_RTAG_BASE = 0x2F930  # u8[16]: saved RHS tag (TB)
+LHS_SAVED_RVAL_BASE = 0x2F940  # f64[16]: saved RHS f64 payload (VB), 0x2F940..0x2F9BF
 
 
 def emit_vm_binop_lhs_toprim(

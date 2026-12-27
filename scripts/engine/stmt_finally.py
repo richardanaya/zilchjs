@@ -22,6 +22,7 @@ Semantics supported:
 """
 
 from .wasm_emit import WasmFunc, I32
+from .stmt_try_dstr import emit_catch_param_binding
 from .layout import (
     BC_BASE,
     CALL_IS_NEW,
@@ -120,6 +121,9 @@ def emit_try_finally_stmt(
     FIN_P: int,
     peek_tk,
     advance,
+    BC: int = 5,
+    ARGC: int = 7,
+    PSYM: int = 8,
 ) -> None:
     """
     Emit `try { ... } [catch [(e)] { ... }] [finally { ... }]` inside `build_parse_stmt()`.
@@ -157,16 +161,7 @@ def emit_try_finally_stmt(
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq().if_()
     advance()
-    peek_tk()
-    f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
-    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
-    advance()
-    peek_tk()
-    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
-    advance()
-    _emit_u8_const(f, OP_STORE_VAR)
-    _emit_u8_local(f, SYM)
-    _emit_u8_const(f, OP_POP)
+    emit_catch_param_binding(f, TK, CUR, SYM, BC, ARGC, PSYM, peek_tk, advance)
     f.else_()
     _emit_u8_const(f, OP_POP)
     f.end()

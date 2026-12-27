@@ -1,6 +1,7 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
 from .lex_unicode_ws import emit_lex_skip_unicode_ws
+from .lex_bigint_radix import emit_lex_num_or_bigint
 
 def build_lex() -> WasmFunc:
     # params: 0=src_ptr, 1=src_len
@@ -63,9 +64,7 @@ def build_lex() -> WasmFunc:
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-    f.i32_const(TOK_NUM_BASE).local_get(TOKN).i32_const(3).i32_shl().i32_add().local_get(VAL).f64_store()
-    emit_tok(TK_NUM)
-    f.br(3)
+    emit_lex_num_or_bigint(f, emit_tok, I, END, TOKN, VAL, 3)
     f.end()
     # 0b / 0B binary
     f.local_get(C2).i32_const(98).i32_eq().local_get(C2).i32_const(66).i32_eq().i32_or().if_()
@@ -81,9 +80,7 @@ def build_lex() -> WasmFunc:
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-    f.i32_const(TOK_NUM_BASE).local_get(TOKN).i32_const(3).i32_shl().i32_add().local_get(VAL).f64_store()
-    emit_tok(TK_NUM)
-    f.br(3)
+    emit_lex_num_or_bigint(f, emit_tok, I, END, TOKN, VAL, 3)
     f.end()
     # 0o / 0O octal
     f.local_get(C2).i32_const(111).i32_eq().local_get(C2).i32_const(79).i32_eq().i32_or().if_()
@@ -99,9 +96,7 @@ def build_lex() -> WasmFunc:
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-    f.i32_const(TOK_NUM_BASE).local_get(TOKN).i32_const(3).i32_shl().i32_add().local_get(VAL).f64_store()
-    emit_tok(TK_NUM)
-    f.br(3)
+    emit_lex_num_or_bigint(f, emit_tok, I, END, TOKN, VAL, 3)
     f.end().end()
     f.block()
     f.loop()

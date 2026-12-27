@@ -134,8 +134,7 @@ def emit_catch_param_binding(
     Emit `catch (<param>)` parameter parsing and bytecode binding.
 
     Preconditions:
-      - `TK_LPAREN` has already been consumed.
-      - `peek_tk()` has been called so `TK` holds the first token after `(`.
+      - `TK_LPAREN` has already been consumed via `advance()`.
       - At runtime, the thrown value is on top of the VM value stack.
 
     Postconditions:
@@ -143,6 +142,8 @@ def emit_catch_param_binding(
       - Emits bytecode to bind all target variables and pops the thrown value.
       - Returns `-2` immediately on syntax error.
     """
+    peek_tk()
+
     # ------------------------------------------------------------------
     # Case 1: Array destructuring: catch ([a, b, , c = 1, ...rest])
     # ------------------------------------------------------------------

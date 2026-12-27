@@ -159,6 +159,17 @@ def emit_attach_wrapper_methods(
     emit_u8(lambda: f.local_get(CIDX))
 
 
+def _match_ident_lit(f: WasmFunc, BC: int, OP: int, name: str):
+    """Push i32 1 iff mem[BC:BC+OP] equals `name` (ASCII). Modifies no locals."""
+    raw = name.encode("ascii")
+    f.local_get(OP).i32_const(len(raw)).i32_eq()
+    for idx, ch in enumerate(raw):
+        f.local_get(BC)
+        if idx:
+            f.i32_const(idx).i32_add()
+        f.i32_load8_u().i32_const(ch).i32_eq().i32_and()
+
+
 def emit_expr_new_wrapper(
     f: WasmFunc,
     C: dict,
@@ -172,13 +183,23 @@ def emit_expr_new_wrapper(
     """Compile `new Number([x])`, `new String([x])`, or `new Boolean([x])`.
 
     Expects on entry:
-      - `BC` holds the source byte offset of the constructor identifier
-        (first byte is 78='N', 83='S', or 66='B').
+      - `BC` holds the source byte offset of the constructor identifier.
+      - `OP` holds the byte length of the constructor identifier.
       - The constructor identifier has already been consumed; `(` has NOT been consumed.
 
-    Emits bytecode that pushes a boxed `TAG_OBJ` with `__prim__`, `valueOf`, and `toString`.
+    If the identifier is NOT literally `Number`, `Boolean`, or `String`, this is a
+    complete no-op: it never modifies `BC`/`OP`/`SYM` or consumes any tokens.
+    Otherwise, emits bytecode that pushes a boxed `TAG_OBJ` with `__prim__`,
+    `valueOf`, and `toString`, and branches out of the `new` handler (`br 2`).
     """
     TK, BC, SYM, OP, CIDX = C["TK"], C["BC"], C["SYM"], C["OP"], C["CIDX"]
+
+    _match_ident_lit(f, BC, OP, "Number")
+    _match_ident_lit(f, BC, OP, "Boolean")
+    f.i32_or()
+    _match_ident_lit(f, BC, OP, "String")
+    f.i32_or()
+    f.if_()
 
     # Save constructor first byte ('N'=78, 'S'=83, 'B'=66) into OP
     f.local_get(BC).i32_load8_u().local_set(OP)
@@ -226,6 +247,9 @@ def emit_expr_new_wrapper(
 
     # Attach valueOf() and toString()
     emit_attach_wrapper_methods(f, C, emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16)
+
+    f.br(2)
+    f.end()
 
 
 def emit_expr_object_call(

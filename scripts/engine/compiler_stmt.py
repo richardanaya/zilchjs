@@ -663,7 +663,7 @@ def build_parse_stmt() -> WasmFunc:
     f.end()
 
     # try { ... } catch (e) { ... } finally { ... }
-    emit_try_finally_stmt(f, TK, CUR, SYM, P1, P2, LPC, peek_tk, advance)
+    emit_try_finally_stmt(f, TK, CUR, SYM, P1, P2, LPC, peek_tk, advance, BC, ARGC, PSYM)
 
     # throw expr;
     f.local_get(TK).i32_const(TK_THROW).i32_eq().if_()
