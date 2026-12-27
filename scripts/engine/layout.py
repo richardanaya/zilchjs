@@ -295,6 +295,7 @@ OP_ARR_SHIFT   = 117 # (arr) -> removes & returns first element
 OP_STR_REPEAT  = 118 # (str, count) -> repeated string
 OP_ARR_FLAT    = 119 # (arr) -> new flattened array (depth 1)
 OP_FROM_CCODE  = 120 # (code) -> 1-char string from char code
+OP_ARR_FILL    = 121 # (arr, val) -> fills all elements of arr with val, returns arr
 
 # Function indices
 FN_LEAF_IS_WS           = 0
