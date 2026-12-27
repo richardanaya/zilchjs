@@ -367,7 +367,6 @@ def build_lex() -> WasmFunc:
 
     # Single-char tokens
     for ch, tk in [
-        (37, TK_MOD),
         (40, TK_LPAREN), (41, TK_RPAREN), (58, TK_COLON),
         (59, TK_SEMI), (123, TK_LBRACE), (125, TK_RBRACE), (44, TK_COMMA),
         (91, TK_LBRACKET), (93, TK_RBRACKET),
@@ -378,7 +377,7 @@ def build_lex() -> WasmFunc:
         f.br(1)
         f.end()
 
-    # '*' / '**'
+    # '*' / '**' / '*='
     f.local_get(C).i32_const(42).i32_eq().if_()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.local_get(I).local_get(END).i32_lt_s().if_()
@@ -386,18 +385,41 @@ def build_lex() -> WasmFunc:
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     emit_tok(TK_POW)
     f.br(3)
+    f.end()
+    f.local_get(I).i32_load8_u().i32_const(61).i32_eq().if_()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    emit_tok(TK_STAREQ)
+    f.br(3)
     f.end().end()
     emit_tok(TK_STAR)
     f.br(1)
     f.end()
 
-    # '?' / '??'
+    # '%' / '%='
+    f.local_get(C).i32_const(37).i32_eq().if_()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.local_get(I).local_get(END).i32_lt_s().if_()
+    f.local_get(I).i32_load8_u().i32_const(61).i32_eq().if_()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    emit_tok(TK_MODEQ)
+    f.br(3)
+    f.end().end()
+    emit_tok(TK_MOD)
+    f.br(1)
+    f.end()
+
+    # '?' / '??' / '?.'
     f.local_get(C).i32_const(63).i32_eq().if_()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.local_get(I).local_get(END).i32_lt_s().if_()
     f.local_get(I).i32_load8_u().i32_const(63).i32_eq().if_()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     emit_tok(TK_NULLISH)
+    f.br(3)
+    f.end()
+    f.local_get(I).i32_load8_u().i32_const(46).i32_eq().if_()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    emit_tok(TK_QDOT)
     f.br(3)
     f.end().end()
     emit_tok(TK_QMARK)

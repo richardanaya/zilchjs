@@ -170,6 +170,10 @@ TK_SHR      = 80  # >>
 TK_USHR     = 81  # >>>
 TK_NULLISH  = 82  # ??
 TK_POW      = 83  # **
+TK_STAREQ   = 84  # *=
+TK_SLASHEQ  = 85  # /=
+TK_MODEQ    = 86  # %=
+TK_QDOT     = 87  # ?.
 
 # Bytecode Opcodes
 OP_HALT, OP_PUSH_UNDEF, OP_PUSH_NULL, OP_PUSH_TRUE, OP_PUSH_FALSE, OP_PUSH_NUM = 0, 1, 2, 3, 4, 5
