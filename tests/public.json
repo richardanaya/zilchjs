@@ -357,6 +357,8 @@
     { "expr": "let s = new Set([1, 2, 2, 3, 1]); s.length === 3 && s.has(2) && !s.has(9)", "expect": true },
     { "expr": "let o = Object.freeze({ a: 10 }); o.a = 99; o.b = 20; delete o.a; o.a === 10 && o.b === undefined", "expect": true },
     { "expr": "let o = Object.seal({ a: 10 }); o.a = 42; o.b = 99; let d = delete o.a; o.a === 42 && o.b === undefined && !d", "expect": true },
-    { "expr": "\"foo bar foo\".replace(/foo/g, \"baz\") + \"|\" + \"HELLO world\".replace(/hello/i, \"hi\")", "expect": "baz bar baz|hi world" }
+    { "expr": "\"foo bar foo\".replace(/foo/g, \"baz\") + \"|\" + \"HELLO world\".replace(/hello/i, \"hi\")", "expect": "baz bar baz|hi world" },
+    { "expr": "\"a1b2c3\".match(/[0-9]/g).join(\",\") + \"|\" + \"HELLO\".match(/hello/i)[0]", "expect": "1,2,3|HELLO" },
+    { "expr": "Array.from(\"abc\").join(\"-\") + \"|\" + Array.from([1, 2, 3]).length", "expect": "a-b-c|3" }
   ]
 }
