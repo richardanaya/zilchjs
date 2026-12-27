@@ -41,6 +41,8 @@ from engine.stdlib_math_extra import (
     build_leaf_math_sin, build_leaf_math_cos, build_leaf_math_exp, build_leaf_math_log,
 )
 from engine.stdlib_splice import build_stdlib_arr_splice
+from engine.stdlib_date import build_stdlib_date_utc, build_stdlib_date_get_part
+from engine.stdlib_obj_meta import build_stdlib_obj_from_entries, build_stdlib_str_codepoint_at
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -119,6 +121,10 @@ def main():
         ("leaf_math_cos",        build_leaf_math_cos(),        10),  # (f64) -> f64
         ("leaf_math_exp",        build_leaf_math_exp(),        10),  # (f64) -> f64
         ("leaf_math_log",        build_leaf_math_log(),        10),  # (f64) -> f64
+        ("stdlib_date_utc",      build_stdlib_date_utc(),      11),  # (i32, i32, i32) -> f64
+        ("stdlib_date_part",     build_stdlib_date_get_part(), 12),  # (f64, i32) -> i32
+        ("stdlib_obj_from_ent",  build_stdlib_obj_from_entries(), 0),  # (i32) -> i32
+        ("stdlib_str_cp_at",     build_stdlib_str_codepoint_at(), 4),  # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -138,6 +144,8 @@ def main():
         ([I32, I32, I32, I32], [I32]),  # 8
         ([I32, I32, F64],      [I32]),  # 9
         ([F64],                [F64]),  # 10
+        ([I32, I32, I32],      [F64]),  # 11
+        ([F64, I32],           [I32]),  # 12
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

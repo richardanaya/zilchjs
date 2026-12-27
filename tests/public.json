@@ -263,6 +263,10 @@
     { "expr": "\"a-b-c-d\".replaceAll(\"-\", \":\")", "expect": "a:b:c:d" },
     { "expr": "Math.clz32(1) === 31 && Math.imul(2, 4) === 8 && Math.fround(1.5) === 1.5", "expect": true },
     { "expr": "Math.abs(Math.sin(0)) < 0.000001 && Math.abs(Math.cos(0) - 1) < 0.000001 && Math.abs(Math.exp(0) - 1) < 0.000001 && Math.abs(Math.log(1)) < 0.000001", "expect": true },
-    { "expr": "Math.abs(Math.sin(Math.PI / 2) - 1) < 0.000001 && Math.abs(Math.log(Math.E) - 1) < 0.000001 && Math.abs(Math.tan(0)) < 0.000001", "expect": true }
+    { "expr": "Math.abs(Math.sin(Math.PI / 2) - 1) < 0.000001 && Math.abs(Math.log(Math.E) - 1) < 0.000001 && Math.abs(Math.tan(0)) < 0.000001", "expect": true },
+    { "expr": "let d = new Date(Date.UTC(2025, 0, 1)); d.getUTCFullYear() === 2025 && d.getUTCMonth() === 0 && d.getUTCDate() === 1 && d.getTime() === 1735689600000", "expect": true },
+    { "expr": "let d = new Date(0); d.getUTCFullYear() === 1970 && d.getUTCDay() === 4 && d.getUTCHours() === 0", "expect": true },
+    { "expr": "let o = Object.fromEntries(Object.entries({x: 10, y: 32})); o.x + o.y", "expect": 42 },
+    { "expr": "\"ABC\".codePointAt(1) === 66 && \"ABC\".codePointAt(9) === undefined", "expect": true }
   ]
 }

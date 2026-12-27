@@ -310,6 +310,10 @@ OP_REGEX_EXEC  = 132 # (txt_str, pat_str) -> array [match] or null
 OP_STR_REP_ALL = 133 # (str, search, rep) -> new str with all occurrences replaced
 OP_MATH_UNARY  = 134 # + u8 kind (0=clz32, 1=fround, 2=sin, 3=cos, 4=exp, 5=log, 6=tan)
 OP_MATH_IMUL   = 135 # (a, b) -> Math.imul(a, b)
+OP_DATE_UTC    = 136 # (y, m, d) -> ms (f64)
+OP_DATE_PART   = 137 # + u8 part (0..7): (ms) -> UTC date part
+OP_OBJ_FROM_ENT = 138 # (arr) -> obj via stdlib_obj_from_entries
+OP_STR_CP_AT   = 139 # (str, idx) -> codePoint or undefined
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -377,10 +381,14 @@ FN_LEAF_MATH_SIN        = 61
 FN_LEAF_MATH_COS        = 62
 FN_LEAF_MATH_EXP        = 63
 FN_LEAF_MATH_LOG        = 64
-FN_LEX                  = 65
-FN_PARSE_EXPR           = 66
-FN_PARSE_STMT           = 67
-FN_VM_EXEC              = 68
-FN_EVAL                 = 69
+FN_STDLIB_DATE_UTC      = 65
+FN_STDLIB_DATE_PART     = 66
+FN_STDLIB_OBJ_FROM_ENT  = 67
+FN_STDLIB_STR_CP_AT     = 68
+FN_LEX                  = 69
+FN_PARSE_EXPR           = 70
+FN_PARSE_STMT           = 71
+FN_VM_EXEC              = 72
+FN_EVAL                 = 73
 
 
