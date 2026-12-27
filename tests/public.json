@@ -318,6 +318,7 @@
     { "expr": "let before = hoistedX; var hoistedX = 42; before === undefined && hoistedX === 42", "expect": true },
     { "expr": "function sumArgs() { let s = 0; for (let i = 0; i < arguments.length; i++) s += arguments[i]; return s; } sumArgs(10, 20, 12)", "expect": 42 },
     { "expr": "function f3(a, b, c) { return a; } let g = (x, y) => x + y; f3.length === 3 && g.length === 2", "expect": true },
-    { "expr": "let s = 0; for (let e of [10, 20, 30].entries()) s += e[0] * 100 + e[1]; s", "expect": 360 }
+    { "expr": "let s = 0; for (let e of [10, 20, 30].entries()) s += e[0] * 100 + e[1]; s", "expect": 360 },
+    { "expr": "[1, 2, 3].toString() + \"|\" + String([4, 5])", "expect": "1,2,3|4,5" }
   ]
 }
