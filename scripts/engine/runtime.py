@@ -2,49 +2,8 @@ from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
 
 # ============================================================
-# Shared ZeroLang Leaves (pure / bounded, <= 256 bytes each)
+# DOD Runtime & Arena Helpers (stateful linear-memory ops)
 # ============================================================
-
-def build_leaf_is_ws() -> WasmFunc:
-    f = WasmFunc([I32], [I32], [])
-    f.local_get(0).i32_const(32).i32_eq()
-    f.local_get(0).i32_const(9).i32_eq().i32_or()
-    f.local_get(0).i32_const(10).i32_eq().i32_or()
-    f.local_get(0).i32_const(13).i32_eq().i32_or()
-    return f
-
-def build_leaf_is_digit() -> WasmFunc:
-    f = WasmFunc([I32], [I32], [])
-    f.local_get(0).i32_const(48).i32_ge_s()
-    f.local_get(0).i32_const(57).i32_le_s().i32_and()
-    return f
-
-def build_leaf_is_ident_start() -> WasmFunc:
-    """a-z | A-Z | _ (95) | $ (36)"""
-    f = WasmFunc([I32], [I32], [])
-    f.local_get(0).i32_const(97).i32_ge_s().local_get(0).i32_const(122).i32_le_s().i32_and()
-    f.local_get(0).i32_const(65).i32_ge_s().local_get(0).i32_const(90).i32_le_s().i32_and().i32_or()
-    f.local_get(0).i32_const(95).i32_eq().i32_or()
-    f.local_get(0).i32_const(36).i32_eq().i32_or()
-    return f
-
-def build_leaf_is_ident_part() -> WasmFunc:
-    """a-z | A-Z | 0-9 | _ (95) | $ (36) — self-contained pure leaf"""
-    f = WasmFunc([I32], [I32], [])
-    f.local_get(0).i32_const(97).i32_ge_s().local_get(0).i32_const(122).i32_le_s().i32_and()
-    f.local_get(0).i32_const(65).i32_ge_s().local_get(0).i32_const(90).i32_le_s().i32_and().i32_or()
-    f.local_get(0).i32_const(48).i32_ge_s().local_get(0).i32_const(57).i32_le_s().i32_and().i32_or()
-    f.local_get(0).i32_const(95).i32_eq().i32_or()
-    f.local_get(0).i32_const(36).i32_eq().i32_or()
-    return f
-
-def build_leaf_is_truthy() -> WasmFunc:
-    f = WasmFunc([I32, F64], [I32], [])
-    f.local_get(0).i32_const(TAG_BOOL).i32_ge_s()
-    f.local_get(1).f64_const(0.0).f64_ne()
-    f.local_get(1).local_get(1).f64_eq()
-    f.i32_and().i32_and()
-    return f
 
 def build_leaf_strict_eq() -> WasmFunc:
     f = WasmFunc([I32, F64, I32, F64], [I32], [])
@@ -139,7 +98,6 @@ def build_leaf_find_upval() -> WasmFunc:
 
 def build_leaf_proto_lookup() -> WasmFunc:
     """leaf_proto_lookup(obj_id: i32, sym_id: i32) -> i32 (returns flat prop slot obj*16+k, or -1)"""
-    # params: 0=obj_id, 1=sym_id; locals: 2=len, 3=base, 4=k
     f = WasmFunc([I32, I32], [I32], [(3, I32)])
     f.block().loop()
     f.local_get(0).i32_const(0).i32_lt_s().br_if(1)
@@ -163,7 +121,7 @@ def build_leaf_proto_lookup() -> WasmFunc:
 
 def build_leaf_alloc_obj() -> WasmFunc:
     """leaf_alloc_obj(proto_id: i32) -> i32 (allocates obj_id with given prototype)"""
-    f = WasmFunc([I32], [I32], [(1, I32)])  # local 1 = obj_id
+    f = WasmFunc([I32], [I32], [(1, I32)])
     f.i32_const(ST_OBJ_COUNT).i32_load().local_set(1)
     f.i32_const(OBJ_LEN_BASE).local_get(1).i32_const(2).i32_shl().i32_add().i32_const(0).i32_store()
     f.i32_const(OBJ_PROTO_BASE).local_get(1).i32_const(2).i32_shl().i32_add().local_get(0).i32_store()
@@ -195,16 +153,12 @@ def build_leaf_skip_ws_ptr() -> WasmFunc:
 
 def build_leaf_str_to_num() -> WasmFunc:
     """leaf_str_to_num(str_id: i32) -> f64 (ECMA-262 StringToNumber: ws, sign, int.frac)"""
-    # params: 0=str_id; locals: 1=i, 2=end, 3=c, 4=neg, 5=has_dig; f64: 6=val, 7=fdiv
     f = WasmFunc([I32], [F64], [(5, I32), (2, F64)])
     SID, I, END, C, NEG, HDIG, VAL, FDIV = range(8)
     f.i32_const(STR_OFF_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_set(I)
     f.local_get(I).i32_const(STR_LEN_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load().i32_add().local_set(END)
-    # Skip leading ws via shared leaf_skip_ws_ptr
     f.local_get(I).local_get(END).call(FN_LEAF_SKIP_WS_PTR).local_set(I)
-    # Empty / ws-only -> 0.0
     f.local_get(I).local_get(END).i32_ge_s().if_().f64_const(0.0).ret().end()
-    # Optional sign
     f.i32_const(0).local_set(NEG)
     f.local_get(I).i32_load8_u().local_tee(C).i32_const(45).i32_eq().if_()
     f.i32_const(1).local_set(NEG)
@@ -215,7 +169,6 @@ def build_leaf_str_to_num() -> WasmFunc:
     f.end().end()
     f.f64_const(0.0).local_set(VAL)
     f.i32_const(0).local_set(HDIG)
-    # Integer digits
     f.block().loop()
     f.local_get(I).local_get(END).i32_ge_s().br_if(1)
     f.local_get(I).i32_load8_u().local_tee(C).call(FN_LEAF_IS_DIGIT).i32_eqz().br_if(1)
@@ -224,7 +177,6 @@ def build_leaf_str_to_num() -> WasmFunc:
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-    # Optional fractional digits
     f.local_get(I).local_get(END).i32_lt_s().if_()
     f.local_get(I).i32_load8_u().i32_const(46).i32_eq().if_()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
@@ -239,9 +191,7 @@ def build_leaf_str_to_num() -> WasmFunc:
     f.br(0)
     f.end().end()
     f.end().end()
-    # Skip trailing ws via shared leaf_skip_ws_ptr
     f.local_get(I).local_get(END).call(FN_LEAF_SKIP_WS_PTR).local_set(I)
-    # If trailing junk or no digits -> NaN
     f.local_get(I).local_get(END).i32_lt_s().local_get(HDIG).i32_eqz().i32_or().if_()
     f.f64_const(float("nan")).ret()
     f.end()
@@ -254,22 +204,16 @@ def build_leaf_str_to_num() -> WasmFunc:
 
 def build_leaf_to_string() -> WasmFunc:
     """leaf_to_string(tag: i32, val: f64) -> i32 (str_id for undef/null/bool/int-num/str)"""
-    # params: 0=tag, 1=val; locals: 2=n, 3=neg, 4=pos, 5=len
     f = WasmFunc([I32, F64], [I32], [(4, I32)])
     TAG, VAL, N, NEG, POS, LEN = range(6)
-    # TAG_STR -> return str_id directly
     f.local_get(TAG).i32_const(TAG_STR).i32_eq().if_()
     f.local_get(VAL).i32_trunc_f64_s().ret()
     f.end()
-    # TAG_UNDEF -> static str_id 0 ("undefined")
     f.local_get(TAG).i32_const(TAG_UNDEF).i32_eq().if_().i32_const(0).ret().end()
-    # TAG_NULL -> static str_id 5 ("null")
     f.local_get(TAG).i32_const(TAG_NULL).i32_eq().if_().i32_const(5).ret().end()
-    # TAG_BOOL -> static str_id 6 ("true") or 7 ("false")
     f.local_get(TAG).i32_const(TAG_BOOL).i32_eq().if_()
     f.local_get(VAL).f64_const(0.0).f64_ne().if_(I32).i32_const(6).else_().i32_const(7).end().ret()
     f.end()
-    # TAG_NUM: NaN -> 8 ("NaN"), out-of-i32-range -> 8, integer -> format into scratch 0x2F40..0x2F5F
     f.local_get(VAL).local_get(VAL).f64_ne()
     f.local_get(VAL).f64_const(2000000000.0).f64_ge().i32_or()
     f.local_get(VAL).f64_const(-2000000000.0).f64_le().i32_or().if_().i32_const(8).ret().end()
@@ -278,7 +222,6 @@ def build_leaf_to_string() -> WasmFunc:
     f.i32_const(1).local_set(NEG)
     f.i32_const(0).local_get(N).i32_sub().local_set(N)
     f.end()
-    # Format digits backwards from 0x2F60
     f.i32_const(0x2F60).local_set(POS)
     f.local_get(N).i32_eqz().if_()
     f.local_get(POS).i32_const(1).i32_sub().local_tee(POS).i32_const(48).i32_store8()
@@ -287,7 +230,7 @@ def build_leaf_to_string() -> WasmFunc:
     f.local_get(N).i32_eqz().br_if(1)
     f.local_get(POS).i32_const(1).i32_sub().local_tee(POS)
     f.local_get(N).i32_const(10).i32_rem_s().i32_const(48).i32_add().i32_store8()
-    f.local_get(N).i32_const(10).op(0x6D).local_set(N)  # i32.div_s
+    f.local_get(N).i32_const(10).op(0x6D).local_set(N)
     f.br(0)
     f.end().end()
     f.end()
@@ -298,67 +241,83 @@ def build_leaf_to_string() -> WasmFunc:
     return f
 
 def build_gc_mark(atomic: bool = False) -> WasmFunc:
-    """gc_mark() -> i32: Bitset mark-and-sweep pass (uses i32.atomic.rmw.or when atomic=True)."""
-    # locals: 0=i, 1=tag, 2=id, 3=live, 4=word_off, 5=bit
-    f = WasmFunc([], [I32], [(6, I32)])
-    I, TAG, ID, LIVE, WOFF, BIT = range(6)
-    f.i32_const(0).local_set(I)
-    f.block().loop()
-    f.local_get(I).i32_const(48).i32_ge_s().br_if(1)
-    f.i32_const(GC_STR_MARK).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(0).i32_store()
-    f.local_get(I).i32_const(1).i32_add().local_set(I)
-    f.br(0)
-    f.end().end()
-    f.i32_const(0).local_set(I)
+    """
+    gc_mark() -> i32: Bitset mark-and-sweep pass.
+    When atomic=True (shared memory build), uses work-stealing chunks of 32 slots via
+    i32.atomic.rmw.add on ST_GC_CURSOR + i32.atomic.rmw.or on GC_*_MARK bitsets.
+    """
+    # locals: 0=i, 1=tag, 2=id, 3=live, 4=word_off, 5=bit, 6=end_i
+    f = WasmFunc([], [I32], [(7, I32)])
+    I, TAG, ID, LIVE, WOFF, BIT, ENDI = range(7)
+    if not atomic:
+        f.i32_const(0).local_set(I)
+        f.block().loop()
+        f.local_get(I).i32_const(48).i32_ge_s().br_if(1)
+        f.i32_const(GC_STR_MARK).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(0).i32_store()
+        f.local_get(I).i32_const(1).i32_add().local_set(I)
+        f.br(0)
+        f.end().end()
+        f.i32_const(0).local_set(I)
+        f.i32_const(0).local_set(LIVE)
+        f.block().loop()
+        f.local_get(I).i32_const(256).i32_ge_s().br_if(1)
+        f.i32_const(VAR_TAG_BASE).local_get(I).i32_add().i32_load8_u().local_tee(TAG)
+        f.call(FN_LEAF_TAG_IS_HEAP_REF).if_()
+        f.i32_const(VAR_VAL_BASE).local_get(I).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ID)
+        f.local_get(ID).call(FN_LEAF_GC_WORD_OFF).local_set(WOFF)
+        f.local_get(ID).call(FN_LEAF_GC_BIT_MASK).local_set(BIT)
+        f.i32_const(GC_STR_MARK).local_get(TAG).i32_const(TAG_STR).i32_sub().i32_const(6).i32_shl().i32_add()
+        f.local_get(WOFF).i32_add().local_tee(WOFF)
+        f.local_get(WOFF).i32_load().local_get(BIT).i32_or().i32_store()
+        f.local_get(LIVE).i32_const(1).i32_add().local_set(LIVE)
+        f.end()
+        f.local_get(I).i32_const(1).i32_add().local_set(I)
+        f.br(0)
+        f.end().end()
+        f.local_get(LIVE).i32_eqz().if_()
+        f.i32_const(ST_ARR_COUNT).i32_const(0).i32_store()
+        f.i32_const(ST_ARR_ELEM_N).i32_const(0).i32_store()
+        f.i32_const(ST_OBJ_COUNT).i32_const(0).i32_store()
+        f.end()
+        f.local_get(LIVE)
+        return f
+
+    # Atomic work-stealing parallel GC mark: each thread claims 32-slot chunks
     f.i32_const(0).local_set(LIVE)
     f.block().loop()
-    f.local_get(I).i32_const(256).i32_ge_s().br_if(1)
+    f.i32_const(ST_GC_CURSOR).i32_const(32).op(0xFE, 0x1E, 0x02, 0x00).local_tee(I)  # i32.atomic.rmw.add
+    f.i32_const(256).i32_ge_s().br_if(1)
+    f.local_get(I).i32_const(32).i32_add().local_set(ENDI)
+    f.block().loop()
+    f.local_get(I).local_get(ENDI).i32_ge_s().br_if(1)
     f.i32_const(VAR_TAG_BASE).local_get(I).i32_add().i32_load8_u().local_tee(TAG)
-    f.i32_const(TAG_STR).i32_ge_s().local_get(TAG).i32_const(TAG_OBJ).i32_le_s().i32_and().if_()
+    f.call(FN_LEAF_TAG_IS_HEAP_REF).if_()
     f.i32_const(VAR_VAL_BASE).local_get(I).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ID)
-    f.local_get(ID).i32_const(5).i32_shr_u().i32_const(2).i32_shl().local_set(WOFF)
-    f.i32_const(1).local_get(ID).i32_const(31).i32_and().i32_shl().local_set(BIT)
+    f.local_get(ID).call(FN_LEAF_GC_WORD_OFF).local_set(WOFF)
+    f.local_get(ID).call(FN_LEAF_GC_BIT_MASK).local_set(BIT)
     f.i32_const(GC_STR_MARK).local_get(TAG).i32_const(TAG_STR).i32_sub().i32_const(6).i32_shl().i32_add()
-    f.local_get(WOFF).i32_add().local_tee(WOFF)
-    if atomic:
-        f.local_get(BIT).op(0xFE, 0x33, 0x02, 0x00).drop()  # i32.atomic.rmw.or
-    else:
-        f.local_get(WOFF).i32_load().local_get(BIT).i32_or().i32_store()
+    f.local_get(WOFF).i32_add()
+    f.local_get(BIT).op(0xFE, 0x33, 0x02, 0x00).drop()  # i32.atomic.rmw.or
     f.local_get(LIVE).i32_const(1).i32_add().local_set(LIVE)
     f.end()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-    f.local_get(LIVE).i32_eqz().if_()
-    f.i32_const(ST_ARR_COUNT).i32_const(0).i32_store()
-    f.i32_const(ST_ARR_ELEM_N).i32_const(0).i32_store()
-    f.i32_const(ST_OBJ_COUNT).i32_const(0).i32_store()
-    f.end()
+    f.br(0)
+    f.end().end()
     f.local_get(LIVE)
     return f
 
 
-# ============================================================
-# DOD Interned Symbol Table
-# ============================================================
-
 def build_intern_ident() -> WasmFunc:
-    """
-    intern_ident(off: i32, len: i32) -> i32
-    Returns dense symbol ID (0..255), or -1 if symbol table full.
-    """
-    # params: 0=off, 1=len
-    # locals: 2=cnt, 3=i, 4=j, 5=soff, 6=match
+    """intern_ident(off: i32, len: i32) -> i32 (dense symbol ID 0..255, or -1 if full)"""
     f = WasmFunc([I32, I32], [I32], [(5, I32)])
     OFF, LEN, CNT, I, J, SOFF, MATCH = range(7)
-
     f.i32_const(ST_SYM_COUNT).i32_load().local_set(CNT)
     f.i32_const(0).local_set(I)
-
     f.block()
     f.loop()
     f.local_get(I).local_get(CNT).i32_ge_s().br_if(1)
-    # Check length
     f.i32_const(SYM_LEN_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_load()
     f.local_get(LEN).i32_eq().if_()
     f.i32_const(SYM_OFF_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_load().local_set(SOFF)
@@ -383,8 +342,6 @@ def build_intern_ident() -> WasmFunc:
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-
-    # Not found -> insert
     f.local_get(CNT).i32_const(255).i32_ge_s().if_().i32_const(-1).ret().end()
     f.i32_const(SYM_OFF_BASE).local_get(CNT).i32_const(2).i32_shl().i32_add().local_get(OFF).i32_store()
     f.i32_const(SYM_LEN_BASE).local_get(CNT).i32_const(2).i32_shl().i32_add().local_get(LEN).i32_store()
@@ -395,7 +352,6 @@ def build_intern_ident() -> WasmFunc:
 
 def build_str_alloc() -> WasmFunc:
     """str_alloc(src_ptr: i32, src_len: i32) -> i32 (str_id)"""
-    # locals: 2=id, 3=ptr, 4=i
     f = WasmFunc([I32, I32], [I32], [(3, I32)])
     SRC, LEN, ID, PTR, I = range(5)
     f.i32_const(ST_STR_COUNT).i32_load().local_set(ID)
@@ -418,7 +374,6 @@ def build_str_alloc() -> WasmFunc:
 
 def build_str_concat() -> WasmFunc:
     """str_concat(id_a: i32, id_b: i32) -> i32 (new str_id)"""
-    # locals: 2=id, 3=ptr, 4=oa, 5=la, 6=ob, 7=lb, 8=i
     f = WasmFunc([I32, I32], [I32], [(7, I32)])
     IDA, IDB, ID, PTR, OA, LA, OB, LB, I = range(9)
     f.i32_const(ST_STR_COUNT).i32_load().local_set(ID)
@@ -429,7 +384,6 @@ def build_str_concat() -> WasmFunc:
     f.i32_const(STR_LEN_BASE).local_get(IDB).i32_const(2).i32_shl().i32_add().i32_load().local_set(LB)
     f.i32_const(STR_OFF_BASE).local_get(ID).i32_const(2).i32_shl().i32_add().local_get(PTR).i32_store()
     f.i32_const(STR_LEN_BASE).local_get(ID).i32_const(2).i32_shl().i32_add().local_get(LA).local_get(LB).i32_add().i32_store()
-    # Copy A
     f.i32_const(0).local_set(I)
     f.block().loop()
     f.local_get(I).local_get(LA).i32_ge_s().br_if(1)
@@ -438,7 +392,6 @@ def build_str_concat() -> WasmFunc:
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
-    # Copy B
     f.i32_const(0).local_set(I)
     f.block().loop()
     f.local_get(I).local_get(LB).i32_ge_s().br_if(1)
@@ -455,7 +408,6 @@ def build_str_concat() -> WasmFunc:
 
 def build_str_eq() -> WasmFunc:
     """str_eq(id_a: i32, id_b: i32) -> i32"""
-    # locals: 2=la, 3=oa, 4=ob, 5=i
     f = WasmFunc([I32, I32], [I32], [(4, I32)])
     IDA, IDB, LA, OA, OB, I = range(6)
     f.i32_const(STR_LEN_BASE).local_get(IDA).i32_const(2).i32_shl().i32_add().i32_load().local_tee(LA)
@@ -475,5 +427,3 @@ def build_str_eq() -> WasmFunc:
     f.end().end()
     f.i32_const(1)
     return f
-
-

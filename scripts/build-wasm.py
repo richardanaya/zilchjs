@@ -7,16 +7,21 @@ import json
 import os
 from engine.wasm_emit import uleb, sleb, I32, F64
 from engine.layout import *
-from engine.leaves import (
-    build_leaf_is_ws, build_leaf_is_digit, build_leaf_is_ident_start,
-    build_leaf_is_ident_part, build_leaf_is_truthy, build_leaf_strict_eq,
-    build_leaf_emit_u8, build_leaf_to_number, build_leaf_loose_eq,
-    build_leaf_patch_u16, build_leaf_find_local, build_leaf_find_upval,
-    build_leaf_proto_lookup, build_leaf_alloc_obj, build_leaf_set_fn_pc,
-    build_leaf_skip_ws_ptr, build_leaf_str_to_num, build_leaf_to_string,
-    build_intern_ident, build_str_alloc, build_str_concat, build_str_eq,
-    build_gc_mark,
+from engine.leaves_pure import (
+    build_leaf_is_ws, build_leaf_is_digit, build_leaf_is_hex_digit,
+    build_leaf_is_ident_start, build_leaf_is_ident_part, build_leaf_is_truthy,
+    build_leaf_tag_is_heap_ref, build_leaf_gc_word_off, build_leaf_gc_bit_mask,
+    build_leaf_u16_decode,
 )
+from engine.runtime import (
+    build_leaf_strict_eq, build_leaf_emit_u8, build_leaf_to_number,
+    build_leaf_loose_eq, build_leaf_patch_u16, build_leaf_find_local,
+    build_leaf_find_upval, build_leaf_proto_lookup, build_leaf_alloc_obj,
+    build_leaf_set_fn_pc, build_leaf_skip_ws_ptr, build_leaf_str_to_num,
+    build_leaf_to_string, build_intern_ident, build_str_alloc,
+    build_str_concat, build_str_eq, build_gc_mark,
+)
+from engine.stdlib import build_stdlib_arr_sort
 from engine.lexer import build_lex
 from engine.compiler import build_parse_expr, build_parse_stmt
 from engine.vm import build_vm_exec, build_eval
@@ -29,34 +34,40 @@ def section(sec_id: int, payload: bytes) -> bytes:
 
 def main():
     funcs = [
-        ("leaf_is_ws",          build_leaf_is_ws(),          0),  # (i32) -> i32
-        ("leaf_is_digit",       build_leaf_is_digit(),       0),  # (i32) -> i32
-        ("leaf_is_ident_start", build_leaf_is_ident_start(), 0),  # (i32) -> i32
-        ("leaf_is_ident_part",  build_leaf_is_ident_part(),  0),  # (i32) -> i32
-        ("leaf_is_truthy",      build_leaf_is_truthy(),      1),  # (i32, f64) -> i32
-        ("leaf_strict_eq",      build_leaf_strict_eq(),      2),  # (i32, f64, i32, f64) -> i32
-        ("leaf_emit_u8",        build_leaf_emit_u8(),        3),  # (i32, i32, i32) -> i32
-        ("leaf_to_number",      build_leaf_to_number(),      6),  # (i32, f64) -> f64
-        ("leaf_loose_eq",       build_leaf_loose_eq(),       2),  # (i32, f64, i32, f64) -> i32
-        ("leaf_patch_u16",      build_leaf_patch_u16(),      3),  # (i32, i32, i32) -> i32
-        ("leaf_find_local",     build_leaf_find_local(),     0),  # (i32) -> i32
-        ("leaf_find_upval",     build_leaf_find_upval(),     0),  # (i32) -> i32
-        ("leaf_proto_lookup",   build_leaf_proto_lookup(),   4),  # (i32, i32) -> i32
-        ("leaf_alloc_obj",      build_leaf_alloc_obj(),      0),  # (i32) -> i32
-        ("leaf_set_fn_pc",      build_leaf_set_fn_pc(),      4),  # (i32, i32) -> i32
-        ("leaf_skip_ws_ptr",    build_leaf_skip_ws_ptr(),    4),  # (i32, i32) -> i32
-        ("leaf_str_to_num",     build_leaf_str_to_num(),     7),  # (i32) -> f64
-        ("leaf_to_string",      build_leaf_to_string(),      1),  # (i32, f64) -> i32
-        ("intern_ident",        build_intern_ident(),        4),  # (i32, i32) -> i32
-        ("str_alloc",           build_str_alloc(),           4),  # (i32, i32) -> i32
-        ("str_concat",          build_str_concat(),          4),  # (i32, i32) -> i32
-        ("str_eq",              build_str_eq(),              4),  # (i32, i32) -> i32
-        ("gc_mark",             build_gc_mark(),             5),  # () -> i32
-        ("lex",                 build_lex(),                 4),  # (i32, i32) -> i32
-        ("parse_expr",          build_parse_expr(),          0),  # (i32) -> i32
-        ("parse_stmt",          build_parse_stmt(),          5),  # () -> i32
-        ("vm_exec",             build_vm_exec(),             5),  # () -> i32
-        ("eval",                build_eval(),                4),  # (i32, i32) -> i32
+        ("leaf_is_ws",           build_leaf_is_ws(),           0),  # (i32) -> i32
+        ("leaf_is_digit",        build_leaf_is_digit(),        0),  # (i32) -> i32
+        ("leaf_is_hex_digit",    build_leaf_is_hex_digit(),    0),  # (i32) -> i32
+        ("leaf_is_ident_start",  build_leaf_is_ident_start(),  0),  # (i32) -> i32
+        ("leaf_is_ident_part",   build_leaf_is_ident_part(),   0),  # (i32) -> i32
+        ("leaf_is_truthy",       build_leaf_is_truthy(),       1),  # (i32, f64) -> i32
+        ("leaf_tag_is_heap_ref", build_leaf_tag_is_heap_ref(), 0),  # (i32) -> i32
+        ("leaf_gc_word_off",     build_leaf_gc_word_off(),     0),  # (i32) -> i32
+        ("leaf_gc_bit_mask",     build_leaf_gc_bit_mask(),     0),  # (i32) -> i32
+        ("leaf_u16_decode",      build_leaf_u16_decode(),      4),  # (i32, i32) -> i32
+        ("leaf_strict_eq",       build_leaf_strict_eq(),       2),  # (i32, f64, i32, f64) -> i32
+        ("leaf_emit_u8",         build_leaf_emit_u8(),         3),  # (i32, i32, i32) -> i32
+        ("leaf_to_number",       build_leaf_to_number(),       6),  # (i32, f64) -> f64
+        ("leaf_loose_eq",        build_leaf_loose_eq(),        2),  # (i32, f64, i32, f64) -> i32
+        ("leaf_patch_u16",       build_leaf_patch_u16(),       3),  # (i32, i32, i32) -> i32
+        ("leaf_find_local",      build_leaf_find_local(),      0),  # (i32) -> i32
+        ("leaf_find_upval",      build_leaf_find_upval(),      0),  # (i32) -> i32
+        ("leaf_proto_lookup",    build_leaf_proto_lookup(),    4),  # (i32, i32) -> i32
+        ("leaf_alloc_obj",       build_leaf_alloc_obj(),       0),  # (i32) -> i32
+        ("leaf_set_fn_pc",       build_leaf_set_fn_pc(),       4),  # (i32, i32) -> i32
+        ("leaf_skip_ws_ptr",     build_leaf_skip_ws_ptr(),     4),  # (i32, i32) -> i32
+        ("leaf_str_to_num",      build_leaf_str_to_num(),      7),  # (i32) -> f64
+        ("leaf_to_string",       build_leaf_to_string(),       1),  # (i32, f64) -> i32
+        ("intern_ident",         build_intern_ident(),         4),  # (i32, i32) -> i32
+        ("str_alloc",            build_str_alloc(),            4),  # (i32, i32) -> i32
+        ("str_concat",           build_str_concat(),           4),  # (i32, i32) -> i32
+        ("str_eq",               build_str_eq(),               4),  # (i32, i32) -> i32
+        ("gc_mark",              build_gc_mark(),              5),  # () -> i32
+        ("stdlib_arr_sort",      build_stdlib_arr_sort(),      0),  # (i32) -> i32
+        ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
+        ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
+        ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
+        ("vm_exec",              build_vm_exec(),              5),  # () -> i32
+        ("eval",                 build_eval(),                 4),  # (i32, i32) -> i32
     ]
 
     types = [

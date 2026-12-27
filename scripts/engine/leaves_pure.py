@@ -1,0 +1,84 @@
+from .wasm_emit import WasmFunc, I32, F64
+from .layout import TAG_BOOL, TAG_STR, TAG_OBJ
+
+# ============================================================
+# Pure ZeroLang Leaves (zero-store, 100% provable via
+# `zero verify-wasm-leaf` under zerolang-wasm32-leaf-v1)
+# ============================================================
+
+def build_leaf_is_ws() -> WasmFunc:
+    """ASCII whitespace: space (32), tab (9), LF (10), CR (13)."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(32).i32_eq()
+    f.local_get(0).i32_const(9).i32_eq().i32_or()
+    f.local_get(0).i32_const(10).i32_eq().i32_or()
+    f.local_get(0).i32_const(13).i32_eq().i32_or()
+    return f
+
+def build_leaf_is_digit() -> WasmFunc:
+    """ASCII decimal digit: '0'..'9'."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(48).i32_ge_s()
+    f.local_get(0).i32_const(57).i32_le_s().i32_and()
+    return f
+
+def build_leaf_is_hex_digit() -> WasmFunc:
+    """ASCII hex digit: '0'..'9' | 'a'..'f' | 'A'..'F'."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(48).i32_ge_s().local_get(0).i32_const(57).i32_le_s().i32_and()
+    f.local_get(0).i32_const(97).i32_ge_s().local_get(0).i32_const(102).i32_le_s().i32_and().i32_or()
+    f.local_get(0).i32_const(65).i32_ge_s().local_get(0).i32_const(70).i32_le_s().i32_and().i32_or()
+    return f
+
+def build_leaf_is_ident_start() -> WasmFunc:
+    """a-z | A-Z | _ (95) | $ (36)."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(97).i32_ge_s().local_get(0).i32_const(122).i32_le_s().i32_and()
+    f.local_get(0).i32_const(65).i32_ge_s().local_get(0).i32_const(90).i32_le_s().i32_and().i32_or()
+    f.local_get(0).i32_const(95).i32_eq().i32_or()
+    f.local_get(0).i32_const(36).i32_eq().i32_or()
+    return f
+
+def build_leaf_is_ident_part() -> WasmFunc:
+    """a-z | A-Z | 0-9 | _ (95) | $ (36)."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(97).i32_ge_s().local_get(0).i32_const(122).i32_le_s().i32_and()
+    f.local_get(0).i32_const(65).i32_ge_s().local_get(0).i32_const(90).i32_le_s().i32_and().i32_or()
+    f.local_get(0).i32_const(48).i32_ge_s().local_get(0).i32_const(57).i32_le_s().i32_and().i32_or()
+    f.local_get(0).i32_const(95).i32_eq().i32_or()
+    f.local_get(0).i32_const(36).i32_eq().i32_or()
+    return f
+
+def build_leaf_is_truthy() -> WasmFunc:
+    """ECMA-262 ToBoolean for (tag, f64)."""
+    f = WasmFunc([I32, F64], [I32], [])
+    f.local_get(0).i32_const(TAG_BOOL).i32_ge_s()
+    f.local_get(1).f64_const(0.0).f64_ne()
+    f.local_get(1).local_get(1).f64_eq()
+    f.i32_and().i32_and()
+    return f
+
+def build_leaf_tag_is_heap_ref() -> WasmFunc:
+    """True iff tag is a GC-managed heap arena reference (STR..OBJ)."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(TAG_STR).i32_ge_s()
+    f.local_get(0).i32_const(TAG_OBJ).i32_le_s().i32_and()
+    return f
+
+def build_leaf_gc_word_off() -> WasmFunc:
+    """Byte offset of the 32-bit bitset word for arena id: (id >> 5) << 2."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(5).i32_shr_u().i32_const(2).i32_shl()
+    return f
+
+def build_leaf_gc_bit_mask() -> WasmFunc:
+    """Bit mask within the 32-bit bitset word for arena id: 1 << (id & 31)."""
+    f = WasmFunc([I32], [I32], [])
+    f.i32_const(1).local_get(0).i32_const(31).i32_and().i32_shl()
+    return f
+
+def build_leaf_u16_decode() -> WasmFunc:
+    """Decode little-endian u16 from (lo, hi) bytes."""
+    f = WasmFunc([I32, I32], [I32], [])
+    f.local_get(0).local_get(1).i32_const(8).i32_shl().i32_or()
+    return f

@@ -10,12 +10,11 @@ import subprocess
 import tempfile
 
 from engine.wasm_emit import uleb, I32, F64
-from engine.leaves import (
-    build_leaf_is_ws, build_leaf_is_digit, build_leaf_is_ident_start,
-    build_leaf_is_ident_part, build_leaf_is_truthy, build_leaf_emit_u8, build_leaf_patch_u16,
-    build_leaf_find_local, build_leaf_find_upval, build_leaf_proto_lookup,
-    build_leaf_alloc_obj, build_leaf_set_fn_pc, build_intern_ident,
-    build_str_alloc, build_str_concat, build_str_eq, build_gc_mark,
+from engine.leaves_pure import (
+    build_leaf_is_ws, build_leaf_is_digit, build_leaf_is_hex_digit,
+    build_leaf_is_ident_start, build_leaf_is_ident_part, build_leaf_is_truthy,
+    build_leaf_tag_is_heap_ref, build_leaf_gc_word_off, build_leaf_gc_bit_mask,
+    build_leaf_u16_decode,
 )
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -50,23 +49,16 @@ def sha256_file(path: str) -> str:
 
 def main():
     leaves = [
-        ("leaf_is_ws",          build_leaf_is_ws()),
-        ("leaf_is_digit",       build_leaf_is_digit()),
-        ("leaf_is_ident_start", build_leaf_is_ident_start()),
-        ("leaf_is_ident_part",  build_leaf_is_ident_part()),
-        ("leaf_is_truthy",      build_leaf_is_truthy()),
-        ("leaf_emit_u8",        build_leaf_emit_u8()),
-        ("leaf_patch_u16",      build_leaf_patch_u16()),
-        ("leaf_find_local",     build_leaf_find_local()),
-        ("leaf_find_upval",     build_leaf_find_upval()),
-        ("leaf_proto_lookup",   build_leaf_proto_lookup()),
-        ("leaf_alloc_obj",      build_leaf_alloc_obj()),
-        ("leaf_set_fn_pc",      build_leaf_set_fn_pc()),
-        ("intern_ident",        build_intern_ident()),
-        ("str_alloc",           build_str_alloc()),
-        ("str_concat",          build_str_concat()),
-        ("str_eq",              build_str_eq()),
-        ("gc_mark",             build_gc_mark()),
+        ("leaf_is_ws",           build_leaf_is_ws()),
+        ("leaf_is_digit",        build_leaf_is_digit()),
+        ("leaf_is_hex_digit",    build_leaf_is_hex_digit()),
+        ("leaf_is_ident_start",  build_leaf_is_ident_start()),
+        ("leaf_is_ident_part",   build_leaf_is_ident_part()),
+        ("leaf_is_truthy",       build_leaf_is_truthy()),
+        ("leaf_tag_is_heap_ref", build_leaf_tag_is_heap_ref()),
+        ("leaf_gc_word_off",     build_leaf_gc_word_off()),
+        ("leaf_gc_bit_mask",     build_leaf_gc_bit_mask()),
+        ("leaf_u16_decode",      build_leaf_u16_decode()),
     ]
 
     verified = []
