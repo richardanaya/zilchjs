@@ -297,6 +297,9 @@
     { "expr": "let o = { a: 77 }; Object.getOwnPropertyDescriptor(o, \"a\").value === 77 && Object.getOwnPropertyDescriptor(o, \"z\") === undefined", "expect": true },
     { "expr": "(123.45).toExponential(2) + \"|\" + (0.005).toExponential(1)", "expect": "1.23e+2|5.0e-3" },
     { "expr": "parseInt(\"ff\", 16) === 255 && parseInt(\"1010\", 2) === 10 && parseInt(\"  -42px\", 10) === -42", "expect": true },
-    { "expr": "\"abracadabra\".indexOf(\"abra\", 1) === 7 && \"abracadabra\".indexOf(\"abra\", 8) === -1", "expect": true }
+    { "expr": "\"abracadabra\".indexOf(\"abra\", 1) === 7 && \"abracadabra\".indexOf(\"abra\", 8) === -1", "expect": true },
+    { "expr": "Array.of(10, 20, 30).join(\",\")", "expect": "10,20,30" },
+    { "expr": "Math.abs(Math.LN2 - Math.log(2)) < 0.0001 && Math.abs(Math.SQRT2 * Math.SQRT1_2 - 1) < 0.0001 && Math.abs(Math.LN10 - Math.log(10)) < 0.0001", "expect": true },
+    { "expr": "let p = { a: 1 }; let c = Object.create(p); c.b = 2; c.hasOwnProperty(\"b\") && !c.hasOwnProperty(\"a\")", "expect": true }
   ]
 }
