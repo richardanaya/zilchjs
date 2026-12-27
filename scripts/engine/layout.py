@@ -88,6 +88,36 @@ MT_CHUNK_SUMS    = 0x119400 # f64[256]  (2 KB:  0x119400..0x119BFF) deterministi
 SHM_SAB_BASE     = 0x120000 # 256 KB shared buffer arena (4-byte aligned, sandboxed by leaf_mt_sab_addr)
 SHM_SAB_SIZE     = 0x40000  # 256 KB
 SHM_SAB_OFFSET   = 0xFFF00  # SHM_SAB_BASE - F32_DATA_BASE (0x120000 - 0x20100)
+
+# --- DOD 128-bit Signed-Magnitude BigInt Arena (2048 slots, zero overlaps) ---
+BI_LO_BASE       = 0x5C000  # u64[2048] (16 KB: 0x5C000..0x5FFFF, after JMP_TGT_BITMAP)
+BI_HI_BASE       = 0x05000  # u64[2048] (16 KB: 0x05000..0x08FFF, after TOK_KIND_BASE)
+BI_SIGN_BASE     = 0x45000  # u8[2048]  (2 KB:  0x45000..0x457FF, after OBJ_PVAL_BASE)
+ST_BI_COUNT      = 0x45800  # u32       allocated BigInt count (0..2047)
+
+# --- Compile-Time Lexical Scope Renaming & Function Name Table (0x45840..0x45D5F) ---
+ST_LEX_TOP       = 0x45840  # u32       active rename stack top (0..64)
+ST_LEX_DEPTH     = 0x45844  # u32       active scope nesting depth (0..16)
+ST_LEX_NEXT_SYM  = 0x45848  # u32       next fresh renamed sym (counts down from 254)
+ST_NFE_SYM       = 0x4584C  # i32       current named function expression sym ID (-1 if none)
+ST_NFE_FN        = 0x45850  # i32       current named function expression fn_id
+LEX_OLD_SYM      = 0x45860  # u8[64]    (0x45860..0x4589F)
+LEX_NEW_SYM      = 0x458A0  # u8[64]    (0x458A0..0x458DF)
+LEX_DEPTH_MARK   = 0x458E0  # u32[16]   (0x458E0..0x4591F)
+FN_NAME_STR_BASE = 0x45920  # i32[256]  (0x45920..0x45D1F, 1 KB: str_id or -1 for fn.name)
+
+# --- DOD Destructuring Iterator Protocol Table (0x45D20..0x45E1F, 256 B) ---
+ST_ITER_SP       = 0x45D20  # u32       active destructuring iterator stack depth (0..15)
+ITER_TAG_BASE    = 0x45D30  # u8[16]    underlying kind: TAG_ARR / TAG_GEN / TAG_OBJ
+ITER_DONE_BASE   = 0x45D40  # u8[16]    0=open, 1=done
+ITER_PHASE_BASE  = 0x45D50  # u8[16]    per-CSP iterator return hook phase (0..5)
+ITER_IDX_BASE    = 0x45D60  # u32[16]   array cursor index
+ITER_VAL_BASE    = 0x45DA0  # u32[16]   arr_id / gen_id / iter obj_id
+ITER_RES_BASE    = 0x45DE0  # u32[16]   rest_arr_id accumulator for OP_ITER_REST
+ITER_CSP_SLOT    = 0x45E20  # u8[64]    maps CSP -> iterator slot for OP_RET continuation
+ITER_CSP_PHASE   = 0x45E60  # u8[64]    maps CSP -> continuation phase (1=getIter, 2=stepNext, 3=restNext, 4=closeRet, 5=stepValGet, 6=restValGet)
+ST_ARR_PROTO_OBJ = 0x45EA0  # i32       lazy Array.prototype TAG_OBJ id (-1 = untouched default fast path)
+ST_ARR_PROTO_SYM = 0x45EA4  # i32       interned sym_id for "__arr_proto__" (-1 = not yet created)
 HEAP_BASE      = 0x30000  # Page 4+ dynamic heap (grows via memory.grow up to 128 pages = 8 MB)
 # Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
 F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
@@ -502,6 +532,13 @@ OP_PARALLEL       = 222 # + u8 mode: 0=map(fn,n), 1=reduce(fn,n), 2=for(s,e,fn),
 OP_S_LT_LL_JF     = 223 # <u8 l1><u8 l2><u16 tgt><u16 fallthrough> (8B) fused LOAD_LOC+LOAD_LOC+LT+JMP_FALSE_POP
 OP_S_INC_LN       = 224 # <u8 l><u16 c><u16 next_pc>               (9B) fused LOAD_LOC+PUSH_NUM+ADD+STORE_LOC+POP
 OP_S_ADD_LL_RES   = 225 # <u8 dst><u8 a><u8 b><u16 next_pc>        (8B) fused LOAD_LOC+LOAD_LOC+ADD+STORE_LOC+SET_RES
+OP_OBJ_REST       = 226 # (src_obj, excl_sym_arr) -> new_obj copying own props except excluded sym IDs
+OP_CHK_COERCIBLE  = 227 # peeks top of stack: if TAG_NULL or TAG_UNDEF, throws TypeError
+OP_SET_FN_NAME    = 228 # + u8 sym_id: peeks top; if anonymous TAG_FN, sets FN_NAME_STR_BASE to sym name
+OP_ITER_INIT      = 229 # pops rhs -> acquires iterator slot (fast TAG_ARR, TAG_GEN, or [Symbol.iterator]()), pushes slot
+OP_ITER_STEP      = 230 # peeks iter slot -> advances 1 element, pushes value above slot
+OP_ITER_REST      = 231 # peeks iter slot -> drains remaining elements into fresh TAG_ARR, pushes above slot
+OP_ITER_CLOSE     = 232 # pops iter slot -> calls iter.return() if !done
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -728,5 +765,18 @@ FN_MT_DISPATCH             = 219
 FN_MT_POOL_WORKER          = 220
 FN_MT_SELFTEST             = 221
 FN_MT_POOL_SHUTDOWN        = 222
+FN_BI_PARSE                = 223
+FN_BI_NEG                  = 224
+FN_BI_BINOP                = 225
+FN_BI_EQ                   = 226
+FN_BI_TO_STR               = 227
+FN_BI_TO_F64               = 228
+FN_LEX_RESOLVE_SYM         = 229
+FN_LEX_PUSH_SCOPE          = 230
+FN_LEX_POP_SCOPE           = 231
+FN_LEX_BIND_SYM            = 232
+FN_LEX_PRESCAN_BLOCK       = 233
+FN_PARSE_DSTR_PAT          = 234
+FN_STDLIB_OBJ_REST         = 235
 
 

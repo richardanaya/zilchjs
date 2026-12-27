@@ -23,7 +23,10 @@ Semantics supported:
 
 from .wasm_emit import WasmFunc, I32
 from .stmt_try_dstr import emit_catch_param_binding
-from .layout import OP_PUSH_UNDEF, OP_SET_RES, ST_IN_FN
+from .layout import (
+    OP_PUSH_UNDEF, OP_SET_RES, ST_IN_FN,
+    FN_LEX_PUSH_SCOPE, FN_LEX_POP_SCOPE,
+)
 from .layout import (
     BC_BASE,
     CALL_IS_NEW,
@@ -163,6 +166,10 @@ def emit_try_finally_stmt(
     f.local_get(TK).i32_const(TK_CATCH).i32_eq().if_()
     advance()
     _patch_u16_here(f, P1)
+    # Push outer catch-parameter lexical scope (separate from catch-block's inner { ... } scope!)
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.call(FN_LEX_PUSH_SCOPE).drop()
+    f.end()
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq().if_()
     advance()
@@ -175,6 +182,9 @@ def emit_try_finally_stmt(
     _emit_u8_const(f, OP_SET_RES)
     f.end()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.call(FN_LEX_POP_SCOPE).drop()
+    f.end()
     _patch_u16_here(f, P2)
     f.else_()
     # No catch clause: re-throw so enclosing finally or outer catch runs!

@@ -149,10 +149,9 @@ def build_stdlib_find_prim_v3(
     # Default kind = ordinary (0)
     f.i32_const(TOPRIM_CALL_KIND_ADDR).i32_const(TOPRIM_KIND_ORDINARY).i32_store8()
 
-    # 1a. Check well-known Symbol.toPrimitive (key = 1)
-    emit_find_symbol_toprimitive_v2(f, OBJ, SLOT, ACC, sym_key=sym_key)
-
-    # 1b. Check interned "toPrimitive" key (stored by OP_INIT_PROP_DYN)
+    # 1. Check interned "toPrimitive" key (stored by OP_SET_ELEM / OP_INIT_PROP_DYN / OP_DEF_PROP).
+    # Note: Do NOT probe raw sym_id == 1, which collides with whichever user identifier
+    # happened to be interned second in the program (e.g. `valueOf` or `foo`)!
     for idx, ch in enumerate(b"toPrimitive"):
         f.i32_const(TOPRIM_SCRATCH + idx).i32_const(ch).i32_store8()
     f.i32_const(TOPRIM_SCRATCH).i32_const(11).call(FN_INTERN_IDENT).local_set(SYM)
@@ -192,6 +191,7 @@ def emit_vm_prim_call_with_hint(
     obj_id_local: int,
     hint: str = "default",
     ret_pc_delta: int = -1,
+    this_tag: int = TAG_OBJ,
 ) -> None:
     """Push a VM call frame for ToPrimitive, passing `hint` as arg0 when `TOPRIM_CALL_KIND_ADDR == 1`.
 
@@ -200,9 +200,10 @@ def emit_vm_prim_call_with_hint(
         L: VM local index dict (`PC`, `SP`, `CSP`, `SSP`, `CLOS`, `THIST`, `THISV`, `K`, `TB`, `ARGC`, `IDX`).
         callee_slot_local: Stack slot where the return value should land.
         fn_id_local: Local holding `fn_id` (or `128 + clos_id` for closures).
-        obj_id_local: Local holding `obj_id` (bound as `this`).
+        obj_id_local: Local holding `obj_id` (or `fn_val` when `this_tag == TAG_FN`, bound as `this`).
         hint: Hint string to pass when invoking `[Symbol.toPrimitive]` (`"default"`, `"number"`, or `"string"`).
         ret_pc_delta: PC delta stored in `CALL_RET_PC` (default `-1` to re-execute the 1-byte opcode).
+        this_tag: Receiver tag to bind to `this` (default `TAG_OBJ`; pass `TAG_FN` for function ToPrimitive).
     """
     PC, SP, CSP, SSP = L["PC"], L["SP"], L["CSP"], L["SSP"]
     CLOS, THIST, THISV = L["CLOS"], L["THIST"], L["THISV"]
@@ -226,8 +227,8 @@ def emit_vm_prim_call_with_hint(
     f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
 
-    # Bind `this` = (TAG_OBJ, obj_id)
-    f.i32_const(TAG_OBJ).local_set(THIST)
+    # Bind `this` = (this_tag, obj_id)
+    f.i32_const(this_tag).local_set(THIST)
     f.local_get(obj_id_local).f64_convert_i32_s().local_set(THISV)
 
     # Unwrap closure if fn_id >= 128
@@ -248,6 +249,10 @@ def emit_vm_prim_call_with_hint(
     f.i32_const(TAG_STACK_BASE).local_get(SSP).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(SSP).i32_const(3).i32_shl().i32_add()
     f.local_get(IDX).f64_convert_i32_s().f64_store()
+    # Update arguments capture table so OP_LOAD_ARGS sees arguments.length === 1 and arguments[0] === hint
+    f.i32_const(0x2FE00).local_get(CSP).i32_const(1).i32_sub().i32_add().i32_const(1).i32_store8()
+    f.i32_const(0x2FE40).i32_const(TAG_STR).i32_store8()
+    f.i32_const(0x2FE50).local_get(IDX).f64_convert_i32_s().f64_store()
     f.i32_const(1).local_set(K)
     f.end()
 

@@ -17,6 +17,11 @@ def build_leaf_to_string_v2() -> WasmFunc:
     f = WasmFunc([I32, F64], [I32], [(6, I32), (2, F64)])
     TAG, VAL, N, NEG, POS, END, TMP, IDX, AVAL, FRAC = range(10)
 
+    # TAG_BIGINT -> exact 128-bit decimal string via FN_BI_TO_STR
+    f.local_get(TAG).i32_const(TAG_BIGINT).i32_eq().if_()
+    f.local_get(VAL).i32_trunc_f64_s().call(FN_BI_TO_STR).ret()
+    f.end()
+
     # TAG_STR -> return str_id directly
     f.local_get(TAG).i32_const(TAG_STR).i32_eq().if_()
     f.local_get(VAL).i32_trunc_f64_s().ret()

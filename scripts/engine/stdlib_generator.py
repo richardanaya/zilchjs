@@ -357,8 +357,7 @@ def emit_vm_gen_next(f: WasmFunc, L: dict, recv_slot_local: int, gid_local: int,
     f.i32_const(TAG_UNDEF).f64_const(0.0).i32_const(1).call(FN_STDLIB_GEN_RESULT).local_set(K)
     f.local_get(recv_slot_local).local_set(SP)
     push_val(lambda: f.i32_const(TAG_OBJ), lambda: f.local_get(K).f64_convert_i32_s())
-    br_dispatch_fn(opcode_num)
-    f.end()
+    f.else_()
 
     # Capture optional `.next(arg)` value into (TA, VA) before overwriting stack
     f.local_get(argc_local).i32_const(0).i32_gt_s().if_()
@@ -395,6 +394,7 @@ def emit_vm_gen_next(f: WasmFunc, L: dict, recv_slot_local: int, gid_local: int,
     f.i32_const(GEN_TTAG_BASE).local_get(gid_local).i32_add().i32_load8_u().local_set(THIST)
     f.i32_const(GEN_TVAL_BASE).local_get(gid_local).i32_const(3).i32_shl().i32_add().f64_load().local_set(THISV)
     f.i32_const(GEN_PC_BASE).local_get(gid_local).i32_const(2).i32_shl().i32_add().i32_load().local_set(PC)
+    f.end()
     br_dispatch_fn(opcode_num)
 
 

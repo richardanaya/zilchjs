@@ -6,7 +6,7 @@ from .stmt_labels import (
 )
 from .stmt_modules import emit_export_stmt, emit_import_stmt
 from .stmt_finally import emit_try_finally_stmt
-from .stmt_for_dstr import emit_obj_dstr_decl, emit_arr_dstr_decl
+from .stmt_for_dstr import emit_dstr_var_decl, emit_obj_dstr_decl, emit_arr_dstr_decl
 from .stmt_switch_v2 import emit_switch_stmt
 
 def build_parse_stmt() -> WasmFunc:
@@ -14,9 +14,9 @@ def build_parse_stmt() -> WasmFunc:
     parse_stmt() -> i32
     Compiles: { ... }, let/var x [= expr];, if (c) s [else s], while (c) s, return expr;, expr;
     """
-    # locals: 0=tk, 1=cur, 2=sym, 3=p1, 4=p2, 5=bc, 6=loop_pc, 7=argc, 8=psym, 9=old_brk, 10=old_cont
-    f = WasmFunc([], [I32], [(11, I32)])
-    TK, CUR, SYM, P1, P2, BC, LPC, ARGC, PSYM, OLD_BRK, OLD_CONT = range(11)
+    # locals: 0=tk, 1=cur, 2=sym, 3=p1, 4=p2, 5=bc, 6=loop_pc, 7=argc, 8=psym, 9=old_brk, 10=old_cont, 11=has_scope
+    f = WasmFunc([], [I32], [(12, I32)])
+    TK, CUR, SYM, P1, P2, BC, LPC, ARGC, PSYM, OLD_BRK, OLD_CONT, HAS_SCOPE = range(12)
 
     def emit_u8(val_code_fn):
         f.i32_const(ST_BC_LEN).i32_const(BC_BASE)
@@ -58,9 +58,13 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(0).ret()
     f.end()
 
-    # Block '{ stmt* }'
+    # Block '{ stmt* }' (pushes lexical scope + pre-scans block-scoped decls when ST_IN_FN == 0)
     f.local_get(TK).i32_const(TK_LBRACE).i32_eq().if_()
     advance()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.call(FN_LEX_PUSH_SCOPE).drop()
+    f.i32_const(ST_CUR_TOK).i32_load().i32_const(0).call(FN_LEX_PRESCAN_BLOCK).drop()
+    f.end()
     f.block()
     f.loop()
     peek_tk()
@@ -70,10 +74,13 @@ def build_parse_stmt() -> WasmFunc:
     f.br(0)
     f.end().end()
     advance()  # consume '}'
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.call(FN_LEX_POP_SCOPE).drop()
+    f.end()
     f.i32_const(0).ret()
     f.end()
 
-    # let / var / const { a, b } = obj; or [x, y] = arr; or ident [= expr] [, ident [= expr]]*;
+    # let / var / const { a, b } = obj; or [x, y] = arr; or ident [= expr] [, ...]*;
     f.local_get(TK).i32_const(TK_LET).i32_eq()
     f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().local_tee(P1)
     f.i32_const(TK_IDENT).i32_eq()
@@ -84,17 +91,30 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_and().i32_or().i32_and()
     f.local_get(TK).i32_const(TK_VAR).i32_eq().i32_or()
     f.local_get(TK).i32_const(TK_CONST).i32_eq().i32_or().if_()
+    # HAS_SCOPE = 2 for let/const (lexical), 0 for var
+    f.local_get(TK).i32_const(TK_VAR).i32_eq().if_(I32).i32_const(0).else_().i32_const(2).end().local_set(HAS_SCOPE)
     advance()
-    peek_tk()
-    # Object destructuring: let { a, b: c = expr } = obj;
-    emit_obj_dstr_decl(f, TK, CUR, SYM, P1, P2, BC, LPC, ARGC, PSYM, peek_tk, advance, skip_semi)
-    # Array destructuring: let [x, , y = expr, ...rest] = arr;
-    emit_arr_dstr_decl(f, TK, CUR, SYM, P1, P2, BC, LPC, ARGC, PSYM, peek_tk, advance, skip_semi)
     f.block().loop()
     peek_tk()
+    # Recursive destructuring declarator: [ ... ] = expr  OR  { ... } = expr
+    f.local_get(TK).i32_const(TK_LBRACKET).i32_eq()
+    f.local_get(TK).i32_const(TK_LBRACE).i32_eq().i32_or().if_()
+    emit_dstr_var_decl(f, TK, CUR, P1, P2, BC, peek_tk, advance, mode_local=HAS_SCOPE)
+    f.else_()
+    # Contextual `var let;` allowed when var (HAS_SCOPE == 0)
+    f.local_get(TK).i32_const(TK_LET).i32_eq().local_get(HAS_SCOPE).i32_eqz().i32_and().if_()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(3).call(FN_INTERN_IDENT).local_tee(SYM)
+    f.i32_const(0).i32_lt_s().if_().i32_const(-2).ret().end()
+    f.else_()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    f.end()
     advance()
+    # Lexical bind for let/const inside a block/for/switch/catch scope (before init expr, preserving TDZ)
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().local_get(HAS_SCOPE).i32_const(2).i32_eq().i32_and().if_()
+    f.local_get(SYM).call(FN_LEX_BIND_SYM).local_set(SYM)
+    f.end()
     peek_tk()
     f.local_get(TK).i32_const(TK_ASSIGN).i32_eq().if_()
     advance()
@@ -115,6 +135,7 @@ def build_parse_stmt() -> WasmFunc:
     emit_u8(lambda: f.local_get(SYM))
     f.end()
     emit_u8_const(OP_POP)
+    f.end()
     peek_tk()
     f.local_get(TK).i32_const(TK_COMMA).i32_ne().br_if(1)
     advance()
@@ -303,6 +324,9 @@ def build_parse_stmt() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.local_get(SYM).call(FN_LEX_BIND_SYM).local_set(SYM)
+    f.end()
     advance()
     # Optional 'extends Base'
     f.i32_const(-1).local_set(BC)  # BC = base_sym (-1 if none)
@@ -333,6 +357,11 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(PSYM)
     advance()
     peek_tk()
+    # ES2022 class static initialization block: static { ... }
+    f.local_get(TK).i32_const(TK_LBRACE).i32_eq().if_()
+    f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
+    f.br(1)
+    f.end()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
     # Check if method name is "constructor" (len == 11 and starts with 'c' = 99)
@@ -427,6 +456,10 @@ def build_parse_stmt() -> WasmFunc:
     f.end()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.local_get(P2).local_get(SYM).call(FN_LEX_RESOLVE_SYM).local_get(SYM).i32_ne().i32_or().if_()
+    f.local_get(SYM).call(FN_LEX_BIND_SYM).local_set(SYM)
+    f.end().end()
     advance()
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
@@ -657,7 +690,20 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
     f.i32_const(0).ret()
     f.end()
-    # init (stmt, which consumes ';')
+    # init (stmt, which consumes ';'): push lexical scope when `for (let/const ...)`
+    f.i32_const(0).local_set(HAS_SCOPE)
+    peek_tk()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz()
+    f.local_get(TK).i32_const(TK_LET).i32_eq().local_get(TK).i32_const(TK_CONST).i32_eq().i32_or()
+    f.i32_and().if_()
+    f.local_get(TK).i32_const(TK_CONST).i32_eq()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().local_tee(P1)
+    f.i32_const(TK_IDENT).i32_eq()
+    f.local_get(P1).i32_const(TK_LBRACKET).i32_eq().i32_or()
+    f.local_get(P1).i32_const(TK_LBRACE).i32_eq().i32_or().i32_or().if_()
+    f.call(FN_LEX_PUSH_SCOPE).drop()
+    f.i32_const(1).local_set(HAS_SCOPE)
+    f.end().end()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
     f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
     emit_u8_const(OP_PUSH_UNDEF)
@@ -705,6 +751,9 @@ def build_parse_stmt() -> WasmFunc:
     f.br(0)
     f.end().end()
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
+    f.local_get(HAS_SCOPE).if_()
+    f.call(FN_LEX_POP_SCOPE).drop()
+    f.end()
     f.i32_const(0).ret()
     f.end()
 

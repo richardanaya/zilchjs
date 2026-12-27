@@ -4,12 +4,13 @@ from .compiler_obj_lit import emit_parse_obj_accessor, emit_parse_obj_computed, 
 from .expr_wellknown_sym import emit_parse_symbol_dot
 from .expr_error_instanceof import emit_expr_error_instanceof
 from .expr_wrapper_calls import emit_expr_new_wrapper, emit_expr_object_call
+from .expr_date_class import emit_expr_new_date, emit_expr_date_get_time, emit_expr_class_expr
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec
-    # locals: 1=tk, 2=cur, 3=prec, 4=op, 5=p1, 6=p2, 7=bc, 8=cidx, 9=sym
-    f = WasmFunc([I32], [I32], [(9, I32)])
-    MINP, TK, CUR, PREC, OP, P1, P2, BC, CIDX, SYM = range(10)
+    # locals: 1=tk, 2=cur, 3=prec, 4=op, 5=p1, 6=p2, 7=bc, 8=cidx, 9=sym, 10=old_nfe_sym, 11=old_nfe_fn
+    f = WasmFunc([I32], [I32], [(11, I32)])
+    MINP, TK, CUR, PREC, OP, P1, P2, BC, CIDX, SYM, OLD_NFE_SYM, OLD_NFE_FN = range(12)
 
     def emit_u8(val_code_fn):
         f.i32_const(ST_BC_LEN).i32_const(BC_BASE)
@@ -313,7 +314,8 @@ def build_parse_expr() -> WasmFunc:
     advance()  # '.'
     peek_tk()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
-    advance()  # 'fromCharCode'
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    advance()  # 'fromCharCode' or 'fromCodePoint'
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
@@ -329,7 +331,7 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
-    # Array.isArray(x) / Array.from(a): SYM is "Array" (len=5, 'A'=65) followed by '.'
+    # Array.prototype / Array.isArray(x) / Array.from(a) / Array.of(...): SYM is "Array" (len=5, 'A'=65) followed by '.'
     f.local_get(TK).i32_const(TK_DOT).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(5).i32_eq().i32_and()
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(65).i32_eq().i32_and().if_()
@@ -337,7 +339,38 @@ def build_parse_expr() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
-    advance()  # 'isArray', 'from', or 'of'
+    advance()  # 'prototype', 'isArray', 'from', or 'of'
+    # Array.prototype (len=9, 'p'=112) -> lazy TAG_OBJ stored in global var __arr_proto__
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(9).i32_eq()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(112).i32_eq().i32_and().if_()
+    f.i32_const(ST_ARR_PROTO_OBJ).i32_load().i32_const(0).i32_lt_s().if_()
+    f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).local_set(CIDX)
+    f.i32_const(ST_ARR_PROTO_OBJ).local_get(CIDX).i32_store()
+    # Populate slot 0: "iterator" = (TAG_BOOL, 1.0) default sentinel
+    for idx_i, ch_i in enumerate(b"iterator"):
+        f.i32_const(TOPRIM_SCRATCH + idx_i).i32_const(ch_i).i32_store8()
+    f.i32_const(TOPRIM_SCRATCH).i32_const(8).call(FN_STR_ALLOC).local_set(OP)
+    f.i32_const(STR_OFF_BASE).local_get(OP).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(8).call(FN_INTERN_IDENT).local_set(OP)
+    f.local_get(CIDX).i32_const(4).i32_shl().local_set(BC)
+    f.i32_const(OBJ_PKEY_BASE).local_get(BC).i32_add().local_get(OP).i32_store8()
+    f.i32_const(OBJ_PTAG_BASE).local_get(BC).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(BC).i32_const(3).i32_shl().i32_add().f64_const(1.0).f64_store()
+    f.i32_const(OBJ_LEN_BASE).local_get(CIDX).i32_const(2).i32_shl().i32_add().i32_const(1).i32_store()
+    # Intern "__arr_proto__" and bind global var slot
+    for idx_i, ch_i in enumerate(b"__arr_proto__"):
+        f.i32_const(TOPRIM_SCRATCH + idx_i).i32_const(ch_i).i32_store8()
+    f.i32_const(TOPRIM_SCRATCH).i32_const(13).call(FN_STR_ALLOC).local_set(OP)
+    f.i32_const(STR_OFF_BASE).local_get(OP).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(13).call(FN_INTERN_IDENT).local_set(OP)
+    f.i32_const(ST_ARR_PROTO_SYM).local_get(OP).i32_store()
+    f.i32_const(VAR_TAG_BASE).local_get(OP).i32_add().i32_const(TAG_OBJ).i32_store8()
+    f.i32_const(VAR_VAL_BASE).local_get(OP).i32_const(3).i32_shl().i32_add().local_get(CIDX).f64_convert_i32_s().f64_store()
+    f.end()
+    emit_u8_const(OP_LOAD_VAR)
+    emit_u8(lambda: f.i32_const(ST_ARR_PROTO_SYM).i32_load())
+    f.br(3)
+    f.end()
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
@@ -1195,7 +1228,7 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
-    # Helper: emit load/store/inc/dec for SYM (local slot, upvalue, or global var)
+    # Helper: emit load/store/inc/dec for SYM (local slot, upvalue, NFE self-binding, or lex-resolved global var)
     def emit_var_op(op_glob: int, op_loc: int, allow_upv: bool = False):
         f.local_get(SYM).call(FN_LEAF_FIND_LOCAL).local_tee(CIDX)
         f.i32_const(0).i32_ge_s().if_()
@@ -1208,12 +1241,18 @@ def build_parse_expr() -> WasmFunc:
             emit_u8_const(OP_LOAD_UPV)
             emit_u8(lambda: f.local_get(CIDX))
             f.else_()
+            f.i32_const(ST_IN_FN).i32_load()
+            f.local_get(SYM).i32_const(ST_NFE_SYM).i32_load().i32_eq().i32_and().if_()
+            emit_u8_const(OP_PUSH_FN)
+            emit_u8(lambda: f.i32_const(ST_NFE_FN).i32_load())
+            f.else_()
             emit_u8_const(op_glob)
-            emit_u8(lambda: f.local_get(SYM))
+            emit_u8(lambda: f.local_get(SYM).call(FN_LEX_RESOLVE_SYM))
+            f.end()
             f.end()
         else:
             emit_u8_const(op_glob)
-            emit_u8(lambda: f.local_get(SYM))
+            emit_u8(lambda: f.local_get(SYM).call(FN_LEX_RESOLVE_SYM))
         f.end()
 
     # Postfix ++ / --
@@ -1260,11 +1299,21 @@ def build_parse_expr() -> WasmFunc:
     f.br(1)
     f.end()
 
-    # Function expression: function [name](p0, p1, ...) { body } (supports nested closures!)
+    # Function expression: function [*] [name](p0, p1, ...) { body } (supports generators, NFE self-binding & closures!)
     f.local_get(TK).i32_const(TK_FUNCTION).i32_eq().if_()
     advance()
     peek_tk()
+    # Optional '*' for generator function expression function*() {}
+    f.i32_const(0).local_set(PREC)
+    f.local_get(TK).i32_const(TK_STAR).i32_eq().if_()
+    f.i32_const(1).local_set(PREC)
+    advance()
+    peek_tk()
+    f.end()
+    # Optional NFE name (saved for self-binding + fn.name!)
+    f.i32_const(-1).local_set(SYM)
     f.local_get(TK).i32_const(TK_IDENT).i32_eq().if_()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
     advance()
     f.end()
     peek_tk()
@@ -1287,6 +1336,18 @@ def build_parse_expr() -> WasmFunc:
     f.i32_const(1).i32_add()
     f.i32_const(ST_FN_COUNT).local_get(CIDX).i32_const(1).i32_add().i32_store()
     f.drop()
+    f.i32_const(FN_IS_GEN_BASE).local_get(CIDX).i32_add().local_get(PREC).i32_store8()
+    # Save/set NFE self-binding & fn.name
+    f.i32_const(ST_NFE_SYM).i32_load().local_set(OLD_NFE_SYM)
+    f.i32_const(ST_NFE_FN).i32_load().local_set(OLD_NFE_FN)
+    f.local_get(SYM).i32_const(0).i32_ge_s().if_()
+    f.i32_const(ST_NFE_SYM).local_get(SYM).i32_store()
+    f.i32_const(ST_NFE_FN).local_get(CIDX).i32_store()
+    f.i32_const(FN_NAME_STR_BASE).local_get(CIDX).i32_const(2).i32_shl().i32_add()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load()
+    f.call(FN_STR_ALLOC).i32_store()
+    f.end()
     f.i32_const(0).local_set(OP)  # argc
     f.i32_const(ST_IN_FN).i32_const(1).i32_store()
     peek_tk()
@@ -1312,6 +1373,8 @@ def build_parse_expr() -> WasmFunc:
     emit_u16_placeholder(P1)
     f.local_get(CIDX).i32_const(ST_BC_LEN).i32_load().call(FN_LEAF_SET_FN_PC).drop()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
+    f.i32_const(ST_NFE_SYM).local_get(OLD_NFE_SYM).i32_store()
+    f.i32_const(ST_NFE_FN).local_get(OLD_NFE_FN).i32_store()
     f.i32_const(FN_ARGC_BASE).local_get(CIDX).i32_add().i32_const(ST_LOC_COUNT).i32_load().i32_store8()
     emit_u8_const(OP_PUSH_UNDEF)
     emit_u8_const(OP_RET)
@@ -1339,6 +1402,13 @@ def build_parse_expr() -> WasmFunc:
     f.end()
     f.br(1)
     f.end()
+
+    # Class expression: class [Name] [extends Base] { ... }
+    emit_expr_class_expr(
+        f,
+        dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM),
+        emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance,
+    )
 
     # 'this'
     f.local_get(TK).i32_const(TK_THIS).i32_eq().if_()
@@ -1394,31 +1464,12 @@ def build_parse_expr() -> WasmFunc:
         dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM),
         emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance,
     )
-    # new Date(ms)
-    f.local_get(OP).i32_const(4).i32_eq().local_get(BC).i32_load8_u().i32_const(68).i32_eq().i32_and().if_()
-    f.local_get(BC).i32_load8_u().local_set(SYM)
-    peek_tk()
-    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
-    advance()
-    peek_tk()
-    f.local_get(TK).i32_const(TK_RPAREN).i32_eq().if_()
-    emit_u8_const(OP_PUSH_UNDEF)
-    f.else_()
-    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
-    peek_tk()
-    f.end()
-    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
-    advance()
-    f.local_get(SYM).i32_const(78).i32_eq().local_get(SYM).i32_const(68).i32_eq().i32_or().if_()
-    emit_u8_const(OP_TO_NUM)
-    f.else_()
-    f.local_get(SYM).i32_const(83).i32_eq().if_()
-    emit_u8_const(OP_TO_STR)
-    f.else_()
-    emit_u8_const(OP_TO_BOOL)
-    f.end().end()
-    f.br(2)
-    f.end()
+    # new Date(ms) -> boxed Date object with __prim__, valueOf, toString, Symbol.toPrimitive
+    emit_expr_new_date(
+        f,
+        dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM),
+        emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance,
+    )
 
     # new Proxy(target, handler) (len=5,'P'=80) -> OP_NEW_PROXY
     f.local_get(OP).i32_const(5).i32_eq().local_get(BC).i32_load8_u().i32_const(80).i32_eq().i32_and().if_()
@@ -1447,6 +1498,7 @@ def build_parse_expr() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_()
     f.block().loop()
+    emit_u8_const(OP_DUP)
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
     emit_u8_const(OP_ARR_PUSH)
     emit_u8_const(OP_POP)
@@ -1600,14 +1652,34 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(TK).i32_const(TK_IDENT).i32_eq().if_()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
     f.else_()
-    f.local_get(TK).i32_const(TK_NAN).i32_eq().if_()
-    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().i32_const(3).call(FN_INTERN_IDENT).local_set(SYM)
+    f.local_get(TK).i32_const(TK_STR).i32_eq().if_()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(CIDX)
+    f.i32_const(STR_OFF_BASE).local_get(CIDX).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(STR_LEN_BASE).local_get(CIDX).i32_const(2).i32_shl().i32_add().i32_load()
+    f.call(FN_INTERN_IDENT).local_tee(SYM)
+    f.i32_const(0).i32_lt_s().if_().i32_const(-2).ret().end()
     f.else_()
-    f.local_get(TK).i32_const(TK_INF).i32_eq().if_()
-    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().i32_const(8).call(FN_INTERN_IDENT).local_set(SYM)
-    f.else_()
-    f.i32_const(-2).ret()
-    f.end().end().end()
+    f.i32_const(0).local_set(CIDX)
+    for kw_tk, kw_len in (
+        (TK_TRUE, 4), (TK_FALSE, 5), (TK_NULL, 4), (TK_UNDEF, 9),
+        (TK_LET, 3), (TK_VAR, 3), (TK_IF, 2), (TK_ELSE, 4),
+        (TK_WHILE, 5), (TK_RETURN, 6), (TK_FUNCTION, 8), (TK_FOR, 3),
+        (TK_TRY, 3), (TK_CATCH, 5), (TK_THROW, 5), (TK_TYPEOF, 6),
+        (TK_BREAK, 5), (TK_CONTINUE, 8), (TK_NAN, 3), (TK_INF, 8),
+        (TK_THIS, 4), (TK_NEW, 3), (TK_VOID, 4), (TK_CLASS, 5),
+        (TK_EXTENDS, 7), (TK_ASYNC, 5), (TK_AWAIT, 5), (TK_YIELD, 5),
+        (TK_DO, 2), (TK_FINALLY, 7), (TK_CONST, 5), (TK_SWITCH, 6),
+        (TK_CASE, 4), (TK_DEFAULT, 7), (TK_INSTOF, 10), (TK_IN, 2),
+        (TK_EXPORT, 6), (TK_IMPORT, 6), (TK_DELETE, 6),
+    ):
+        f.local_get(TK).i32_const(kw_tk).i32_eq().if_()
+        f.i32_const(kw_len).local_set(CIDX)
+        f.end()
+    f.local_get(CIDX).i32_eqz().if_().i32_const(-2).ret().end()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load()
+    f.local_get(CIDX).call(FN_INTERN_IDENT).local_tee(SYM)
+    f.i32_const(0).i32_lt_s().if_().i32_const(-2).ret().end()
+    f.end().end()
     advance()
     peek_tk()
     emit_parse_obj_accessor(f, C, emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance)
@@ -1649,6 +1721,15 @@ def build_parse_expr() -> WasmFunc:
     f.block().loop()
     peek_tk()
     f.local_get(TK).i32_const(TK_RBRACKET).i32_eq().br_if(1)
+    # Sparse array hole: [,] or [1, , 3]
+    f.local_get(TK).i32_const(TK_COMMA).i32_eq().if_()
+    emit_u8_const(OP_DUP)
+    emit_u8_const(OP_PUSH_UNDEF)
+    emit_u8_const(OP_ARR_PUSH)
+    emit_u8_const(OP_POP)
+    advance()
+    f.br(1)
+    f.end()
     f.local_get(TK).i32_const(TK_SPREAD).i32_eq().if_()
     advance()
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
@@ -1744,7 +1825,7 @@ def build_parse_expr() -> WasmFunc:
         f.br(1)
         f.end()
 
-    # delete obj.prop  OR  delete ident (returns false)
+    # delete obj.prop / delete obj[expr] / delete Array.prototype[expr] / delete ident
     f.local_get(TK).i32_const(TK_DELETE).i32_eq().if_()
     advance()
     peek_tk()
@@ -1753,17 +1834,83 @@ def build_parse_expr() -> WasmFunc:
     advance()
     peek_tk()
     f.local_get(TK).i32_const(TK_DOT).i32_eq().if_()
+    # Check `delete Array.prototype[expr]`
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(5).i32_eq()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(65).i32_eq().i32_and().if_()
+    advance()  # '.'
+    peek_tk()
+    f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
+    advance()  # 'prototype'
+    f.i32_const(ST_ARR_PROTO_OBJ).i32_load().i32_const(0).i32_lt_s().if_()
+    f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).local_set(CIDX)
+    f.i32_const(ST_ARR_PROTO_OBJ).local_get(CIDX).i32_store()
+    for idx_i, ch_i in enumerate(b"iterator"):
+        f.i32_const(TOPRIM_SCRATCH + idx_i).i32_const(ch_i).i32_store8()
+    f.i32_const(TOPRIM_SCRATCH).i32_const(8).call(FN_STR_ALLOC).local_set(OP)
+    f.i32_const(STR_OFF_BASE).local_get(OP).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(8).call(FN_INTERN_IDENT).local_set(OP)
+    f.local_get(CIDX).i32_const(4).i32_shl().local_set(BC)
+    f.i32_const(OBJ_PKEY_BASE).local_get(BC).i32_add().local_get(OP).i32_store8()
+    f.i32_const(OBJ_PTAG_BASE).local_get(BC).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(BC).i32_const(3).i32_shl().i32_add().f64_const(1.0).f64_store()
+    f.i32_const(OBJ_LEN_BASE).local_get(CIDX).i32_const(2).i32_shl().i32_add().i32_const(1).i32_store()
+    for idx_i, ch_i in enumerate(b"__arr_proto__"):
+        f.i32_const(TOPRIM_SCRATCH + idx_i).i32_const(ch_i).i32_store8()
+    f.i32_const(TOPRIM_SCRATCH).i32_const(13).call(FN_STR_ALLOC).local_set(OP)
+    f.i32_const(STR_OFF_BASE).local_get(OP).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(13).call(FN_INTERN_IDENT).local_set(OP)
+    f.i32_const(ST_ARR_PROTO_SYM).local_get(OP).i32_store()
+    f.i32_const(VAR_TAG_BASE).local_get(OP).i32_add().i32_const(TAG_OBJ).i32_store8()
+    f.i32_const(VAR_VAL_BASE).local_get(OP).i32_const(3).i32_shl().i32_add().local_get(CIDX).f64_convert_i32_s().f64_store()
+    f.end()
+    emit_u8_const(OP_LOAD_VAR)
+    emit_u8(lambda: f.i32_const(ST_ARR_PROTO_SYM).i32_load())
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LBRACKET).i32_eq().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RBRACKET).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_REFLECT_DEL)
+    f.else_()
+    emit_u8_const(OP_POP)
+    emit_u8_const(OP_PUSH_TRUE)
+    f.end()
+    f.else_()
     emit_var_op(OP_LOAD_VAR, OP_LOAD_LOC, allow_upv=True)
     advance()
     peek_tk()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
     advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LBRACKET).i32_eq().if_()
+    emit_u8_const(OP_GET_PROP)
+    emit_u8(lambda: f.local_get(SYM))
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RBRACKET).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_REFLECT_DEL)
+    f.else_()
     emit_u8_const(OP_DEL_PROP)
     emit_u8(lambda: f.local_get(SYM))
+    f.end()
+    f.end()
+    f.else_()
+    f.local_get(TK).i32_const(TK_LBRACKET).i32_eq().if_()
+    emit_var_op(OP_LOAD_VAR, OP_LOAD_LOC, allow_upv=True)
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RBRACKET).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_REFLECT_DEL)
     f.else_()
     emit_u8_const(OP_PUSH_FALSE)
-    f.end()
+    f.end().end()
     f.br(1)
     f.end()
 
@@ -1781,7 +1928,7 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(SYM).call(FN_LEAF_FIND_UPVAL).i32_const(0).i32_lt_s().i32_and().i32_or().if_()
     advance()
     emit_u8_const(OP_TYPEOF_VAR)
-    emit_u8(lambda: f.local_get(SYM))
+    emit_u8(lambda: f.local_get(SYM).call(FN_LEX_RESOLVE_SYM))
     f.br(3)
     f.end()
     f.end()
@@ -1798,7 +1945,7 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(SYM).call(FN_LEAF_FIND_UPVAL).i32_const(0).i32_lt_s().i32_and().i32_or().if_()
     f.i32_const(ST_CUR_TOK).local_get(CUR).i32_const(3).i32_add().i32_store()
     emit_u8_const(OP_TYPEOF_VAR)
-    emit_u8(lambda: f.local_get(SYM))
+    emit_u8(lambda: f.local_get(SYM).call(FN_LEX_RESOLVE_SYM))
     f.br(3)
     f.end()
     f.end()
@@ -2407,6 +2554,11 @@ def build_parse_expr() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
+    emit_expr_date_get_time(
+        f,
+        dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM),
+        emit_u8, emit_u8_const,
+    )
     f.br(2)
     f.end()
 

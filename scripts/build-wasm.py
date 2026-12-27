@@ -138,6 +138,15 @@ from engine.mt_pool import (
     build_mt_steal_loop, build_mt_dispatch,
     build_mt_pool_worker, build_mt_selftest, build_mt_pool_shutdown,
 )
+from engine.stdlib_bigint128 import (
+    build_bi_parse, build_bi_neg, build_bi_binop,
+    build_bi_eq, build_bi_to_str, build_bi_to_f64,
+)
+from engine.lex_scope import (
+    build_lex_resolve_sym, build_lex_push_scope, build_lex_pop_scope,
+    build_lex_bind_sym, build_lex_prescan_block,
+)
+from engine.stmt_dstr_rec import build_parse_dstr_pattern, build_stdlib_obj_rest
 from engine.str_esc_unicode import build_str_alloc_esc_unicode
 from engine.vm_toprim_sym_hint import build_stdlib_find_prim_v3
 from engine.rt_float_str import build_leaf_to_string_v2
@@ -378,6 +387,19 @@ def main():
         ("mt_pool_worker",       build_mt_pool_worker(False),  0),  # (i32) -> i32
         ("mt_selftest_parallel_vm", build_mt_selftest(False),  5),  # () -> i32
         ("mt_pool_shutdown",     build_mt_pool_shutdown(False), 5), # () -> i32
+        ("bi_parse",             build_bi_parse(),             4),  # (i32, i32) -> i32
+        ("bi_neg",               build_bi_neg(),               0),  # (i32) -> i32
+        ("bi_binop",             build_bi_binop(),             3),  # (i32, i32, i32) -> i32
+        ("bi_eq",                build_bi_eq(),                4),  # (i32, i32) -> i32
+        ("bi_to_str",            build_bi_to_str(),            0),  # (i32) -> i32
+        ("bi_to_f64",            build_bi_to_f64(),            7),  # (i32) -> f64
+        ("lex_resolve_sym",      build_lex_resolve_sym(),      0),  # (i32) -> i32
+        ("lex_push_scope",       build_lex_push_scope(),       5),  # () -> i32
+        ("lex_pop_scope",        build_lex_pop_scope(),        5),  # () -> i32
+        ("lex_bind_sym",         build_lex_bind_sym(),         0),  # (i32) -> i32
+        ("lex_prescan_block",    build_lex_prescan_block(),    4),  # (i32, i32) -> i32
+        ("parse_dstr_pat",       build_parse_dstr_pattern(),   0),  # (i32) -> i32
+        ("stdlib_obj_rest",      build_stdlib_obj_rest(),      4),  # (i32, i32) -> i32
     ]
 
     types = [

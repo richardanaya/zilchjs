@@ -12,6 +12,7 @@ from .layout import (
     EXC_CSP_BASE,
     EXC_BP_BASE,
     FN_STDLIB_NEW_ERROR,
+    FN_BI_BINOP,
     OP_ADD,
     OP_SUB,
     OP_MUL,
@@ -23,6 +24,14 @@ from .stmt_finally import emit_vm_throw_fin_hook
 # Error kind constants matching build_stdlib_new_error() in stdlib_object.py:
 # 0="Error", 1="TypeError", 2="RangeError", 3="ReferenceError", 4="SyntaxError", 5="URIError"
 ERR_KIND_RANGE_ERROR = 2
+
+_OP_KIND_MAP = {
+    OP_ADD: 0,
+    OP_SUB: 1,
+    OP_MUL: 2,
+    OP_DIV: 3,
+    OP_MOD: 4,
+}
 
 
 def _emit_throw_range_error(f: WasmFunc, L: dict) -> None:
@@ -70,11 +79,11 @@ def emit_vm_bigint_binop(f: WasmFunc, L: dict, op_code: int, br_dispatch) -> Non
     """Emit BigInt fast-path for binary arithmetic opcodes (OP_ADD..OP_MOD).
 
     Handles `TA == TAG_BIGINT && TB == TAG_BIGINT`:
-      - Stores the result with tag `TAG_BIGINT` at stack slot `RESI`.
-      - For `OP_DIV`, truncates the quotient toward zero (`f64.trunc`) and
-        throws `RangeError` (`ERR_KIND = 2`) if `VB == 0.0`.
-      - For `OP_MOD`, computes `VA - trunc(VA / VB) * VB` and throws
-        `RangeError` (`ERR_KIND = 2`) if `VB == 0.0`.
+      - Calls `FN_BI_BINOP(i32(VA), i32(VB), op_kind)` where
+        `op_kind`: `0=OP_ADD, 1=OP_SUB, 2=OP_MUL, 3=OP_DIV, 4=OP_MOD`.
+      - If result `< 0` (division/modulo by zero), throws `RangeError`
+        (`FN_STDLIB_NEW_ERROR(2, TAG_UNDEF, 0.0)`) via the VM unwind sequence.
+      - Otherwise stores `(TAG_BIGINT, f64(res_id))` at stack slot `RESI`.
       - Invokes `br_dispatch()` (when not `None`) at nesting depth +1 (inside
         the `if (TA == TAG_BIGINT && TB == TAG_BIGINT)` block).
 
@@ -85,45 +94,32 @@ def emit_vm_bigint_binop(f: WasmFunc, L: dict, op_code: int, br_dispatch) -> Non
       - `br_dispatch`: zero-arg callable emitting the branch to `$dispatch` from
         inside the BigInt `if_()` block (depth +1 from caller), or `None`.
     """
-    if op_code not in (OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_MOD):
+    if op_code not in _OP_KIND_MAP:
         raise ValueError(f"Unsupported BigInt binary opcode: {op_code}")
 
+    op_kind = _OP_KIND_MAP[op_code]
     TA = L["TA"]
     TB = L["TB"]
     VA = L["VA"]
     VB = L["VB"]
     RESI = L["RESI"]
+    K = L["K"]
 
     f.local_get(TA).i32_const(TAG_BIGINT).i32_eq()
     f.local_get(TB).i32_const(TAG_BIGINT).i32_eq()
     f.i32_and().if_()
 
-    if op_code in (OP_DIV, OP_MOD):
-        f.local_get(VB).f64_const(0.0).f64_eq().if_()
-        _emit_throw_range_error(f, L)
-        f.else_()
-        f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BIGINT).i32_store8()
-        f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
-        if op_code == OP_DIV:
-            # Truncate toward zero and normalize -0.0 to +0.0
-            f.local_get(VA).local_get(VB).f64_div().f64_trunc().f64_const(0.0).f64_add()
-        else:
-            # Remainder: VA - trunc(VA / VB) * VB, normalized for -0.0
-            f.local_get(VA)
-            f.local_get(VA).local_get(VB).f64_div().f64_trunc()
-            f.local_get(VB).f64_mul().f64_sub().f64_const(0.0).f64_add()
-        f.f64_store()
-        f.end()
-    else:
-        f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BIGINT).i32_store8()
-        f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
-        if op_code == OP_ADD:
-            f.local_get(VA).local_get(VB).f64_add()
-        elif op_code == OP_SUB:
-            f.local_get(VA).local_get(VB).f64_sub()
-        elif op_code == OP_MUL:
-            f.local_get(VA).local_get(VB).f64_mul()
-        f.f64_store()
+    f.local_get(VA).i32_trunc_f64_s()
+    f.local_get(VB).i32_trunc_f64_s()
+    f.i32_const(op_kind)
+    f.call(FN_BI_BINOP).local_tee(K)
+    f.i32_const(0).i32_lt_s().if_()
+    _emit_throw_range_error(f, L)
+    f.else_()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BIGINT).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
+    f.local_get(K).f64_convert_i32_s().f64_store()
+    f.end()
 
     if br_dispatch is not None:
         br_dispatch()

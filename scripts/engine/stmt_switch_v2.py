@@ -49,6 +49,11 @@ def emit_switch_stmt(f: WasmFunc, TK, CUR, SYM, P1, P2, BC, LPC, ARGC, PSYM, pee
     peek_tk()
     f.local_get(TK).i32_const(TK_LBRACE).i32_ne().if_().i32_const(-2).ret().end()
     advance()
+    # Lexical block scope for switch CaseBlock (pre-scan lexical decls so case/default probes see inner bindings!)
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.call(FN_LEX_PUSH_SCOPE).drop()
+    f.i32_const(ST_CUR_TOK).i32_load().i32_const(1).call(FN_LEX_PRESCAN_BLOCK).drop()
+    f.end()
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
     f.i32_const(-1).local_set(LPC)   # fallthrough jump patch pos (-1 if none)
     f.i32_const(-1).local_set(PSYM)  # default: body PC (-1 if none)
@@ -114,6 +119,9 @@ def emit_switch_stmt(f: WasmFunc, TK, CUR, SYM, P1, P2, BC, LPC, ARGC, PSYM, pee
     f.i32_const(-2).ret()
     f.end().end()
     advance()  # consume '}'
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().if_()
+    f.call(FN_LEX_POP_SCOPE).drop()
+    f.end()
     # End of case-test chain: if default: was seen, jump to its body
     f.local_get(PSYM).i32_const(0).i32_ge_s().if_()
     emit_u8_const(OP_JMP)

@@ -55,7 +55,7 @@ _OPS_LEN3_NON = frozenset({
 _OPS_LEN2 = frozenset({
     26, 27, 31, 36, 37, 38, 43, 44, 51, 52, 53, 54, 55, 56, 58, 60,
     62, 63, 64, 65, 68, 95, 96, 98, 116, 125, 127, 132, 134, 137, 141, 147,
-    148, 149, 156, 167, 180, 181, 193, 199, 205, 208, 222,
+    148, 149, 156, 167, 180, 181, 193, 199, 205, 208, 222, 228,
 })
 
 
@@ -99,7 +99,7 @@ def build_opt_peephole() -> WasmFunc:
     START_PC, END_PC, PC, OP, TGT, I, CNT, TMP0, TMP1, TMP2, TMP3 = range(11)
 
     max_op = max(
-        225,
+        232,
         OP_S_LT_VN_JF,
         OP_S_INC_VN,
         OP_S_ADD_VV_RES,

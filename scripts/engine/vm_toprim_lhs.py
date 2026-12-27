@@ -1,9 +1,10 @@
 """Standalone VM helper for LHS ToPrimitive (valueOf / toString) in binary ops."""
 
 from .wasm_emit import WasmFunc
-from .layout import TAG_OBJ, FN_STDLIB_FIND_PRIM_METHOD
+from .layout import TAG_OBJ, TAG_FN, FN_STDLIB_FIND_PRIM_METHOD
 from .vm_toprim_sym_hint import emit_vm_prim_call_with_hint
 from .vm_toprim_fallback import emit_vm_toprim_mark_phase
+from .vm_fn_props import emit_vm_fn_find_prim
 
 NUM_OPS = 210
 
@@ -22,7 +23,7 @@ def emit_vm_binop_lhs_toprim(
     num_ops: int = NUM_OPS,
     hint: str = "number",
 ):
-    """Emit LHS ToPrimitive check for binary opcodes (OP_SUB, OP_MUL, OP_DIV, OP_MOD, OP_LT..OP_GE).
+    """Emit LHS ToPrimitive check for binary opcodes (OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_MOD, OP_LT..OP_GE).
 
     Preconditions:
       - `SP` has been decremented by 1 and points at the RHS stack slot.
@@ -31,11 +32,16 @@ def emit_vm_binop_lhs_toprim(
       - `TB, VB` hold the RHS tag and raw f64 payload (before `FN_LEAF_TO_NUMBER`).
       - `PC` has already advanced past the 1-byte opcode (so `ret_pc_delta=-1` re-executes it).
 
-    If `TA == TAG_OBJ` and `FN_STDLIB_FIND_PRIM_METHOD(obj_id, prefer_str)` returns a callable
-    method (`>= 0`), saves `(TB, VB)` into the per-frame LHS scratch slot at `CSP`, pushes a
-    0-arg VM frame via `emit_vm_prim_call(f, L, RESI, PSYM, ARGC, ret_pc_delta=-1)` so the
-    return value lands in the LHS slot (`RESI`) and the binary opcode re-runs, then branches
-    directly to `$dispatch` (`br(num_ops - op_num + 2)`).
+    Handles both `TAG_OBJ` (via `FN_STDLIB_FIND_PRIM_METHOD`) and `TAG_FN` (via
+    `emit_vm_fn_find_prim`). If a callable method (`PSYM >= 0`) is found, saves
+    `(TB, VB)` into the per-frame LHS scratch slot at `CSP`, marks ToPrimitive
+    phase/hint, pushes a VM call frame via `emit_vm_prim_call_with_hint` so the
+    return value lands in the LHS slot (`RESI`) and the binary opcode re-runs,
+    then branches directly to `$dispatch` (`br(num_ops - op_num + 2)`).
+
+    For `OP_ADD` (`op_num == 9`), `vm.py` checks RHS `TAG_OBJ` inline without
+    calling `emit_vm_binop_rhs_toprim`, so this helper also handles RHS `TAG_FN`
+    when `op_num == 9` (after LHS checks fall through).
 
     Pair with `emit_vm_binop_lhs_ret_hook(f, L, push_val)` in `OP_RET` right after pushing
     the return value so the saved RHS is restored on top of the LHS primitive before the
@@ -65,11 +71,38 @@ def emit_vm_binop_lhs_toprim(
     f.i32_const(LHS_SAVED_RTAG_BASE).local_get(CSP).i32_add().local_get(TB).i32_store8()
     f.i32_const(LHS_SAVED_RVAL_BASE).local_get(CSP).i32_const(3).i32_shl().i32_add()
     f.local_get(VB).f64_store()
-    # Invoke valueOf/toString with return landing in LHS slot (RESI) and PC -= 1
-    emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=prefer_str_expr, phase=1)
+    # Invoke Symbol.toPrimitive/valueOf/toString with return landing in LHS slot (RESI) and PC -= 1
+    emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=prefer_str_expr, phase=1, hint=hint)
     emit_vm_prim_call_with_hint(f, L, RESI, PSYM, ARGC, hint=hint, ret_pc_delta=-1)
     f.br(num_ops - op_num + 2)
     f.end().end()
+
+    # LHS TAG_FN own valueOf / toString
+    f.local_get(TA).i32_const(TAG_FN).i32_eq().if_()
+    f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)
+    emit_vm_fn_find_prim(f, L, ARGC, prefer_str_expr)
+    f.local_get(PSYM).i32_const(0).i32_ge_s().if_()
+    f.i32_const(LHS_SAVED_FLAG_BASE).local_get(CSP).i32_add().i32_const(1).i32_store8()
+    f.i32_const(LHS_SAVED_RTAG_BASE).local_get(CSP).i32_add().local_get(TB).i32_store8()
+    f.i32_const(LHS_SAVED_RVAL_BASE).local_get(CSP).i32_const(3).i32_shl().i32_add()
+    f.local_get(VB).f64_store()
+    emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=prefer_str_expr, phase=1, hint=hint, is_fn=True)
+    emit_vm_prim_call_with_hint(f, L, RESI, PSYM, ARGC, hint=hint, ret_pc_delta=-1, this_tag=TAG_FN)
+    f.br(num_ops - op_num + 2)
+    f.end().end()
+
+    # OP_ADD (op 9) in vm.py handles RHS TAG_OBJ inline without calling emit_vm_binop_rhs_toprim,
+    # so handle RHS TAG_FN here after LHS ToPrimitive has completed or fallen through.
+    if op_num == 9:
+        SP = L["SP"]
+        f.local_get(TB).i32_const(TAG_FN).i32_eq().if_()
+        f.local_get(VB).i32_trunc_f64_s().local_set(ARGC)
+        emit_vm_fn_find_prim(f, L, ARGC, prefer_str_expr)
+        f.local_get(PSYM).i32_const(0).i32_ge_s().if_()
+        emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=prefer_str_expr, phase=1, hint=hint, is_fn=True)
+        emit_vm_prim_call_with_hint(f, L, SP, PSYM, ARGC, hint=hint, ret_pc_delta=-1, this_tag=TAG_FN)
+        f.br(num_ops - op_num + 2)
+        f.end().end()
 
 
 def emit_vm_binop_lhs_ret_hook(f: WasmFunc, L: dict, push_val):

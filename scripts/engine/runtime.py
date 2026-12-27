@@ -11,6 +11,9 @@ def build_leaf_strict_eq() -> WasmFunc:
     f.local_get(0).i32_const(TAG_STR).i32_eq().if_()
     f.local_get(1).i32_trunc_f64_s().local_get(3).i32_trunc_f64_s().call(FN_STR_EQ).ret()
     f.end()
+    f.local_get(0).i32_const(TAG_BIGINT).i32_eq().if_()
+    f.local_get(1).i32_trunc_f64_s().local_get(3).i32_trunc_f64_s().call(FN_BI_EQ).ret()
+    f.end()
     f.local_get(1).local_get(3).f64_eq()
     return f
 
@@ -36,8 +39,11 @@ def build_leaf_to_number() -> WasmFunc:
     f.local_get(0).i32_const(TAG_STR).i32_eq().if_(F64)
     f.local_get(1).i32_trunc_f64_s().call(FN_LEAF_STR_TO_NUM)
     f.else_()
+    f.local_get(0).i32_const(TAG_BIGINT).i32_eq().if_(F64)
+    f.local_get(1).i32_trunc_f64_s().call(FN_BI_TO_F64)
+    f.else_()
     f.local_get(1)
-    f.end().end().end()
+    f.end().end().end().end()
     return f
 
 def build_leaf_loose_eq() -> WasmFunc:
@@ -606,10 +612,14 @@ def build_heap_alloc() -> WasmFunc:
 
 
 def build_rt_is_truthy() -> WasmFunc:
-    """rt_is_truthy(tag: i32, val: f64) -> i32: full JS ToBoolean ('' is falsy; objects/arrays/fns always truthy)."""
-    f = WasmFunc([I32, F64], [I32], [])
+    """rt_is_truthy(tag: i32, val: f64) -> i32: full JS ToBoolean ('' and 0n are falsy; objects/arrays/fns always truthy)."""
+    f = WasmFunc([I32, F64], [I32], [(1, I32)])
     f.local_get(0).i32_const(TAG_STR).i32_eq().if_()
     f.i32_const(STR_LEN_BASE).local_get(1).i32_trunc_f64_s().i32_const(2).i32_shl().i32_add().i32_load().i32_const(0).i32_ne().ret()
+    f.end()
+    f.local_get(0).i32_const(TAG_BIGINT).i32_eq().if_()
+    f.local_get(1).i32_trunc_f64_s().i32_const(3).i32_shl().local_tee(2)
+    f.i64_load(off=BI_LO_BASE).local_get(2).i64_load(off=BI_HI_BASE).i64_or().i64_eqz().i32_eqz().ret()
     f.end()
     f.local_get(0).i32_const(TAG_ARR).i32_ge_s().if_()
     f.i32_const(1).ret()

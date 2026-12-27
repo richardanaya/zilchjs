@@ -402,6 +402,18 @@
     { "expr": "function sq(x) { return x * x; } let a = Parallel.map(sq, 6); a.length === 6 && a[0] === 0 && a[5] === 25 && Parallel.reduce(sq, 6) === 55", "expect": true },
     { "expr": "function sumC(s, e) { let acc = 0; for (let i = s; i < e; i = i + 1) { acc = acc + i; } return acc; } Parallel.for(0, 1000, sumC)", "expect": 499500 },
     { "expr": "let sab = new SharedArrayBuffer(64); let ia = new Int32Array(sab); function w(tid, n) { Atomics.add(ia, 0, tid + 1); return tid * 10; } Parallel.spawn(w, 4) === 60 && ia[0] === 10", "expect": true },
-    { "expr": "Parallel.threads() >= 1", "expect": true }
+    { "expr": "Parallel.threads() >= 1", "expect": true },
+    { "expr": "let a = 1_000_000_000_000_000_000_000n; let b = 0x10_0000_0000_0000_0000n; (a + 1n) - a === 1n && (b * 2n) / 2n === b && Boolean(0n) === false && Boolean(1n) === true", "expect": true },
+    { "expr": "let out = 0; for (let { a: [x, , [y = 10]], ...r } = { a: [1, 2, []], b: 3, c: 4 }; out === 0; ) { out = x + y + r.b + r.c; } out", "expect": 18 },
+    { "expr": "let x = \"outer\"; { let x = \"inner\"; } let r = x; switch (1) { case 1: { let x = \"sw\"; r = r + \"|\" + x; } } r + \"|\" + x", "expect": "outer|sw|outer" },
+    { "expr": "let d = new Date(0); (d + 1) === (d.toString() + \"1\") && d.getTime() === 0 && (d - 0) === 0", "expect": true },
+    { "expr": "let C = class { static foo() { return 42; } }; let D = class Named {}; C.foo() === 42 && D.name === \"Named\"", "expect": true },
+    { "expr": "let f1, f2, g1, c1; for (let [a = function() {}, b = () => {}, c = function*() {}, d = class {}] = []; !f1; ) { f1 = a.name; f2 = b.name; g1 = c.name; c1 = d.name; } f1 + \"|\" + f2 + \"|\" + g1 + \"|\" + c1", "expect": "a|b|c|d" },
+    { "expr": "let i = 0; let closed = 0; let it = { [Symbol.iterator]: function() { return { next: function() { i = i + 1; return { value: i * 10, done: false }; }, return: function() { closed = closed + 1; return {}; } }; } }; let res = 0; for (let [a, , b] = it; res === 0; ) { res = a + b; } res * 10 + closed", "expect": 401 },
+    { "expr": "Array.prototype[Symbol.iterator] = function*() { yield this[0] + 10; yield 42; }; let out = 0; for (let [x, y] = [5, 9]; out === 0; ) { out = x + y; } out", "expect": 57 },
+    { "expr": "let err = 0; try { eval(\"01_2\"); } catch (e) { err = 1; } err", "expect": 1 },
+    { "expr": "/\\u{1f600}/u.test(\"😀\") && /\\u212a/iu.test(\"k\") && /^b/my.flags === \"my\" && /\\k<a>(?<a>x)/.test(\"x\")", "expect": true },
+    { "expr": "let o = { [Symbol.toPrimitive]: function(hint) { return hint === \"number\" ? 40 : \"hi\"; } }; (o + 2) === \"hi2\" && (o - 2) === 38 && (o * 2) === 80", "expect": true },
+    { "expr": "let fn = function self(n) { return n <= 1 ? 1 : n * self(n - 1); }; fn(5) === 120 && fn.name === \"self\"", "expect": true }
   ]
 }
