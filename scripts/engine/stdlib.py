@@ -297,3 +297,31 @@ def build_stdlib_str_replace() -> WasmFunc:
     f.i32_const(ST_STR_COUNT).local_get(NID).i32_const(1).i32_add().i32_store()
     f.local_get(NID)
     return f
+
+
+def build_stdlib_arr_reverse() -> WasmFunc:
+    """stdlib_arr_reverse(arr_id: i32) -> i32: in-place reverse of DOD array."""
+    # params: 0=arr; locals: 1=lo, 2=hi, 3=off, 4=tt; f64: 5=tv
+    f = WasmFunc([I32], [I32], [(4, I32), (1, F64)])
+    ARR, LO, HI, OFF, TT, TV = range(6)
+    f.i32_const(ARR_OFF_BASE).local_get(ARR).i32_const(2).i32_shl().i32_add().i32_load().local_set(OFF)
+    f.i32_const(0).local_set(LO)
+    f.i32_const(ARR_LEN_BASE).local_get(ARR).i32_const(2).i32_shl().i32_add().i32_load().i32_const(1).i32_sub().local_set(HI)
+    f.block().loop()
+    f.local_get(LO).local_get(HI).i32_ge_s().br_if(1)
+    # Swap tags
+    f.i32_const(ARR_ETAG_BASE).local_get(OFF).local_get(LO).i32_add().i32_add().i32_load8_u().local_set(TT)
+    f.i32_const(ARR_ETAG_BASE).local_get(OFF).local_get(LO).i32_add().i32_add()
+    f.i32_const(ARR_ETAG_BASE).local_get(OFF).local_get(HI).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(ARR_ETAG_BASE).local_get(OFF).local_get(HI).i32_add().i32_add().local_get(TT).i32_store8()
+    # Swap values
+    f.i32_const(ARR_EVAL_BASE).local_get(OFF).local_get(LO).i32_add().i32_const(3).i32_shl().i32_add().f64_load().local_set(TV)
+    f.i32_const(ARR_EVAL_BASE).local_get(OFF).local_get(LO).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(ARR_EVAL_BASE).local_get(OFF).local_get(HI).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.i32_const(ARR_EVAL_BASE).local_get(OFF).local_get(HI).i32_add().i32_const(3).i32_shl().i32_add().local_get(TV).f64_store()
+    f.local_get(LO).i32_const(1).i32_add().local_set(LO)
+    f.local_get(HI).i32_const(1).i32_sub().local_set(HI)
+    f.br(0)
+    f.end().end()
+    f.local_get(ARR)
+    return f

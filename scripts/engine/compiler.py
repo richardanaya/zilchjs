@@ -220,8 +220,14 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(CIDX).i32_const(99).i32_eq().if_()
     emit_u8_const(2)
     f.else_()
-    emit_u8_const(3)
-    f.end().end().end()
+    f.local_get(CIDX).i32_const(116).i32_eq().if_()  # trunc -> 4
+    emit_u8_const(4)
+    f.else_()
+    f.local_get(CIDX).i32_const(114).i32_eq().if_()  # round -> 5
+    emit_u8_const(5)
+    f.else_()
+    emit_u8_const(3)  # sqrt -> 3
+    f.end().end().end().end().end()
     f.end()
     f.br(2)
     f.end()
@@ -904,6 +910,18 @@ def build_parse_expr() -> WasmFunc:
     emit_u8(lambda: f.local_get(P1).i32_const(0xFF).i32_and())
     emit_u8(lambda: f.local_get(P1).i32_const(8).i32_shr_u().i32_const(0xFF).i32_and())
     patch_u16(P2)
+    f.br(2)
+    f.end()
+
+    # .reverse() (len=7,'r'=114, followed by '()')
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(7).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(114).i32_eq().i32_and()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().i32_const(TK_RPAREN).i32_eq().i32_and().if_()
+    advance()
+    peek_tk()
+    advance()
+    emit_u8_const(OP_ARR_REVERSE)
     f.br(2)
     f.end()
 

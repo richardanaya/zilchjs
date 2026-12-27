@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 104  # opcodes 0..103
+    NUM_OPS = 105  # opcodes 0..104
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1033,8 +1033,14 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(2).i32_eq().if_(F64)
     f.local_get(VA).f64_ceil()
     f.else_()
+    f.local_get(IDX).i32_const(4).i32_eq().if_(F64)
+    f.local_get(VA).f64_trunc()
+    f.else_()
+    f.local_get(IDX).i32_const(5).i32_eq().if_(F64)
+    f.local_get(VA).f64_const(0.5).f64_add().f64_floor()
+    f.else_()
     f.local_get(VA).f64_sqrt()
-    f.end().end().end()
+    f.end().end().end().end().end()
     f.f64_store()
     br_dispatch(64)
 
@@ -1683,6 +1689,13 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(VA).f64_const(float("-inf")).f64_ne().i32_and().f64_convert_i32_s().local_set(VA)
     push_val(lambda: f.i32_const(TAG_BOOL), lambda: f.local_get(VA))
     br_dispatch(103)
+
+    # 104: OP_ARR_REVERSE (arr -> reverses in-place, leaves arr on stack)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_ARR_REVERSE).drop()
+    br_dispatch(104)
 
     # $default (unknown opcode)
     f.end()
