@@ -60,6 +60,8 @@ from engine.stdlib_math_extra4 import (
 from engine.stdlib_uri import build_stdlib_encode_uri_comp, build_stdlib_decode_uri_comp
 from engine.stdlib_base64 import build_stdlib_btoa, build_stdlib_atob
 from engine.stdlib_num_extra import build_leaf_num_is_int, build_leaf_num_is_safe_int
+from engine.stdlib_arr_extra4 import build_stdlib_arr_to_spliced
+from engine.stdlib_str_extra3 import build_stdlib_str_from_codepoint
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -167,6 +169,8 @@ def main():
         ("stdlib_atob",          build_stdlib_atob(),           0),   # (i32) -> i32
         ("leaf_num_is_int",      build_leaf_num_is_int(),       1),   # (i32, f64) -> i32
         ("leaf_num_is_safe",     build_leaf_num_is_safe_int(),  1),   # (i32, f64) -> i32
+        ("stdlib_arr_tosplice",  build_stdlib_arr_to_spliced(), 3),   # (i32, i32, i32) -> i32
+        ("stdlib_str_from_cp",   build_stdlib_str_from_codepoint(), 0), # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

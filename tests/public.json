@@ -278,6 +278,8 @@
     { "expr": "Math.abs(Math.atan2(1, 1) - Math.PI / 4) < 0.0001 && Math.abs(Math.asin(1) - Math.PI / 2) < 0.0001 && Math.abs(Math.acos(0) - Math.PI / 2) < 0.0001", "expect": true },
     { "expr": "let e = encodeURIComponent(\"hello world&a=1\"); e + \"|\" + decodeURIComponent(e)", "expect": "hello%20world%26a%3D1|hello world&a=1" },
     { "expr": "let b = btoa(\"zerolang\"); b + \"|\" + atob(b)", "expect": "emVyb2xhbmc=|zerolang" },
-    { "expr": "Number.isInteger(42) && !Number.isInteger(4.2) && Number.isSafeInteger(9007199254740991) && !Number.isSafeInteger(9007199254740992)", "expect": true }
+    { "expr": "Number.isInteger(42) && !Number.isInteger(4.2) && Number.isSafeInteger(9007199254740991) && !Number.isSafeInteger(9007199254740992)", "expect": true },
+    { "expr": "let a = [1, 2, 3, 4]; let b = a.toSpliced(1, 2); a.join(\",\") + \"|\" + b.join(\",\")", "expect": "1,2,3,4|1,4" },
+    { "expr": "String.fromCodePoint(65) + String.fromCodePoint(90)", "expect": "AZ" }
   ]
 }

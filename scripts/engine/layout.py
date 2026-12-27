@@ -324,6 +324,8 @@ OP_MATH_ATAN2  = 146 # (y, x) -> Math.atan2(y, x)
 OP_URI_COMP    = 147 # + u8 is_decode (0=encodeURIComponent, 1=decodeURIComponent)
 OP_BASE64      = 148 # + u8 is_decode (0=btoa, 1=atob)
 OP_NUM_PRED    = 149 # + u8 is_safe (0=Number.isInteger, 1=Number.isSafeInteger)
+OP_ARR_TOSPLICE = 150 # (arr, start, del_count) -> new spliced array (non-mutating)
+OP_FROM_CP     = 151 # (cp) -> UTF-8 string from code point
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -420,10 +422,12 @@ FN_STDLIB_BTOA          = 90
 FN_STDLIB_ATOB          = 91
 FN_LEAF_NUM_IS_INT      = 92
 FN_LEAF_NUM_IS_SAFE     = 93
-FN_LEX                  = 94
-FN_PARSE_EXPR           = 95
-FN_PARSE_STMT           = 96
-FN_VM_EXEC              = 97
-FN_EVAL                 = 98
+FN_STDLIB_ARR_TOSPLICE  = 94
+FN_STDLIB_STR_FROM_CP   = 95
+FN_LEX                  = 96
+FN_PARSE_EXPR           = 97
+FN_PARSE_STMT           = 98
+FN_VM_EXEC              = 99
+FN_EVAL                 = 100
 
 
