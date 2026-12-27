@@ -1686,10 +1686,18 @@ def build_vm_exec() -> WasmFunc:
     f.end().end()
     br_dispatch(89)
 
-    # 90: OP_STR_SPLIT (str, sep_1char -> Array of substrings)
+    # 90: OP_STR_SPLIT (str, sep_1char or RegExp -> Array of substrings)
     f.end()
     pop_a()  # VA = sep str_id
-    f.i32_const(STR_OFF_BASE).local_get(VA).i32_trunc_f64_s().i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().i32_load8_u().local_set(TA)  # sep byte
+    f.local_get(VA).i32_trunc_f64_s().local_tee(K).call(FN_STDLIB_REGEX_SPLIT_FLAGS).if_()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).call(FN_STDLIB_STR_SPLIT_RE).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    f.br(NUM_OPS - 90 + 1)
+    f.end()
+    f.i32_const(STR_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().i32_load8_u().local_set(TA)  # sep byte
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)  # src str_id
     f.i32_const(STR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_set(PSYM)  # start
@@ -2169,11 +2177,14 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(120)
 
-    # 121: OP_ARR_FILL (arr, val -> fills all elements with val, leaves arr on stack)
+    # 121: OP_ARR_FILL (arr/TypedArray, val -> fills all elements with val, leaves receiver on stack)
     f.end()
     pop_a()  # TA, VA = fill val
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_F32ARR).i32_eq().if_()
+    f.local_get(ARGC).local_get(VA).call(FN_STDLIB_TA_FILL).drop()
+    f.else_()
     f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
     f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(PSYM)
     f.i32_const(0).local_set(K)
@@ -2184,6 +2195,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(K).i32_const(1).i32_add().local_set(K)
     f.br(0)
     f.end().end()
+    f.end()
     br_dispatch(121)
 
     # 122: OP_OBJ_IS (a, b -> bool: SameValue, NaN === NaN is true)

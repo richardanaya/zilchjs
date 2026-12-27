@@ -577,10 +577,12 @@ FN_STDLIB_SET_CLEAR        = 154
 FN_STDLIB_DEEP_CLONE       = 155
 FN_STDLIB_PROMISE_ALL_SETTLED = 156
 FN_STDLIB_PROMISE_RACE     = 157
-FN_LEX                     = 158
-FN_PARSE_EXPR              = 159
-FN_PARSE_STMT              = 160
-FN_VM_EXEC                 = 161
-FN_EVAL                    = 162
+FN_STDLIB_TA_FILL          = 158
+FN_STDLIB_STR_SPLIT_RE     = 159
+FN_LEX                     = 160
+FN_PARSE_EXPR              = 161
+FN_PARSE_STMT              = 162
+FN_VM_EXEC                 = 163
+FN_EVAL                    = 164
 
 

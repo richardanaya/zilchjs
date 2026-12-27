@@ -364,6 +364,8 @@
     { "expr": "let s = new Set([1, 2, 3]); s.clear(); s.length", "expect": 0 },
     { "expr": "let o = { a: { b: [1, 2] } }; let c = structuredClone(o); c.a.b[0] = 99; o.a.b[0] === 1 && c.a.b[0] === 99", "expect": true },
     { "expr": "let r = await Promise.allSettled([Promise.resolve(42), 7]); r[0].status === \"fulfilled\" && r[0].value === 42 && r[1].value === 7", "expect": true },
-    { "expr": "await Promise.race([Promise.resolve(42), Promise.resolve(99)])", "expect": 42 }
+    { "expr": "await Promise.race([Promise.resolve(42), Promise.resolve(99)])", "expect": 42 },
+    { "expr": "let a = new Int32Array(4); a.fill(7); a[0] + a[3]", "expect": 14 },
+    { "expr": "\"a1b2c\".split(/[0-9]/g).join(\"-\")", "expect": "a-b-c" }
   ]
 }
