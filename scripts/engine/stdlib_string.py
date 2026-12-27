@@ -948,3 +948,211 @@ def build_stdlib_num_to_exp() -> WasmFunc:
 
     f.i32_const(SCRATCH_BUF).local_get(LEN).call(FN_STR_ALLOC)
     return f
+
+
+# --- from stdlib_parse_int.py ---
+def build_stdlib_parse_int() -> WasmFunc:
+    """(str_id: i32, radix: i32) -> f64
+
+    ECMA-262 parseInt(string, radix):
+    - Skips leading whitespace via FN_LEAF_IS_WS.
+    - Handles optional '+' or '-' sign.
+    - If radix == 0: detects '0x'/'0X' -> radix 16 (advances 2), else radix 10.
+    - If radix == 16 and starts with '0x'/'0X': advances 2.
+    - If radix < 2 or radix > 36: returns NaN.
+    - Parses digits in base radix; returns NaN if no digits parsed.
+    - Applies sign and returns f64 result.
+    """
+    # params: 0=str_id, 1=radix
+    # locals: 2=ptr, 3=end, 4=neg, 5=c, 6=d, 7=ndigits (i32); 8=acc (f64)
+    f = WasmFunc([I32, I32], [F64], [(6, I32), (1, F64)])
+
+    # ptr = STR_DATA_BASE + STR_OFF_BASE[str_id]
+    f.local_get(0).i32_const(2).i32_shl().i32_load(STR_OFF_BASE)
+    f.i32_const(STR_DATA_BASE).i32_add().local_tee(2)
+
+    # end = ptr + STR_LEN_BASE[str_id]
+    f.local_get(0).i32_const(2).i32_shl().i32_load(STR_LEN_BASE)
+    f.i32_add().local_set(3)
+
+    # Skip leading whitespace
+    f.block().loop()
+    f.local_get(2).local_get(3).i32_ge_s().br_if(1)
+    f.local_get(2).i32_load8_u().call(FN_LEAF_IS_WS).i32_eqz().br_if(1)
+    f.local_get(2).i32_const(1).i32_add().local_set(2)
+    f.br(0)
+    f.end().end()
+
+    # Optional '+' (43) or '-' (45)
+    f.local_get(2).local_get(3).i32_lt_s().if_()
+    f.local_get(2).i32_load8_u().local_tee(5)
+    f.i32_const(45).i32_eq().if_()
+    f.i32_const(1).local_set(4)
+    f.local_get(2).i32_const(1).i32_add().local_set(2)
+    f.else_()
+    f.local_get(5).i32_const(43).i32_eq().if_()
+    f.local_get(2).i32_const(1).i32_add().local_set(2)
+    f.end()
+    f.end()
+    f.end()
+
+    # Handle radix == 0 or radix == 16 with "0x" / "0X"
+    f.local_get(1).i32_eqz().if_()
+    # radix == 0: check for "0x" / "0X"
+    f.local_get(2).i32_const(1).i32_add().local_get(3).i32_lt_s().if_()
+    f.local_get(2).i32_load8_u().i32_const(48).i32_eq().if_()
+    f.local_get(2).i32_const(1).i32_add().i32_load8_u().local_tee(5)
+    f.i32_const(120).i32_eq()
+    f.local_get(5).i32_const(88).i32_eq().i32_or().if_()
+    f.i32_const(16).local_set(1)
+    f.local_get(2).i32_const(2).i32_add().local_set(2)
+    f.end()
+    f.end()
+    f.end()
+    # if still 0, default to 10
+    f.local_get(1).i32_eqz().if_()
+    f.i32_const(10).local_set(1)
+    f.end()
+    f.else_()
+    f.local_get(1).i32_const(16).i32_eq().if_()
+    f.local_get(2).i32_const(1).i32_add().local_get(3).i32_lt_s().if_()
+    f.local_get(2).i32_load8_u().i32_const(48).i32_eq().if_()
+    f.local_get(2).i32_const(1).i32_add().i32_load8_u().local_tee(5)
+    f.i32_const(120).i32_eq()
+    f.local_get(5).i32_const(88).i32_eq().i32_or().if_()
+    f.local_get(2).i32_const(2).i32_add().local_set(2)
+    f.end()
+    f.end()
+    f.end()
+    f.end()
+    f.end()
+
+    # If radix < 2 or radix > 36: return NaN
+    f.local_get(1).i32_const(2).i32_lt_s()
+    f.local_get(1).i32_const(36).i32_gt_s().i32_or().if_()
+    f.f64_const(0.0).f64_const(0.0).f64_div().ret()
+    f.end()
+
+    # Parse digits
+    f.block().loop()
+    f.local_get(2).local_get(3).i32_ge_s().br_if(1)
+    f.local_get(2).i32_load8_u().local_set(5)
+    f.i32_const(-1).local_set(6)
+
+    # '0'-'9' (48..57)
+    f.local_get(5).i32_const(48).i32_ge_s()
+    f.local_get(5).i32_const(57).i32_le_s().i32_and().if_()
+    f.local_get(5).i32_const(48).i32_sub().local_set(6)
+    f.else_()
+    # 'a'-'z' (97..122)
+    f.local_get(5).i32_const(97).i32_ge_s()
+    f.local_get(5).i32_const(122).i32_le_s().i32_and().if_()
+    f.local_get(5).i32_const(87).i32_sub().local_set(6)
+    f.else_()
+    # 'A'-'Z' (65..90)
+    f.local_get(5).i32_const(65).i32_ge_s()
+    f.local_get(5).i32_const(90).i32_le_s().i32_and().if_()
+    f.local_get(5).i32_const(55).i32_sub().local_set(6)
+    f.end()
+    f.end()
+    f.end()
+
+    # if d < 0 or d >= radix: break
+    f.local_get(6).i32_const(0).i32_lt_s()
+    f.local_get(6).local_get(1).i32_ge_s().i32_or().br_if(1)
+
+    # acc = acc * f64(radix) + f64(d)
+    f.local_get(8).local_get(1).f64_convert_i32_s().f64_mul()
+    f.local_get(6).f64_convert_i32_s().f64_add().local_set(8)
+
+    # ndigits += 1; ptr += 1
+    f.local_get(7).i32_const(1).i32_add().local_set(7)
+    f.local_get(2).i32_const(1).i32_add().local_set(2)
+    f.br(0)
+    f.end().end()
+
+    # If ndigits == 0: return NaN
+    f.local_get(7).i32_eqz().if_()
+    f.f64_const(0.0).f64_const(0.0).f64_div().ret()
+    f.end()
+
+    # Apply sign and return acc
+    f.local_get(4).if_(F64)
+    f.local_get(8).f64_neg()
+    f.else_()
+    f.local_get(8)
+    f.end()
+    return f
+
+
+# --- from stdlib_str_idx_from.py ---
+def build_stdlib_str_indexof_from() -> WasmFunc:
+    """stdlib_str_indexof_from(str_id: i32, sub_id: i32, from_idx: i32) -> i32:
+    Finds the first occurrence of sub_id in str_id at or after from_idx and
+    returns its 0-based index, or -1 if not found.
+    Clamps negative from_idx to 0; returns min(from_idx, str_len) if sub_len == 0.
+    """
+    # params: 0=str_id, 1=sub_id, 2=from_idx
+    # locals: 3=slen, 4=soff, 5=sublen, 6=suboff, 7=limit, 8=pos, 9=j
+    f = WasmFunc([I32, I32, I32], [I32], [(7, I32)])
+    STR_ID, SUB_ID, FROM_IDX = 0, 1, 2
+    SLEN, SOFF, SUBLEN, SUBOFF, LIMIT, POS, J = 3, 4, 5, 6, 7, 8, 9
+
+    # slen, soff = STR_LEN_BASE[str_id], STR_OFF_BASE[str_id]
+    f.local_get(STR_ID).i32_const(2).i32_shl().i32_load(STR_LEN_BASE).local_set(SLEN)
+    f.local_get(STR_ID).i32_const(2).i32_shl().i32_load(STR_OFF_BASE).local_set(SOFF)
+
+    # sublen, suboff = STR_LEN_BASE[sub_id], STR_OFF_BASE[sub_id]
+    f.local_get(SUB_ID).i32_const(2).i32_shl().i32_load(STR_LEN_BASE).local_set(SUBLEN)
+    f.local_get(SUB_ID).i32_const(2).i32_shl().i32_load(STR_OFF_BASE).local_set(SUBOFF)
+
+    # clamp from_idx < 0 -> 0
+    f.local_get(FROM_IDX).i32_const(0).i32_lt_s().if_()
+    f.i32_const(0).local_set(FROM_IDX)
+    f.end()
+
+    # if sublen == 0: return min(from_idx, slen)
+    f.local_get(SUBLEN).i32_eqz().if_()
+    f.local_get(FROM_IDX).local_get(SLEN).i32_lt_s().if_()
+    f.local_get(FROM_IDX).ret()
+    f.end()
+    f.local_get(SLEN).ret()
+    f.end()
+
+    # limit = slen - sublen; if from_idx > limit: return -1
+    f.local_get(SLEN).local_get(SUBLEN).i32_sub().local_set(LIMIT)
+    f.local_get(FROM_IDX).local_get(LIMIT).i32_gt_s().if_()
+    f.i32_const(-1).ret()
+    f.end()
+
+    # scan pos from from_idx to slen - sublen inclusive
+    f.local_get(FROM_IDX).local_set(POS)
+    f.block()
+    f.loop()
+    f.local_get(POS).local_get(LIMIT).i32_gt_s().br_if(1)
+
+    f.i32_const(0).local_set(J)
+    f.block()
+    f.loop()
+    # if j >= sublen: match found -> return pos
+    f.local_get(J).local_get(SUBLEN).i32_ge_s().if_()
+    f.local_get(POS).ret()
+    f.end()
+
+    # compare STR_DATA_BASE[soff + pos + j] vs STR_DATA_BASE[suboff + j]
+    f.local_get(SOFF).local_get(POS).i32_add().local_get(J).i32_add().i32_load8_u(STR_DATA_BASE)
+    f.local_get(SUBOFF).local_get(J).i32_add().i32_load8_u(STR_DATA_BASE)
+    f.i32_ne().br_if(1)
+
+    f.local_get(J).i32_const(1).i32_add().local_set(J)
+    f.br(0)
+    f.end()  # inner loop
+    f.end()  # mismatch block
+
+    f.local_get(POS).i32_const(1).i32_add().local_set(POS)
+    f.br(0)
+    f.end()  # outer loop
+    f.end()  # outer block
+
+    f.i32_const(-1)
+    return f

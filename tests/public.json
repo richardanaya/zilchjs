@@ -295,6 +295,8 @@
     { "expr": "Date.parse(\"2025-01-01T00:00:00.000Z\") === Date.UTC(2025, 0, 1) && Date.parse(\"1970-01-01\") === 0", "expect": true },
     { "expr": "let o = {}; Object.defineProperty(o, \"answer\", { value: 42 }); o.answer", "expect": 42 },
     { "expr": "let o = { a: 77 }; Object.getOwnPropertyDescriptor(o, \"a\").value === 77 && Object.getOwnPropertyDescriptor(o, \"z\") === undefined", "expect": true },
-    { "expr": "(123.45).toExponential(2) + \"|\" + (0.005).toExponential(1)", "expect": "1.23e+2|5.0e-3" }
+    { "expr": "(123.45).toExponential(2) + \"|\" + (0.005).toExponential(1)", "expect": "1.23e+2|5.0e-3" },
+    { "expr": "parseInt(\"ff\", 16) === 255 && parseInt(\"1010\", 2) === 10 && parseInt(\"  -42px\", 10) === -42", "expect": true },
+    { "expr": "\"abracadabra\".indexOf(\"abra\", 1) === 7 && \"abracadabra\".indexOf(\"abra\", 8) === -1", "expect": true }
   ]
 }

@@ -63,6 +63,7 @@ from engine.stdlib_string import (
     build_stdlib_btoa, build_stdlib_atob,
     build_stdlib_math_random, build_stdlib_str_locale_cmp,
     build_leaf_num_is_int, build_leaf_num_is_safe_int, build_stdlib_num_to_exp,
+    build_stdlib_parse_int, build_stdlib_str_indexof_from,
 )
 from engine.stdlib_object import (
     build_stdlib_obj_from_entries, build_stdlib_str_codepoint_at,
@@ -204,6 +205,8 @@ def main():
         ("stdlib_def_prop",      build_stdlib_obj_def_prop(), 3),                     # (i32, i32, i32) -> i32
         ("stdlib_get_desc",      build_stdlib_obj_get_desc(), 4),                     # (i32, i32) -> i32
         ("stdlib_num_exp",       build_stdlib_num_to_exp(),  12),                     # (f64, i32) -> i32
+        ("stdlib_parse_int",     build_stdlib_parse_int(),   17),                     # (i32, i32) -> f64
+        ("stdlib_str_idx_from",  build_stdlib_str_indexof_from(), 3),                 # (i32, i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -229,6 +232,7 @@ def main():
         ([I32, I32, I32, F64], [I32]),  # 14
         ([],                   [F64]),  # 15
         ([F64],                [I32]),  # 16
+        ([I32, I32],           [F64]),  # 17
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:
