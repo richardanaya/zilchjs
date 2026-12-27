@@ -156,6 +156,25 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # String.fromCharCode(n): SYM is "String" (len=6, 'S'=83) followed by '.'
+    f.local_get(TK).i32_const(TK_DOT).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(83).i32_eq().i32_and().if_()
+    advance()  # '.'
+    peek_tk()
+    f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
+    advance()  # 'fromCharCode'
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_FROM_CCODE)
+    f.br(2)
+    f.end()
+
     # Array.isArray(x): SYM is "Array" (len=5, 'A'=65) followed by '.'
     f.local_get(TK).i32_const(TK_DOT).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(5).i32_eq().i32_and()
