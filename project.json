@@ -175,7 +175,7 @@
       "range_id": "lex",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 10262,
+      "used_length": 10501,
       "allowed_edges": [
         "leaf_is_ws",
         "leaf_is_digit",
