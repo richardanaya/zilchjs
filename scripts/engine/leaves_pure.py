@@ -94,3 +94,16 @@ def build_leaf_pages_for_bytes() -> WasmFunc:
     f = WasmFunc([I32], [I32], [])
     f.local_get(0).i32_const(65535).i32_add().i32_const(16).i32_shr_u()
     return f
+
+def build_leaf_hex_val() -> WasmFunc:
+    """Convert ASCII hex digit ('0'-'9', 'a'-'f', 'A'-'F') to 0..15."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(48).i32_ge_s().local_get(0).i32_const(57).i32_le_s().i32_and().if_(I32)
+    f.local_get(0).i32_const(48).i32_sub()
+    f.else_()
+    f.local_get(0).i32_const(97).i32_ge_s().local_get(0).i32_const(102).i32_le_s().i32_and().if_(I32)
+    f.local_get(0).i32_const(87).i32_sub()
+    f.else_()
+    f.local_get(0).i32_const(55).i32_sub()
+    f.end().end()
+    return f
