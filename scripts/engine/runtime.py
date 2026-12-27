@@ -23,9 +23,11 @@ def build_leaf_emit_u8() -> WasmFunc:
     return f
 
 def build_leaf_to_number() -> WasmFunc:
-    """leaf_to_number(tag: i32, val: f64) -> f64 (ECMA-262 ToNumber for primitives + strings)"""
+    """leaf_to_number(tag: i32, val: f64) -> f64 (ECMA-262 ToNumber for primitives + strings + obj/fn->NaN)"""
     f = WasmFunc([I32, F64], [F64], [])
-    f.local_get(0).i32_const(TAG_UNDEF).i32_eq().if_(F64)
+    f.local_get(0).i32_const(TAG_UNDEF).i32_eq()
+    f.local_get(0).i32_const(TAG_OBJ).i32_eq().i32_or()
+    f.local_get(0).i32_const(TAG_FN).i32_eq().i32_or().if_(F64)
     f.f64_const(float("nan"))
     f.else_()
     f.local_get(0).i32_const(TAG_NULL).i32_eq().if_(F64)

@@ -61,7 +61,7 @@
       "range_id": "leaf_to_number",
       "kind": "leaf",
       "capacity": 256,
-      "used_length": 54,
+      "used_length": 66,
       "allowed_edges": [
         "leaf_str_to_num"
       ]
