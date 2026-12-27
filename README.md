@@ -15,6 +15,8 @@ A QuickJS-inspired JavaScript engine built in **ZeroLang WASM** that fully passe
 - **Wasm binary size:** `318,831` bytes (~311 KB)
 - **Multi-isolate ready:** `eval_at(ctx_base, src_ptr, src_len)` operates strictly relative to a thread-local context slice in linear memory so multiple Wasm threads can run independent isolates in parallel on a `SharedArrayBuffer`.
 
+> **TL;DR:** A 311 KB hand-written Wasm JS engine built with AI + ZeroLang that passes **100% (1,640/1,640)** of `Test262/test/language`, runs up to **4.64x faster** than QuickJS single-threaded, and scales up to **36.6x faster** with true shared-memory Wasm multithreading.
+
 ## Benchmarks vs QuickJS (Wasm)
 
 Run with `node scripts/bench-vs-quickjs.mjs`:
