@@ -688,7 +688,7 @@ def build_stdlib_atob() -> WasmFunc:
 
 
 # --- from stdlib_prng.py ---
-PRNG_STATE_ADDR = 0x05F0
+PRNG_STATE_ADDR = 0x2F910
 PRNG_DEFAULT_SEED = 0x92D68CA2 - (1 << 32)  # 2463534242 as signed i32
 
 

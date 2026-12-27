@@ -107,7 +107,7 @@ def build_stdlib_obj_set_proto() -> WasmFunc:
 
 
 # --- from stdlib_freeze.py ---
-FREEZE_MASK_ADDR = 0x05F4
+FREEZE_MASK_ADDR = 0x2F914
 
 
 def build_stdlib_obj_freeze() -> WasmFunc:
@@ -151,7 +151,7 @@ def build_stdlib_obj_is_frozen() -> WasmFunc:
 
 
 # --- from stdlib_seal.py ---
-SEAL_MASK_ADDR = 0x05E8
+SEAL_MASK_ADDR = 0x2F908
 
 
 def build_stdlib_obj_seal() -> WasmFunc:
@@ -200,7 +200,7 @@ def build_stdlib_obj_is_sealed() -> WasmFunc:
 
 
 # --- from stdlib_extensible.py ---
-NON_EXT_MASK_ADDR = 0x05E0
+NON_EXT_MASK_ADDR = 0x2F900
 
 
 def build_stdlib_obj_prevent_ext() -> WasmFunc:
@@ -810,9 +810,9 @@ def emit_vm_prim_call(f: WasmFunc, L: dict, callee_slot_local: int,
     f.i32_const(FN_PC_BASE + 1).local_get(ARGC).i32_const(1).i32_shl().i32_add().i32_load8_u().i32_const(8).i32_shl().i32_or().local_set(PC)
 
 # --- merged from stdlib_obj_integrity.py ---
-NON_EXT_MASK_ADDR = 0x05E0
-SEAL_MASK_ADDR = 0x05E8
-FREEZE_MASK_ADDR = 0x05F4
+NON_EXT_MASK_ADDR = 0x2F900
+SEAL_MASK_ADDR = 0x2F908
+FREEZE_MASK_ADDR = 0x2F914
 
 
 def build_stdlib_obj_can_mutate() -> WasmFunc:
