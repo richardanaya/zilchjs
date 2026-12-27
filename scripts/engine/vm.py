@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 125  # opcodes 0..124
+    NUM_OPS = 127  # opcodes 0..126
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1990,6 +1990,30 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     f.end()
     br_dispatch(124)
+
+    # 125: OP_STR_PAD <u8 is_end> (str, target_len, pad_str -> padded str)
+    f.end()
+    read_u8()  # IDX = is_end
+    pop_a()    # VA = pad_str_id -> first byte
+    f.i32_const(STR_OFF_BASE).local_get(VA).i32_trunc_f64_s().i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().i32_load8_u().local_set(TB)
+    pop_a()    # VA = target_len
+    f.local_get(VA).i32_trunc_f64_s().local_set(K)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).local_get(IDX).call(FN_STDLIB_STR_PAD).local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(ARGC).f64_convert_i32_s().f64_store()
+    br_dispatch(125)
+
+    # 126: OP_ARR_UNSHIFT (arr, val -> new len)
+    f.end()
+    pop_a()  # TA, VA = val
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(TA).local_get(VA).call(FN_STDLIB_ARR_UNSHIFT).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(126)
 
     # $default (unknown opcode)
     f.end()

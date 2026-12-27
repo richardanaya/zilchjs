@@ -299,6 +299,8 @@ OP_ARR_FILL    = 121 # (arr, val) -> fills all elements of arr with val, returns
 OP_OBJ_IS      = 122 # (a, b) -> SameValue (Object.is(NaN, NaN) === true)
 OP_HAS_OWN     = 123 # (obj, key_str) -> bool (own prop check)
 OP_AT          = 124 # (arr/str, idx) -> elem or 1-char str (supports negative idx)
+OP_STR_PAD     = 125 # + u8 is_end (str, target_len, pad_str) -> padded str
+OP_ARR_UNSHIFT = 126 # (arr, val) -> prepends val, returns new len
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -347,10 +349,12 @@ FN_STDLIB_ARR_CONCAT    = 42
 FN_STDLIB_STR_REPEAT    = 43
 FN_STDLIB_ARR_FLAT      = 44
 FN_STR_ALLOC_ESC        = 45
-FN_LEX                  = 46
-FN_PARSE_EXPR           = 47
-FN_PARSE_STMT           = 48
-FN_VM_EXEC              = 49
-FN_EVAL                 = 50
+FN_STDLIB_STR_PAD       = 46
+FN_STDLIB_ARR_UNSHIFT   = 47
+FN_LEX                  = 48
+FN_PARSE_EXPR           = 49
+FN_PARSE_STMT           = 50
+FN_VM_EXEC              = 51
+FN_EVAL                 = 52
 
 

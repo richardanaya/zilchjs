@@ -30,6 +30,7 @@ from engine.stdlib import (
     build_stdlib_arr_reverse, build_stdlib_arr_slice,
     build_stdlib_arr_concat, build_stdlib_str_repeat, build_stdlib_arr_flat,
 )
+from engine.stdlib_extra import build_stdlib_str_pad, build_stdlib_arr_unshift
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -89,6 +90,8 @@ def main():
         ("stdlib_str_repeat",    build_stdlib_str_repeat(),    4),  # (i32, i32) -> i32
         ("stdlib_arr_flat",      build_stdlib_arr_flat(),      0),  # (i32) -> i32
         ("str_alloc_esc",        build_str_alloc_esc(),        4),  # (i32, i32) -> i32
+        ("stdlib_str_pad",       build_stdlib_str_pad(),       8),  # (i32, i32, i32, i32) -> i32
+        ("stdlib_arr_unshift",   build_stdlib_arr_unshift(),   9),  # (i32, i32, f64) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -105,6 +108,8 @@ def main():
         ([],                   [I32]),  # 5
         ([I32, F64],           [F64]),  # 6
         ([I32],                [F64]),  # 7
+        ([I32, I32, I32, I32], [I32]),  # 8
+        ([I32, I32, F64],      [I32]),  # 9
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

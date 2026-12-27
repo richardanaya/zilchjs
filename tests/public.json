@@ -242,6 +242,8 @@
     { "expr": "let a = [1, 2, 3]; let b = Array.from(a); b[0] = 9; a[0] === 1 && b[0] === 9;", "expect": true },
     { "expr": "Object.is(NaN, NaN) && Object.is(42, 42) && !Object.is(1, 2)", "expect": true },
     { "expr": "let p = { a: 1 }; let c = Object.create(p); c.b = 2; Object.hasOwn(c, \"b\") && !Object.hasOwn(c, \"a\");", "expect": true },
-    { "expr": "[10, 20, 42].at(-1) === 42 && \"zero\".at(-1) === \"o\"", "expect": true }
+    { "expr": "[10, 20, 42].at(-1) === 42 && \"zero\".at(-1) === \"o\"", "expect": true },
+    { "expr": "\"5\".padStart(3, \"0\") + \"-\" + \"5\".padEnd(3, \"0\")", "expect": "005-500" },
+    { "expr": "let a = [2, 3]; a.unshift(1); a.join(\",\")", "expect": "1,2,3" }
   ]
 }
