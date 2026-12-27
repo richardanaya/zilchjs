@@ -83,6 +83,7 @@ from engine.stdlib_regex_ext import (
     build_stdlib_regex_alt_search, build_stdlib_regex_alt_test,
 )
 from engine.stdlib_number_ext import build_stdlib_num_to_precision
+from engine.stdlib_toprimitive import build_stdlib_find_prim_method
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -232,6 +233,7 @@ def main():
         ("stdlib_regex_alt_s",   build_stdlib_regex_alt_search(FN_STDLIB_REGEX_HERE_FLAGS), 3), # (i32, i32, i32) -> i32
         ("stdlib_regex_alt_t",   build_stdlib_regex_alt_test(FN_STDLIB_REGEX_ALT_SEARCH),   3), # (i32, i32, i32) -> i32
         ("stdlib_num_prec",      build_stdlib_num_to_precision(), 12),                # (f64, i32) -> i32
+        ("stdlib_find_prim",     build_stdlib_find_prim_method(),  4),                # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

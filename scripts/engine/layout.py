@@ -124,6 +124,14 @@ PROXY_SCRATCH   = 0x2FC80
 ST_ACC_COUNT    = 0xFEEC
 ACC_GET_BASE    = 0x2F600
 ACC_SET_BASE    = 0x2F680
+TOPRIM_SCRATCH  = 0x2F700  # u8[16]: scratch buffer for valueOf/toString interning
+
+# Labeled Statements DOD stack (Page 1 counter + Page 3 0x2FC90..0x2FDFF)
+ST_LBL_DEPTH    = 0xFEF0
+LBL_SYM_BASE    = 0x2FC90
+LBL_BRK_COUNT   = 0x2FCA0
+LBL_CONT_PC     = 0x2FCB0
+LBL_BRK_PATCH   = 0x2FD00
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
@@ -510,10 +518,11 @@ FN_STDLIB_REGEX_HERE_FLAGS = 132
 FN_STDLIB_REGEX_ALT_SEARCH = 133
 FN_STDLIB_REGEX_ALT_TEST   = 134
 FN_STDLIB_NUM_PREC         = 135
-FN_LEX                     = 136
-FN_PARSE_EXPR              = 137
-FN_PARSE_STMT              = 138
-FN_VM_EXEC                 = 139
-FN_EVAL                    = 140
+FN_STDLIB_FIND_PRIM_METHOD = 136
+FN_LEX                     = 137
+FN_PARSE_EXPR              = 138
+FN_PARSE_STMT              = 139
+FN_VM_EXEC                 = 140
+FN_EVAL                    = 141
 
 

@@ -2,11 +2,11 @@
   "schema": "zerolang-manifest-v2",
   "target": "wasm32-core",
   "abi": "zerolang-wasm32-leaf-v1",
-  "bundle_digest": "sha256:c56f0cffd4a71810292cc096c90cff8945333a6896beb763dcabfa5c83f84df1",
+  "bundle_digest": "sha256:6122d17b0c324bec3ed4dbfafd7bd582cbd7c204a51470090e84af60a9be65a8",
   "mt_worker_digest": "sha256:968e3b928925c71ed25fab75b8f5b2a7ad6da449d4bb960d25cae1162ae5079d",
-  "tests_digest": "sha256:edbada7f8bb0cfbd5a903527a67954c685d7c795a97d7e29797265bd078427b4",
+  "tests_digest": "sha256:2ed7da1eb0fef6c6f609b580902e0cece423326de212b2bfed2dfcd37d02e29e",
   "intent_digest": "sha256:69400bec5be3ec0e6a89384f02fe964224d0ab02155f89d514e08770bcef725e",
-  "project_digest": "sha256:9f999c2c088f32ba203e7cb1eb9f31d20ca241062a9c3df920ec47e90d79e970",
+  "project_digest": "sha256:8f804b1b027c437d26af4383f57d18003dd3423e83601875a0ffccac4cfa9cd3",
   "verified_leaves": [
     {
       "name": "leaf_is_ws",
@@ -147,6 +147,11 @@
       "name": "stdlib_date_utc",
       "bytes": 139,
       "sha256": "sha256:3c742d23be856251da32ac3c666a68a18e9843ab03d0b5c6a581bd15264e9c90"
+    },
+    {
+      "name": "leaf_ascii_lower",
+      "bytes": 26,
+      "sha256": "sha256:139bfd76c619dcf3a9838a25f7a9fcf321afd1ad61e49a530f212f8d9938e51d"
     }
   ],
   "proved_leaves": [
@@ -267,6 +272,13 @@
       "solver": "z3",
       "spec_sha256": "sha256:a6ac77a4a2889a866acff87e6ff032531cc99eff90cd291c195cd39b5323e33f",
       "vc_set_sha256": "sha256:13d586b272ebe8bd35844565f5f3af57f1378dae679afed210be09db0bcfb622",
+      "seal": null
+    },
+    {
+      "name": "leaf_ascii_lower",
+      "solver": "z3",
+      "spec_sha256": "sha256:a02bdf5f1d1849bccb54486d7216916d1d0b87539d928ca27e3713bd231ccd5b",
+      "vc_set_sha256": "sha256:a237d0808d9887927e66e84338b015f97792866ab1ffc2ef03a936d544c28b5e",
       "seal": null
     }
   ]

@@ -5,6 +5,7 @@ from .stdlib_proxy import (
     emit_vm_proxy_has, emit_vm_proxy_delete,
 )
 from .stdlib_accessor import emit_vm_acc_get, emit_vm_acc_set
+from .stdlib_toprimitive import emit_vm_prim_call
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -202,6 +203,15 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_tee(RESI)
     f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_set(TA)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
+    # ToPrimitive for RHS TAG_OBJ (valueOf / toString)
+    f.local_get(TB).i32_const(TAG_OBJ).i32_eq().if_()
+    f.local_get(VB).i32_trunc_f64_s().local_tee(ARGC)
+    f.local_get(TA).i32_const(TAG_STR).i32_eq()
+    f.call(FN_STDLIB_FIND_PRIM_METHOD).local_tee(PSYM)
+    f.i32_const(0).i32_ge_s().if_()
+    emit_vm_prim_call(f, L, SP, PSYM, ARGC, ret_pc_delta=-1)
+    f.br(NUM_OPS - 9 + 2)
+    f.end().end()
     f.local_get(TA).i32_const(TAG_STR).i32_eq().local_get(TB).i32_const(TAG_STR).i32_eq().i32_or().if_()
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
@@ -2869,6 +2879,7 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_BIND_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_PROXY_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_ACC_COUNT).i32_const(0).i32_store()
+    f.i32_const(ST_LBL_DEPTH).i32_const(0).i32_store()
     f.i32_const(0xFE60).i32_const(0).i32_store8()
 
     # Pre-register static strings as str_id 0..10:

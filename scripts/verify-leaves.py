@@ -25,6 +25,7 @@ from engine.stdlib_math import (
 )
 from engine.stdlib_string import build_leaf_num_is_int, build_leaf_num_is_safe_int
 from engine.stdlib_date import build_stdlib_date_utc
+from engine.stdlib_regex_ext import build_leaf_ascii_lower
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERO = "/home/wizard/.zerolang/bin/zero"
@@ -86,6 +87,7 @@ def main():
         ("leaf_num_is_int",       build_leaf_num_is_int()),
         ("leaf_num_is_safe",      build_leaf_num_is_safe_int()),
         ("stdlib_date_utc",       build_stdlib_date_utc()),
+        ("leaf_ascii_lower",      build_leaf_ascii_lower()),
     ]
 
     verified = []

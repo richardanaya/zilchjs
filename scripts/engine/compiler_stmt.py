@@ -1,5 +1,9 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
+from .stmt_labels import (
+    emit_label_stmt, emit_label_bind_cont,
+    emit_labeled_break, emit_labeled_continue,
+)
 
 def build_parse_stmt() -> WasmFunc:
     """
@@ -220,9 +224,11 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(0).ret()
     f.end()
 
-    # break;
+    # break; / break label;
     f.local_get(TK).i32_const(TK_BREAK).i32_eq().if_()
     advance()
+    peek_tk()
+    emit_labeled_break(f, TK, CUR, SYM, BC, P1, P2)
     emit_u8_const(OP_JMP)
     emit_u16_placeholder(P1)
     f.i32_const(ST_BRK_COUNT).i32_load().local_set(BC)
@@ -232,9 +238,11 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(0).ret()
     f.end()
 
-    # continue;
+    # continue; / continue label;
     f.local_get(TK).i32_const(TK_CONTINUE).i32_eq().if_()
     advance()
+    peek_tk()
+    emit_labeled_continue(f, TK, CUR, SYM, BC, P1)
     emit_u8_const(OP_JMP)
     f.i32_const(ST_LOOP_CONT).i32_load().local_set(BC)
     emit_u16_local(BC)
@@ -331,6 +339,7 @@ def build_parse_stmt() -> WasmFunc:
     advance()
     f.i32_const(ST_BC_LEN).i32_load().local_set(LPC)
     f.i32_const(ST_LOOP_CONT).local_get(LPC).i32_store()
+    emit_label_bind_cont(f, LPC, BC)
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
     peek_tk()
@@ -378,6 +387,7 @@ def build_parse_stmt() -> WasmFunc:
     advance()
     f.i32_const(ST_BC_LEN).i32_load().local_set(LPC)
     f.i32_const(ST_LOOP_CONT).local_get(LPC).i32_store()
+    emit_label_bind_cont(f, LPC, BC)
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
@@ -689,6 +699,7 @@ def build_parse_stmt() -> WasmFunc:
     # step_pc (stored in ARGC)
     f.i32_const(ST_BC_LEN).i32_load().local_set(ARGC)
     f.i32_const(ST_LOOP_CONT).local_get(ARGC).i32_store()
+    emit_label_bind_cont(f, ARGC, BC)
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_()
@@ -786,6 +797,9 @@ def build_parse_stmt() -> WasmFunc:
     skip_semi()
     f.i32_const(0).ret()
     f.end()
+
+    # Labeled statement: ident : stmt
+    emit_label_stmt(f, TK, CUR, SYM, P1, ARGC, P2)
 
     # Expression statement: expr;
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
