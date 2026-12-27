@@ -320,6 +320,8 @@ OP_ARR_TOREV   = 142 # (arr) -> new reversed array (non-mutating)
 OP_ARR_CPWITH  = 143 # (arr, target, start, end) -> arr via copyWithin
 OP_ARR_TOSORT  = 144 # (arr) -> new sorted array (non-mutating)
 OP_ARR_WITH    = 145 # (arr, idx, val) -> new array with elem replaced
+OP_MATH_ATAN2  = 146 # (y, x) -> Math.atan2(y, x)
+OP_URI_COMP    = 147 # + u8 is_decode (0=encodeURIComponent, 1=decodeURIComponent)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -407,10 +409,15 @@ FN_LEAF_MATH_COSH       = 81
 FN_LEAF_MATH_TANH       = 82
 FN_LEAF_MATH_EXPM1      = 83
 FN_LEAF_MATH_LOG1P      = 84
-FN_LEX                  = 85
-FN_PARSE_EXPR           = 86
-FN_PARSE_STMT           = 87
-FN_VM_EXEC              = 88
-FN_EVAL                 = 89
+FN_LEAF_MATH_ATAN2      = 85
+FN_LEAF_MATH_ASIN       = 86
+FN_LEAF_MATH_ACOS       = 87
+FN_STDLIB_ENC_URI       = 88
+FN_STDLIB_DEC_URI       = 89
+FN_LEX                  = 90
+FN_PARSE_EXPR           = 91
+FN_PARSE_STMT           = 92
+FN_VM_EXEC              = 93
+FN_EVAL                 = 94
 
 

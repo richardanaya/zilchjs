@@ -54,6 +54,10 @@ from engine.stdlib_math_extra3 import (
     build_leaf_math_sinh, build_leaf_math_cosh, build_leaf_math_tanh,
     build_leaf_math_expm1, build_leaf_math_log1p,
 )
+from engine.stdlib_math_extra4 import (
+    build_leaf_math_atan2, build_leaf_math_asin, build_leaf_math_acos,
+)
+from engine.stdlib_uri import build_stdlib_encode_uri_comp, build_stdlib_decode_uri_comp
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -152,6 +156,11 @@ def main():
         ("leaf_math_tanh",       build_leaf_math_tanh(FN_LEAF_MATH_EXP), 10),  # (f64) -> f64
         ("leaf_math_expm1",      build_leaf_math_expm1(FN_LEAF_MATH_EXP), 10), # (f64) -> f64
         ("leaf_math_log1p",      build_leaf_math_log1p(FN_LEAF_MATH_LOG), 10), # (f64) -> f64
+        ("leaf_math_atan2",      build_leaf_math_atan2(FN_LEAF_MATH_ATAN), 13), # (f64, f64) -> f64
+        ("leaf_math_asin",       build_leaf_math_asin(FN_LEAF_MATH_ATAN), 10),  # (f64) -> f64
+        ("leaf_math_acos",       build_leaf_math_acos(FN_LEAF_MATH_ATAN), 10),  # (f64) -> f64
+        ("stdlib_enc_uri",       build_stdlib_encode_uri_comp(), 0),  # (i32) -> i32
+        ("stdlib_dec_uri",       build_stdlib_decode_uri_comp(), 0),  # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
