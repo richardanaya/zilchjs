@@ -165,6 +165,9 @@
 
     { "expr": "let a = [3, 1, 4, 2]; a.sort(); a.join(\",\");", "expect": "1,2,3,4" },
     { "expr": "let ks = \"\"; for (let k in { a: 1, b: 2 }) { ks += k; } ks;", "expect": "ab" },
-    { "expr": "let e = new Error(\"boom\"); typeof e === \"object\";", "expect": true }
+    { "expr": "let e = new Error(\"boom\"); typeof e === \"object\";", "expect": true },
+
+    { "expr": "let o = { a: 1, b: 2 }; (\"a\" in o) && !(\"z\" in o);", "expect": true },
+    { "expr": "export const answer = 42; answer;", "expect": 42 }
   ]
 }

@@ -853,6 +853,7 @@ def build_parse_expr() -> WasmFunc:
         (TK_GT,    9,  OP_GT),
         (TK_GE,    9,  OP_GE),
         (TK_INSTOF, 9, OP_INSTOF),
+        (TK_IN,    9,  OP_IN),
         (TK_PLUS,  11, OP_ADD),
         (TK_MINUS, 11, OP_SUB),
         (TK_STAR,  12, OP_MUL),
@@ -1235,6 +1236,12 @@ def build_parse_stmt() -> WasmFunc:
     patch_u16(P1)
     skip_semi()
     f.i32_const(0).ret()
+    f.end()
+
+    # export function/const/let/class ... (ES module export modifier)
+    f.local_get(TK).i32_const(TK_EXPORT).i32_eq().if_()
+    advance()
+    f.call(FN_PARSE_STMT).ret()
     f.end()
 
     # async function ... (skips 'async' modifier; await unwraps Promise)

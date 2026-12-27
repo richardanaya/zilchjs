@@ -157,6 +157,7 @@ TK_INSTOF   = 70
 TK_SPREAD   = 71  # ...
 TK_BIGINT   = 72  # 123n
 TK_IN       = 73  # in
+TK_EXPORT   = 74  # export
 
 # Bytecode Opcodes
 OP_HALT, OP_PUSH_UNDEF, OP_PUSH_NULL, OP_PUSH_TRUE, OP_PUSH_FALSE, OP_PUSH_NUM = 0, 1, 2, 3, 4, 5
@@ -249,6 +250,7 @@ OP_ARR_SPREAD  = 89 # (dst_arr, src_arr) -> appends all elements of src_arr to d
 OP_STR_SPLIT   = 90 # (str, sep_str) -> Array of substrings
 OP_JSON_PARSE  = 91 # (str) -> parses JSON primitive/string/array/number
 OP_ARR_SORT    = 92 # (arr) -> sorts numeric array in-place, returns arr
+OP_IN          = 93 # (key_str, obj) -> bool (key in obj via intern + leaf_proto_lookup)
 
 # Function indices
 FN_LEAF_IS_WS          = 0

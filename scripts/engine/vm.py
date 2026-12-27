@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 93  # opcodes 0..92
+    NUM_OPS = 94  # opcodes 0..93
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1480,6 +1480,20 @@ def build_vm_exec() -> WasmFunc:
     f.br(0)
     f.end().end()
     br_dispatch(92)
+
+    # 93: OP_IN (key_str, obj -> bool via intern_ident + leaf_proto_lookup!)
+    f.end()
+    pop_a()  # VA = obj_id
+    f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(IDX)  # str_id
+    f.i32_const(STR_OFF_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(STR_LEN_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load()
+    f.call(FN_INTERN_IDENT).local_set(PSYM)
+    f.local_get(ARGC).local_get(PSYM).call(FN_LEAF_PROTO_LOOKUP).i32_const(0).i32_ge_s().f64_convert_i32_s().local_set(VA)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    br_dispatch(93)
 
     # $default (unknown opcode)
     f.end()
