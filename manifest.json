@@ -84,6 +84,16 @@
       "sha256": "sha256:9ecceab433fbd43282c94b1b04d9caa3e03eabaf5b3d2c4e9982f72c6a2e08d5"
     },
     {
+      "name": "leaf_bit_word_off",
+      "bytes": 10,
+      "sha256": "sha256:5968b75cc29dd32f89691b37023467a45b06eef1e18db681a24ea0c6dec08156"
+    },
+    {
+      "name": "leaf_bit_mask",
+      "bytes": 10,
+      "sha256": "sha256:ad9148dd35f1995ddf2b39ce9acf0cc99200d77fff4580ff2a7b9d767d064569"
+    },
+    {
       "name": "leaf_math_clz32",
       "bytes": 5,
       "sha256": "sha256:20b6f98a6dbd2c9327c7be4db40187a78bf1e2031b3075c84435b9a375fecbcb"

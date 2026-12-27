@@ -122,3 +122,17 @@ def build_leaf_is_regex_quant() -> WasmFunc:
     f.local_get(0).i32_const(43).i32_eq().i32_or()
     f.local_get(0).i32_const(63).i32_eq().i32_or()
     return f
+
+
+def build_leaf_bit_word_off() -> WasmFunc:
+    """leaf_bit_word_off(id: i32) -> i32: byte offset ((id >> 5) << 2) for 32-bit flag bitmasks."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(5).i32_shr_u().i32_const(2).i32_shl()
+    return f
+
+
+def build_leaf_bit_mask() -> WasmFunc:
+    """leaf_bit_mask(id: i32) -> i32: bit mask (1 << (id & 31)) for 32-bit flag bitmasks."""
+    f = WasmFunc([I32], [I32], [])
+    f.i32_const(1).local_get(0).i32_const(31).i32_and().i32_shl()
+    return f

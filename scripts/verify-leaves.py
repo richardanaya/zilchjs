@@ -16,15 +16,14 @@ from engine.leaves_pure import (
     build_leaf_tag_is_heap_ref, build_leaf_gc_word_off, build_leaf_gc_bit_mask,
     build_leaf_u16_decode, build_leaf_align8, build_leaf_pages_for_bytes,
     build_leaf_hex_val, build_leaf_in_range, build_leaf_is_regex_quant,
+    build_leaf_bit_word_off, build_leaf_bit_mask,
 )
-from engine.stdlib_math_extra import (
+from engine.stdlib_math import (
     build_leaf_math_clz32, build_leaf_math_imul, build_leaf_math_fround,
     build_leaf_math_sin, build_leaf_math_cos,
-)
-from engine.stdlib_math_extra2 import (
     build_leaf_math_cbrt, build_leaf_math_hypot, build_leaf_math_atan,
 )
-from engine.stdlib_num_extra import build_leaf_num_is_int, build_leaf_num_is_safe_int
+from engine.stdlib_string import build_leaf_num_is_int, build_leaf_num_is_safe_int
 from engine.stdlib_date import build_stdlib_date_utc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -74,6 +73,8 @@ def main():
         ("leaf_hex_val",          build_leaf_hex_val()),
         ("leaf_in_range",         build_leaf_in_range()),
         ("leaf_is_regex_quant",   build_leaf_is_regex_quant()),
+        ("leaf_bit_word_off",     build_leaf_bit_word_off()),
+        ("leaf_bit_mask",         build_leaf_bit_mask()),
         ("leaf_math_clz32",       build_leaf_math_clz32()),
         ("leaf_math_imul",        build_leaf_math_imul()),
         ("leaf_math_fround",      build_leaf_math_fround()),

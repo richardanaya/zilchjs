@@ -33,49 +33,46 @@ from engine.stdlib import (
     build_stdlib_str_trim_side, build_stdlib_arr_last_indexof,
 )
 from engine.stdlib_json import build_stdlib_json_parse_arr, build_stdlib_json_parse_obj
-from engine.stdlib_regex import build_stdlib_regex_match_here, build_stdlib_regex_test, build_stdlib_regex_search
-from engine.stdlib_regex_exec import build_stdlib_regex_exec
-from engine.stdlib_str_replace_all import build_stdlib_str_replace_all
-from engine.stdlib_math_extra import (
+from engine.stdlib_regex import (
+    build_stdlib_regex_match_here, build_stdlib_regex_test,
+    build_stdlib_regex_search, build_stdlib_regex_exec,
+)
+from engine.stdlib_math import (
     build_leaf_math_clz32, build_leaf_math_imul, build_leaf_math_fround,
     build_leaf_math_sin, build_leaf_math_cos, build_leaf_math_exp, build_leaf_math_log,
-)
-from engine.stdlib_splice import build_stdlib_arr_splice
-from engine.stdlib_date import build_stdlib_date_utc, build_stdlib_date_get_part
-from engine.stdlib_obj_meta import build_stdlib_obj_from_entries, build_stdlib_str_codepoint_at
-from engine.stdlib_math_extra2 import (
     build_leaf_math_log2, build_leaf_math_log10, build_leaf_math_cbrt,
     build_leaf_math_hypot, build_leaf_math_atan,
-)
-from engine.stdlib_str_extra2 import build_stdlib_num_to_radix, build_stdlib_num_to_fixed
-from engine.stdlib_arr_extra2 import build_stdlib_arr_to_reversed, build_stdlib_arr_copy_within
-from engine.stdlib_arr_extra3 import build_stdlib_arr_to_sorted, build_stdlib_arr_with
-from engine.stdlib_math_extra3 import (
     build_leaf_math_sinh, build_leaf_math_cosh, build_leaf_math_tanh,
     build_leaf_math_expm1, build_leaf_math_log1p,
-)
-from engine.stdlib_math_extra4 import (
     build_leaf_math_atan2, build_leaf_math_asin, build_leaf_math_acos,
-)
-from engine.stdlib_uri import build_stdlib_encode_uri_comp, build_stdlib_decode_uri_comp
-from engine.stdlib_base64 import build_stdlib_btoa, build_stdlib_atob
-from engine.stdlib_num_extra import build_leaf_num_is_int, build_leaf_num_is_safe_int
-from engine.stdlib_arr_extra4 import build_stdlib_arr_to_spliced
-from engine.stdlib_str_extra3 import build_stdlib_str_from_codepoint
-from engine.stdlib_math_extra5 import (
     build_leaf_math_asinh, build_leaf_math_acosh, build_leaf_math_atanh,
 )
-from engine.stdlib_prng import build_stdlib_math_random, build_stdlib_str_locale_cmp
-from engine.stdlib_proto import build_stdlib_obj_get_proto, build_stdlib_obj_set_proto
-from engine.stdlib_freeze import build_stdlib_obj_freeze, build_stdlib_obj_is_frozen
-from engine.stdlib_reflect import build_stdlib_reflect_own_keys, build_stdlib_reflect_has
-from engine.stdlib_str_substr import build_stdlib_str_substr
-from engine.stdlib_seal import build_stdlib_obj_seal, build_stdlib_obj_is_sealed
-from engine.stdlib_str_last_idx import build_stdlib_str_last_indexof
-from engine.stdlib_extensible import build_stdlib_obj_prevent_ext, build_stdlib_obj_is_ext
-from engine.stdlib_date_iso import build_stdlib_date_to_iso
-from engine.stdlib_date_parse import build_stdlib_date_parse
-from engine.stdlib_def_prop import build_stdlib_obj_def_prop
+from engine.stdlib_date import (
+    build_stdlib_date_utc, build_stdlib_date_get_part,
+    build_stdlib_date_to_iso, build_stdlib_date_parse,
+)
+from engine.stdlib_array import (
+    build_stdlib_arr_splice, build_stdlib_arr_to_reversed,
+    build_stdlib_arr_copy_within, build_stdlib_arr_to_sorted,
+    build_stdlib_arr_with, build_stdlib_arr_to_spliced,
+)
+from engine.stdlib_string import (
+    build_stdlib_str_replace_all, build_stdlib_num_to_radix, build_stdlib_num_to_fixed,
+    build_stdlib_str_from_codepoint, build_stdlib_str_substr, build_stdlib_str_last_indexof,
+    build_stdlib_encode_uri_comp, build_stdlib_decode_uri_comp,
+    build_stdlib_btoa, build_stdlib_atob,
+    build_stdlib_math_random, build_stdlib_str_locale_cmp,
+    build_leaf_num_is_int, build_leaf_num_is_safe_int,
+)
+from engine.stdlib_object import (
+    build_stdlib_obj_from_entries, build_stdlib_str_codepoint_at,
+    build_stdlib_obj_get_proto, build_stdlib_obj_set_proto,
+    build_stdlib_obj_freeze, build_stdlib_obj_is_frozen,
+    build_stdlib_obj_seal, build_stdlib_obj_is_sealed,
+    build_stdlib_obj_prevent_ext, build_stdlib_obj_is_ext,
+    build_stdlib_reflect_own_keys, build_stdlib_reflect_has,
+    build_stdlib_obj_def_prop,
+)
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
