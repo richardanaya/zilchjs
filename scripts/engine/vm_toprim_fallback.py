@@ -119,14 +119,21 @@ def emit_vm_toprim_mark_phase(
 
 
 def emit_vm_toprim_clear_phase(f: WasmFunc, L: dict) -> None:
-    """Clear active ToPrimitive phase and LHS-saved flag for the current `CSP` frame.
+    """Clear active ToPrimitive phase and LHS-saved flag for `CSP..15` (all unwound frames).
 
     Call in `OP_THROW` after unwinding `CSP` from `EXC_CSP_BASE` so an exception
-    thrown inside `valueOf()` / `toString()` never leaves stale ToPrimitive state.
+    thrown inside `valueOf()` / `toString()` never leaves stale ToPrimitive state
+    in any unwound frame above `CSP`.
     """
-    CSP = L["CSP"]
-    f.i32_const(TOPRIM_PHASE_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
-    f.i32_const(LHS_SAVED_FLAG_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
+    CSP, K = L["CSP"], L["K"]
+    f.local_get(CSP).local_set(K)
+    f.block().loop()
+    f.local_get(K).i32_const(16).i32_ge_s().br_if(1)
+    f.i32_const(TOPRIM_PHASE_BASE).local_get(K).i32_add().i32_const(0).i32_store8()
+    f.i32_const(LHS_SAVED_FLAG_BASE).local_get(K).i32_add().i32_const(0).i32_store8()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
 
 
 def emit_vm_toprim_ret_hook(f: WasmFunc, L: dict, br_dispatch) -> None:
