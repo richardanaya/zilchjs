@@ -344,6 +344,9 @@
     { "expr": "eval(\"10 + 32\")", "expect": 42 },
     { "expr": "let x = 5; eval(\"x * 8 + 2\") + eval(0)", "expect": 42 },
     { "expr": "let k = \"dyn\"; let o = { [k]: 40, add(a) { return this.dyn + a; } }; o.add(2)", "expect": 42 },
-    { "expr": "import { foo } from \"mod\"; export const answer = 42; export { answer }; answer", "expect": 42 }
+    { "expr": "import { foo } from \"mod\"; export const answer = 42; export { answer }; answer", "expect": 42 },
+    { "expr": "/hello/i.test(\"HELLO\") && \"say HELLO\".search(/hello/i) === 4 && !/hello/.test(\"HELLO\")", "expect": true },
+    { "expr": "let log = 0; try { try { throw 10; } finally { log += 2; } } catch (e) { log += e * 4; } log", "expect": 42 },
+    { "expr": "let x = 0; function f() { try { return 40; } finally { x = 2; } } f() + x", "expect": 42 }
   ]
 }

@@ -88,6 +88,9 @@ from engine.stdlib_generator import (
     build_gen_new, build_gen_result, build_gen_save, build_gen_restore,
 )
 from engine.stdlib_eval import build_stdlib_eval_compile
+from engine.regex_flags_wire import (
+    build_stdlib_regex_parse_flags, build_stdlib_regex_set_flags, build_stdlib_regex_split_flags,
+)
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -243,6 +246,9 @@ def main():
         ("stdlib_gen_save",      build_gen_save(),                 21),               # (i32, i32, i32, i32) -> ()
         ("stdlib_gen_restore",   build_gen_restore(),               4),               # (i32, i32) -> i32
         ("stdlib_eval_compile",  build_stdlib_eval_compile(),       0),               # (i32) -> i32
+        ("stdlib_re_parse_fl",   build_stdlib_regex_parse_flags(),  4),               # (i32, i32) -> i32
+        ("stdlib_re_set_fl",     build_stdlib_regex_set_flags(),    4),               # (i32, i32) -> i32
+        ("stdlib_re_split_fl",   build_stdlib_regex_split_flags(),  0),               # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

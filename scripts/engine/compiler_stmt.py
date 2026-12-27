@@ -5,6 +5,7 @@ from .stmt_labels import (
     emit_labeled_break, emit_labeled_continue,
 )
 from .stmt_modules import emit_export_stmt, emit_import_stmt
+from .stmt_finally import emit_try_finally_stmt
 
 def build_parse_stmt() -> WasmFunc:
     """
@@ -735,50 +736,8 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(0).ret()
     f.end()
 
-    # try { ... } catch (e) { ... }
-    f.local_get(TK).i32_const(TK_TRY).i32_eq().if_()
-    advance()
-    emit_u8_const(OP_TRY_PUSH)
-    emit_u16_placeholder(P1)  # catch_pc
-    f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
-    emit_u8_const(OP_TRY_POP)
-    emit_u8_const(OP_JMP)
-    emit_u16_placeholder(P2)  # after_catch
-    peek_tk()
-    f.local_get(TK).i32_const(TK_CATCH).i32_eq().if_()
-    advance()
-    patch_u16(P1)             # catch handler starts here
-    peek_tk()
-    f.local_get(TK).i32_const(TK_LPAREN).i32_eq().if_()
-    advance()
-    peek_tk()
-    f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
-    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
-    advance()
-    peek_tk()
-    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
-    advance()
-    emit_u8_const(OP_STORE_VAR)
-    emit_u8(lambda: f.local_get(SYM))
-    emit_u8_const(OP_POP)
-    f.else_()
-    emit_u8_const(OP_POP)
-    f.end()
-    f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
-    patch_u16(P2)
-    f.else_()
-    patch_u16(P1)
-    emit_u8_const(OP_POP)
-    patch_u16(P2)
-    f.end()
-    # Optional finally { ... }
-    peek_tk()
-    f.local_get(TK).i32_const(TK_FINALLY).i32_eq().if_()
-    advance()
-    f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
-    f.end()
-    f.i32_const(0).ret()
-    f.end()
+    # try { ... } catch (e) { ... } finally { ... }
+    emit_try_finally_stmt(f, TK, CUR, SYM, P1, P2, LPC, peek_tk, advance)
 
     # throw expr;
     f.local_get(TK).i32_const(TK_THROW).i32_eq().if_()

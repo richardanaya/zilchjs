@@ -401,6 +401,9 @@ OP_INIT_ACC    = 173 # + u8 sym_id + u8 is_setter (0=get, 1=set); pops fn, keeps
 OP_YIELD       = 174 # suspends generator and returns { value, done: false }
 OP_EVAL        = 175 # eval(str) -> compiles & executes snippet, returns completion value
 OP_INIT_PROP_DYN = 176 # pops val, key_str, sets obj[key]=val, keeps obj on stack
+OP_FIN_PUSH    = 177 # + u16 fin_pc (0xFFFF = no-op)
+OP_FIN_ENTER   = 178 # normal fallthrough into finally
+OP_FIN_END     = 179 # exit finally: resume normal / re-throw / deferred return
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -544,11 +547,15 @@ FN_STDLIB_GEN_NEW          = 137
 FN_STDLIB_GEN_RESULT       = 138
 FN_STDLIB_GEN_SAVE         = 139
 FN_STDLIB_GEN_RESTORE      = 140
+STR_REGEX_FLAGS = 0x2EC00  # u8[512]: RegExp flag bitmask sidecar per str_id
 FN_STDLIB_EVAL_COMPILE     = 141
-FN_LEX                     = 142
-FN_PARSE_EXPR              = 143
-FN_PARSE_STMT              = 144
-FN_VM_EXEC                 = 145
-FN_EVAL                    = 146
+FN_STDLIB_REGEX_PARSE_FLAGS = 142
+FN_STDLIB_REGEX_SET_FLAGS   = 143
+FN_STDLIB_REGEX_SPLIT_FLAGS = 144
+FN_LEX                     = 145
+FN_PARSE_EXPR              = 146
+FN_PARSE_STMT              = 147
+FN_VM_EXEC                 = 148
+FN_EVAL                    = 149
 
 

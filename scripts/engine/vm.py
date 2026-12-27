@@ -13,6 +13,10 @@ from .stdlib_generator import (
 )
 from .stdlib_eval import emit_vm_eval
 from .expr_obj_computed import emit_vm_init_prop_dyn
+from .stmt_finally import (
+    emit_vm_fin_init, emit_vm_throw_fin_hook, emit_vm_ret_fin_hook,
+    emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,
+)
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -71,9 +75,10 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 177  # opcodes 0..176
-    L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, CLOS=CLOS, THIST=THIST, THISV=THISV,
+    NUM_OPS = 180  # opcodes 0..179
+    L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
+    emit_vm_fin_init(f)
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -414,6 +419,7 @@ def build_vm_exec() -> WasmFunc:
     # 29: OP_RET — O(1) frame teardown (returns `this` if `new` call returned non-object!)
     f.end()
     pop_a()
+    emit_vm_ret_fin_hook(f, L, lambda: f.br(NUM_OPS - 29 + 2))
     f.local_get(CSP).i32_eqz().if_()
     f.i32_const(RES_TAG).local_get(TA).i32_store()
     f.i32_const(RES_VAL).local_get(VA).f64_store()
@@ -670,6 +676,7 @@ def build_vm_exec() -> WasmFunc:
     # 41: OP_THROW
     f.end()
     pop_a()  # thrown (TA, VA)
+    emit_vm_throw_fin_hook(f, L, lambda: f.br(NUM_OPS - 41 + 2))
     f.local_get(ESP).i32_eqz().if_().i32_const(-5).ret().end()  # uncaught exception
     f.local_get(ESP).i32_const(1).i32_sub().local_tee(ESP)
     f.i32_const(2).i32_shl().local_set(IDX)
@@ -2275,8 +2282,8 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     pop_a()  # VA = txt_str_id
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.local_get(VA).i32_trunc_f64_s().i32_const(0).call(FN_STDLIB_REGEX_ALT_TEST).local_set(IDX)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_tee(K)
+    f.local_get(VA).i32_trunc_f64_s().local_get(K).call(FN_STDLIB_REGEX_SPLIT_FLAGS).call(FN_STDLIB_REGEX_ALT_TEST).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(129)
@@ -2285,9 +2292,9 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     pop_a()  # VA = pat_str_id
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.local_get(VA).i32_trunc_f64_s()
+    f.local_get(VA).i32_trunc_f64_s().local_tee(K)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.i32_const(0).call(FN_STDLIB_REGEX_ALT_SEARCH).local_set(IDX)
+    f.local_get(K).call(FN_STDLIB_REGEX_SPLIT_FLAGS).call(FN_STDLIB_REGEX_ALT_SEARCH).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(130)
@@ -2878,6 +2885,10 @@ def build_vm_exec() -> WasmFunc:
     emit_vm_init_prop_dyn(f, L, pop_a)
     br_dispatch(176)
 
+    emit_vm_op_fin_push(f, L, read_u16, br_dispatch)
+    emit_vm_op_fin_enter(f, L, br_dispatch)
+    emit_vm_op_fin_end(f, L, push_val, NUM_OPS)
+
     # $default (unknown opcode)
     f.end()
     f.i32_const(-4).ret()
@@ -2939,6 +2950,9 @@ def build_eval() -> WasmFunc:
     f.loop()
     f.local_get(I).i32_const(256).i32_ge_s().br_if(1)
     f.i32_const(VAR_TAG_BASE).local_get(I).i32_add().i32_const(TAG_TDZ).i32_store8()
+    f.local_get(I).i32_const(128).i32_lt_s().if_()
+    f.i32_const(STR_REGEX_FLAGS).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(0).i32_store()
+    f.end()
     f.local_get(I).i32_const(64).i32_lt_s().if_()
     f.i32_const(FN_PROTO_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(-1).i32_store()
     f.i32_const(FN_REST_BASE).local_get(I).i32_add().i32_const(0).i32_store8()
