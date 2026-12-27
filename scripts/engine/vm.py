@@ -73,7 +73,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 187  # opcodes 0..186
+    NUM_OPS = 190  # opcodes 0..189
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     emit_vm_fin_init(f)
@@ -2970,6 +2970,29 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_UNDEF).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
     br_dispatch(186)
+
+    # 187: OP_DEEP_CLONE (val -> deep-cloned val)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load()
+    f.i32_const(16).call(FN_STDLIB_DEEP_CLONE).local_set(VA)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    br_dispatch(187)
+
+    # 188: OP_PROM_ALL_SETTLED (arr -> Promise resolving to [{status, value}, ...])
+    f.end()
+    pop_a()
+    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_PROMISE_ALL_SETTLED).local_set(K)
+    push_val(lambda: f.i32_const(TAG_PROM), lambda: f.local_get(K).f64_convert_i32_s())
+    br_dispatch(188)
+
+    # 189: OP_PROM_RACE (arr -> Promise resolving to first element)
+    f.end()
+    pop_a()
+    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_PROMISE_RACE).local_set(K)
+    push_val(lambda: f.i32_const(TAG_PROM), lambda: f.local_get(K).f64_convert_i32_s())
+    br_dispatch(189)
 
     # $default (unknown opcode)
     f.end()

@@ -401,11 +401,19 @@ def build_parse_expr() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
-    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(97).i32_eq().if_()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_set(OP)
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().local_set(BC)
+    f.local_get(BC).i32_const(97).i32_eq().local_get(OP).i32_const(10).i32_eq().i32_and().if_()  # allSettled
+    emit_u8_const(OP_PROM_ALL_SETTLED)
+    f.else_()
+    f.local_get(BC).i32_const(97).i32_eq().if_()  # all
     emit_u8_const(OP_PROM_ALL)
     f.else_()
+    f.local_get(OP).i32_const(4).i32_eq().if_()  # race
+    emit_u8_const(OP_PROM_RACE)
+    f.else_()
     emit_u8_const(OP_PROM_RES)
-    f.end()
+    f.end().end().end()
     f.br(2)
     f.end()
 
@@ -474,6 +482,21 @@ def build_parse_expr() -> WasmFunc:
     emit_u8_const(OP_OBJ_KEYS)
     f.end().end().end()
     f.end()
+    f.br(2)
+    f.end()
+
+    # Global structuredClone(val) (len=15, 's'=115, 2nd='t'=116)
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(15).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP)
+    f.i32_load8_u().i32_const(115).i32_eq().i32_and()
+    f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(116).i32_eq().i32_and().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_DEEP_CLONE)
     f.br(2)
     f.end()
 

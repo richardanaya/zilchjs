@@ -413,6 +413,9 @@ OP_ARR_FROM    = 183 # (iterable) -> Array via stdlib_arr_from
 OP_PROM_ALL    = 184 # (arr) -> Promise resolving to array of resolved values
 OP_SET_DELETE  = 185 # (set_arr, val) -> bool via stdlib_set_delete
 OP_SET_CLEAR   = 186 # (set_arr) -> undefined via stdlib_set_clear
+OP_DEEP_CLONE  = 187 # (val) -> deep-cloned val via stdlib_deep_clone
+OP_PROM_ALL_SETTLED = 188 # (arr) -> Promise resolving to [{status:"fulfilled", value}, ...]
+OP_PROM_RACE   = 189 # (arr) -> Promise resolving to first element
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -571,10 +574,13 @@ FN_STDLIB_ARR_FROM         = 151
 FN_STDLIB_PROMISE_ALL      = 152
 FN_STDLIB_SET_DELETE       = 153
 FN_STDLIB_SET_CLEAR        = 154
-FN_LEX                     = 155
-FN_PARSE_EXPR              = 156
-FN_PARSE_STMT              = 157
-FN_VM_EXEC                 = 158
-FN_EVAL                    = 159
+FN_STDLIB_DEEP_CLONE       = 155
+FN_STDLIB_PROMISE_ALL_SETTLED = 156
+FN_STDLIB_PROMISE_RACE     = 157
+FN_LEX                     = 158
+FN_PARSE_EXPR              = 159
+FN_PARSE_STMT              = 160
+FN_VM_EXEC                 = 161
+FN_EVAL                    = 162
 
 

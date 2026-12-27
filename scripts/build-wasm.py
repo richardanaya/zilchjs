@@ -97,6 +97,8 @@ from engine.stdlib_regex_match_g import build_stdlib_regex_match_all
 from engine.stdlib_arr_from import build_stdlib_arr_from
 from engine.stdlib_promise_all import build_stdlib_promise_all
 from engine.stdlib_set_mut import build_stdlib_set_delete, build_stdlib_set_clear
+from engine.stdlib_clone import build_stdlib_deep_clone
+from engine.stdlib_promise_ext import build_stdlib_promise_all_settled, build_stdlib_promise_race
 from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -266,6 +268,9 @@ def main():
         ("stdlib_promise_all",   build_stdlib_promise_all(),        0),               # (i32) -> i32
         ("stdlib_set_delete",    build_stdlib_set_delete(),         9),               # (i32, i32, f64) -> i32
         ("stdlib_set_clear",     build_stdlib_set_clear(),          0),               # (i32) -> i32
+        ("stdlib_deep_clone",    build_stdlib_deep_clone(FN_STDLIB_DEEP_CLONE), 22),  # (i32, f64, i32) -> f64
+        ("stdlib_prom_settled",  build_stdlib_promise_all_settled(), 0),              # (i32) -> i32
+        ("stdlib_prom_race",     build_stdlib_promise_race(),        0),              # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -296,6 +301,7 @@ def main():
         ([I32, I32, I32, F64, I32, I32], [I32]), # 19
         ([I32, F64, I32], [I32]),           # 20
         ([I32, I32, I32, I32], []),         # 21
+        ([I32, F64, I32], [F64]),           # 22
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:
