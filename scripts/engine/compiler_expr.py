@@ -1550,6 +1550,22 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # .keys() (len=4,'k'=107) -> OP_ARR_KEYS; .values() (len=6,'v'=118) -> identity (arr is iterable)
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(4).i32_eq()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(107).i32_eq().i32_and()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(118).i32_eq().i32_and().i32_or().i32_and().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(4).i32_eq().if_()
+    emit_u8_const(OP_ARR_KEYS)
+    f.end()
+    f.br(2)
+    f.end()
+
     # .isPrototypeOf(obj) (len=13,'i'=105, 2nd='P'=80) -> OP_IS_PROTO_OF
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(13).i32_eq().i32_and()

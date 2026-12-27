@@ -306,3 +306,37 @@ def build_stdlib_arr_to_spliced() -> WasmFunc:
 
     f.local_get(NID)
     return f
+
+
+# --- from stdlib_arr_keys.py ---
+def build_stdlib_arr_keys() -> WasmFunc:
+    """stdlib_arr_keys(arr_id: i32) -> i32: returns a new DOD array of indices [0, 1, ..., len-1]."""
+    # params: 0=arr_id; locals: 1=len, 2=nid, 3=doff, 4=i
+    f = WasmFunc([I32], [I32], [(4, I32)])
+    ARR, LEN, NID, DOFF, I = range(5)
+
+    # Load length of source array
+    f.i32_const(ARR_LEN_BASE).local_get(ARR).i32_const(2).i32_shl().i32_add().i32_load().local_set(LEN)
+
+    # Allocate new DOD array of length LEN
+    f.i32_const(ST_ARR_COUNT).i32_load().local_set(NID)
+    f.i32_const(ST_ARR_ELEM_N).i32_load().local_set(DOFF)
+    f.i32_const(ARR_LEN_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(LEN).i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(DOFF).i32_store()
+    f.i32_const(ST_ARR_COUNT).local_get(NID).i32_const(1).i32_add().i32_store()
+    f.i32_const(ST_ARR_ELEM_N).local_get(DOFF).local_get(LEN).i32_add().i32_store()
+
+    # Fill i = 0..len-1 with (TAG_NUM, f64(i))
+    f.i32_const(0).local_set(I)
+    f.block().loop()
+    f.local_get(I).local_get(LEN).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(DOFF).local_get(I).i32_add().i32_add()
+    f.i32_const(TAG_NUM).i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(DOFF).local_get(I).i32_add().i32_const(3).i32_shl().i32_add()
+    f.local_get(I).f64_convert_i32_s().f64_store()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+
+    f.local_get(NID)
+    return f
