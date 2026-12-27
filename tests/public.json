@@ -200,6 +200,7 @@
     { "expr": ".5 + .25 + .25e1", "expect": 3.25 },
     { "expr": "function sum(a, ...rest) { return a + rest.reduce((x, y) => x + y, 0); } sum(10, 12, 20);", "expect": 42 },
     { "expr": "[1, 2, 3].reverse().join(\",\")", "expect": "3,2,1" },
-    { "expr": "Math.trunc(42.9) + Math.round(1.6) - Math.round(1.4)", "expect": 43 }
+    { "expr": "Math.trunc(42.9) + Math.round(1.6) - Math.round(1.4)", "expect": 43 },
+    { "expr": "[10, 20, 30, 40, 50].slice(1, 4).join(\",\")", "expect": "20,30,40" }
   ]
 }

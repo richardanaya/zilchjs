@@ -1284,7 +1284,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(79)
 
-    # 80: OP_STR_SLICE (str, start, end -> sliced string)
+    # 80: OP_STR_SLICE (str/arr, start, end -> sliced string or array)
     f.end()
     pop_a()  # VA = end
     f.local_get(VA).i32_trunc_f64_s().local_set(TB)
@@ -1292,9 +1292,14 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(VA).i32_trunc_f64_s().local_set(K)
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_ARR).i32_eq().if_()
+    f.local_get(ARGC).local_get(K).local_get(TB).call(FN_STDLIB_ARR_SLICE).f64_convert_i32_s().local_set(VA)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.else_()
     f.i32_const(STR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_get(K).i32_add()
     f.local_get(TB).local_get(K).i32_sub().call(FN_STR_ALLOC).f64_convert_i32_s().local_set(VA)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.end()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     br_dispatch(80)
 

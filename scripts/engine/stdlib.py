@@ -325,3 +325,33 @@ def build_stdlib_arr_reverse() -> WasmFunc:
     f.end().end()
     f.local_get(ARR)
     return f
+
+
+def build_stdlib_arr_slice() -> WasmFunc:
+    """stdlib_arr_slice(arr_id: i32, start: i32, end: i32) -> i32: returns new sliced DOD array."""
+    # params: 0=arr, 1=start, 2=end; locals: 3=len, 4=soff, 5=nid, 6=doff, 7=nlen, 8=k
+    f = WasmFunc([I32, I32, I32], [I32], [(6, I32)])
+    ARR, START, END, LEN, SOFF, NID, DOFF, NLEN, K = range(9)
+    f.i32_const(ARR_LEN_BASE).local_get(ARR).i32_const(2).i32_shl().i32_add().i32_load().local_set(LEN)
+    f.i32_const(ARR_OFF_BASE).local_get(ARR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SOFF)
+    f.local_get(START).i32_const(0).i32_lt_s().if_().i32_const(0).local_set(START).end()
+    f.local_get(END).local_get(LEN).i32_gt_s().if_().local_get(LEN).local_set(END).end()
+    f.local_get(END).local_get(START).i32_sub().local_tee(NLEN).i32_const(0).i32_lt_s().if_().i32_const(0).local_set(NLEN).end()
+    f.i32_const(ST_ARR_COUNT).i32_load().local_set(NID)
+    f.i32_const(ST_ARR_ELEM_N).i32_load().local_set(DOFF)
+    f.i32_const(ARR_LEN_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(NLEN).i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(DOFF).i32_store()
+    f.i32_const(ST_ARR_COUNT).local_get(NID).i32_const(1).i32_add().i32_store()
+    f.i32_const(ST_ARR_ELEM_N).local_get(DOFF).local_get(NLEN).i32_add().i32_store()
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(NLEN).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(DOFF).local_get(K).i32_add().i32_add()
+    f.i32_const(ARR_ETAG_BASE).local_get(SOFF).local_get(START).i32_add().local_get(K).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(DOFF).local_get(K).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(ARR_EVAL_BASE).local_get(SOFF).local_get(START).i32_add().local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.local_get(NID)
+    return f

@@ -307,10 +307,11 @@ FN_STDLIB_OBJ_ASSIGN    = 36
 FN_STDLIB_STR_REPLACE   = 37
 FN_RT_IS_TRUTHY         = 38
 FN_STDLIB_ARR_REVERSE   = 39
-FN_LEX                  = 40
-FN_PARSE_EXPR           = 41
-FN_PARSE_STMT           = 42
-FN_VM_EXEC              = 43
-FN_EVAL                 = 44
+FN_STDLIB_ARR_SLICE     = 40
+FN_LEX                  = 41
+FN_PARSE_EXPR           = 42
+FN_PARSE_STMT           = 43
+FN_VM_EXEC              = 44
+FN_EVAL                 = 45
 
 
