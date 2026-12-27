@@ -226,6 +226,8 @@
     { "expr": "isNaN(Number.NaN) && !isFinite(Number.POSITIVE_INFINITY) && Number.MAX_VALUE > 1e300", "expect": true },
     { "expr": "let a = new Array(10, 20, 12); a[0] + a[1] + a[2];", "expect": 42 },
     { "expr": "0b1010_10 + 0o10 - 0x0_8", "expect": 42 },
-    { "expr": "1_000 + 2_000", "expect": 3000 }
+    { "expr": "1_000 + 2_000", "expect": 3000 },
+    { "expr": "let i = 0; do { i++; if (i === 5) break; } while (i < 100); i;", "expect": 5 },
+    { "expr": "var k; var out = \"\"; for (k in { a: 1, b: 2 }) { out += k; } out;", "expect": "ab" }
   ]
 }
