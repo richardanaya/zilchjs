@@ -443,10 +443,13 @@ FN_STDLIB_OBJ_IS_FROZEN = 104
 FN_STDLIB_REFLECT_KEYS  = 105
 FN_STDLIB_REFLECT_HAS   = 106
 FN_STDLIB_STR_SUBSTR    = 107
-FN_LEX                  = 108
-FN_PARSE_EXPR           = 109
-FN_PARSE_STMT           = 110
-FN_VM_EXEC              = 111
-FN_EVAL                 = 112
+FN_STDLIB_OBJ_SEAL      = 108
+FN_STDLIB_OBJ_IS_SEALED = 109
+FN_STDLIB_STR_LAST_IDX  = 110
+FN_LEX                  = 111
+FN_PARSE_EXPR           = 112
+FN_PARSE_STMT           = 113
+FN_VM_EXEC              = 114
+FN_EVAL                 = 115
 
 
