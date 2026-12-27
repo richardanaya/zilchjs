@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 127  # opcodes 0..126
+    NUM_OPS = 129  # opcodes 0..128
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1503,6 +1503,12 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(STR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_set(PSYM)
     f.local_get(PSYM).i32_const(STR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().i32_add().local_set(TB)
     f.local_get(PSYM).local_get(TB).call(FN_LEAF_SKIP_WS_PTR).local_tee(PSYM).i32_load8_u().local_set(TA)
+    # JSON array [...] via stdlib_json_parse_arr
+    f.local_get(TA).i32_const(91).i32_eq().if_()
+    f.local_get(ARGC).call(FN_STDLIB_JSON_ARR).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    f.else_()
     # Quoted string "..."
     f.local_get(TA).i32_const(34).i32_eq().if_()
     f.local_get(PSYM).i32_const(1).i32_add().local_get(TB).local_get(PSYM).i32_sub().i32_const(2).i32_sub().call(FN_STR_ALLOC).f64_convert_i32_s().local_set(VA)
@@ -1525,7 +1531,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(ARGC).call(FN_LEAF_STR_TO_NUM).local_set(VA)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
-    f.end().end().end().end()
+    f.end().end().end().end().end()
     br_dispatch(91)
 
     # 92: OP_ARR_SORT (arr -> in-place insertion sort ascending via stdlib_arr_sort)
@@ -2014,6 +2020,26 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(126)
+
+    # 127: OP_STR_TRIMS <u8 mode> (str -> trimmed str)
+    f.end()
+    read_u8()  # IDX = mode (0=trimStart, 1=trimEnd, 2=trim)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(IDX).call(FN_STDLIB_STR_TRIM_SIDE).local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(ARGC).f64_convert_i32_s().f64_store()
+    br_dispatch(127)
+
+    # 128: OP_LAST_IDXOF (arr, val -> last index or -1)
+    f.end()
+    pop_a()  # TA, VA = needle
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(TA).local_get(VA).call(FN_STDLIB_ARR_LAST_IDX).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(128)
 
     # $default (unknown opcode)
     f.end()

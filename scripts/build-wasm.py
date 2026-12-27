@@ -31,6 +31,8 @@ from engine.stdlib import (
     build_stdlib_arr_concat, build_stdlib_str_repeat, build_stdlib_arr_flat,
 )
 from engine.stdlib_extra import build_stdlib_str_pad, build_stdlib_arr_unshift
+from engine.stdlib_extra2 import build_stdlib_str_trim_side, build_stdlib_arr_last_indexof
+from engine.stdlib_json import build_stdlib_json_parse_arr
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -92,6 +94,9 @@ def main():
         ("str_alloc_esc",        build_str_alloc_esc(),        4),  # (i32, i32) -> i32
         ("stdlib_str_pad",       build_stdlib_str_pad(),       8),  # (i32, i32, i32, i32) -> i32
         ("stdlib_arr_unshift",   build_stdlib_arr_unshift(),   9),  # (i32, i32, f64) -> i32
+        ("stdlib_str_trim_side", build_stdlib_str_trim_side(), 4),  # (i32, i32) -> i32
+        ("stdlib_arr_last_idx",  build_stdlib_arr_last_indexof(), 9),  # (i32, i32, f64) -> i32
+        ("stdlib_json_arr",      build_stdlib_json_parse_arr(), 0),  # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

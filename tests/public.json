@@ -245,6 +245,9 @@
     { "expr": "[10, 20, 42].at(-1) === 42 && \"zero\".at(-1) === \"o\"", "expect": true },
     { "expr": "\"5\".padStart(3, \"0\") + \"-\" + \"5\".padEnd(3, \"0\")", "expect": "005-500" },
     { "expr": "let a = [2, 3]; a.unshift(1); a.join(\",\")", "expect": "1,2,3" },
-    { "expr": "isNaN(({}) - 1) && isNaN((function(){}) * 2)", "expect": true }
+    { "expr": "isNaN(({}) - 1) && isNaN((function(){}) * 2)", "expect": true },
+    { "expr": "\"  hi  \".trimStart() === \"hi  \" && \"  hi  \".trimEnd() === \"  hi\"", "expect": true },
+    { "expr": "[10, 20, 10, 30].lastIndexOf(10)", "expect": 2 },
+    { "expr": "let a = JSON.parse(\"[10, 20, 12]\"); a[0] + a[1] + a[2];", "expect": 42 }
   ]
 }

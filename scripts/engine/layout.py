@@ -301,6 +301,8 @@ OP_HAS_OWN     = 123 # (obj, key_str) -> bool (own prop check)
 OP_AT          = 124 # (arr/str, idx) -> elem or 1-char str (supports negative idx)
 OP_STR_PAD     = 125 # + u8 is_end (str, target_len, pad_str) -> padded str
 OP_ARR_UNSHIFT = 126 # (arr, val) -> prepends val, returns new len
+OP_STR_TRIMS   = 127 # + u8 mode (0=trimStart, 1=trimEnd, 2=trim)
+OP_LAST_IDXOF  = 128 # (arr, val) -> last index or -1
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -351,10 +353,13 @@ FN_STDLIB_ARR_FLAT      = 44
 FN_STR_ALLOC_ESC        = 45
 FN_STDLIB_STR_PAD       = 46
 FN_STDLIB_ARR_UNSHIFT   = 47
-FN_LEX                  = 48
-FN_PARSE_EXPR           = 49
-FN_PARSE_STMT           = 50
-FN_VM_EXEC              = 51
-FN_EVAL                 = 52
+FN_STDLIB_STR_TRIM_SIDE = 48
+FN_STDLIB_ARR_LAST_IDX  = 49
+FN_STDLIB_JSON_ARR      = 50
+FN_LEX                  = 51
+FN_PARSE_EXPR           = 52
+FN_PARSE_STMT           = 53
+FN_VM_EXEC              = 54
+FN_EVAL                 = 55
 
 
