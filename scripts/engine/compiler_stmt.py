@@ -256,9 +256,17 @@ def build_parse_stmt() -> WasmFunc:
     # do { stmt } while (cond);
     f.local_get(TK).i32_const(TK_DO).i32_eq().if_()
     advance()
+    # Emit 6-byte continue trampoline so `continue;` jumps to `while (cond)` instead of top of body:
+    #   OP_JMP body; cont_tramp: OP_JMP cond; body: <body>; cond: <cond>
+    emit_u8_const(OP_JMP)
+    emit_u16_placeholder(P1)       # jump over trampoline to body
+    f.i32_const(ST_BC_LEN).i32_load().local_set(PSYM)  # cont_tramp PC
+    emit_u8_const(OP_JMP)
+    emit_u16_placeholder(P2)       # patched to cond PC right before <cond>
+    patch_u16(P1)                  # body starts here
     f.i32_const(ST_BC_LEN).i32_load().local_set(LPC)
-    f.i32_const(ST_LOOP_CONT).local_get(LPC).i32_store()
-    emit_label_bind_cont(f, LPC, BC)
+    f.i32_const(ST_LOOP_CONT).local_get(PSYM).i32_store()
+    emit_label_bind_cont(f, PSYM, BC)
     f.i32_const(ST_BRK_COUNT).i32_const(0).i32_store()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
     peek_tk()
@@ -267,6 +275,7 @@ def build_parse_stmt() -> WasmFunc:
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
+    patch_u16(P2)                  # cont_tramp jumps here (condition check)
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
