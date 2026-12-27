@@ -107,3 +107,18 @@ def build_leaf_hex_val() -> WasmFunc:
     f.local_get(0).i32_const(55).i32_sub()
     f.end().end()
     return f
+
+def build_leaf_in_range() -> WasmFunc:
+    """True iff lo <= c <= hi."""
+    f = WasmFunc([I32, I32, I32], [I32], [])
+    f.local_get(0).local_get(1).i32_ge_s()
+    f.local_get(0).local_get(2).i32_le_s().i32_and()
+    return f
+
+def build_leaf_is_regex_quant() -> WasmFunc:
+    """True iff c is a regex quantifier: '*' (42), '+' (43), or '?' (63)."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(42).i32_eq()
+    f.local_get(0).i32_const(43).i32_eq().i32_or()
+    f.local_get(0).i32_const(63).i32_eq().i32_or()
+    return f

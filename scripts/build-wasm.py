@@ -29,9 +29,9 @@ from engine.stdlib import (
     build_stdlib_obj_assign, build_stdlib_str_replace,
     build_stdlib_arr_reverse, build_stdlib_arr_slice,
     build_stdlib_arr_concat, build_stdlib_str_repeat, build_stdlib_arr_flat,
+    build_stdlib_str_pad, build_stdlib_arr_unshift,
+    build_stdlib_str_trim_side, build_stdlib_arr_last_indexof,
 )
-from engine.stdlib_extra import build_stdlib_str_pad, build_stdlib_arr_unshift
-from engine.stdlib_extra2 import build_stdlib_str_trim_side, build_stdlib_arr_last_indexof
 from engine.stdlib_json import build_stdlib_json_parse_arr, build_stdlib_json_parse_obj
 from engine.stdlib_regex import build_stdlib_regex_match_here, build_stdlib_regex_test
 from engine.lexer import build_lex

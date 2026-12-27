@@ -2080,6 +2080,8 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_ARR_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_ARR_ELEM_N).i32_const(0).i32_store()
     f.i32_const(ST_OBJ_COUNT).i32_const(0).i32_store()
+    f.i32_const(ST_HEAP_PTR).i32_const(0).i32_store()
+    f.i32_const(ST_GC_CURSOR).i32_const(0).i32_store()
     f.i32_const(ST_IN_FN).i32_const(0).i32_store()
     f.i32_const(ST_LOC_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_FN_COUNT).i32_const(0).i32_store()
