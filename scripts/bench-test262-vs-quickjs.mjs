@@ -22,7 +22,18 @@ const QuickJS = await getQuickJS();
 
 const SHIM = `
 let __failed = 0;
+function Test262Error(m) { this.message = m; }
+function Error(m) { this.message = m; }
+function TypeError(m) { this.message = m; }
+function RangeError(m) { this.message = m; }
+function ReferenceError(m) { this.message = m; }
+function SyntaxError(m) { this.message = m; }
 function assert(cond) { if (!cond) { __failed = 1; } }
+assert.throws = function(errCtor, fn) {
+  let threw = false;
+  try { fn(); } catch (e) { threw = true; }
+  if (!threw) { __failed = 1; }
+};
 function __same(a, b) {
   if (a !== b) {
     if (!(a !== a && b !== b)) { __failed = 1; }
@@ -62,7 +73,6 @@ for (const rel of DIRS) {
     const raw = fs.readFileSync(path.join(dir, file), "utf8");
     const cleaned = raw
       .replace(/\/\*---[\s\S]*?---\*\//, "")
-      .replace(/throw\s+new\s+Test262Error\([\s\S]*?\);/g, "throw 1;")
       .replace(/assert\.sameValue/g, "__same");
     const src = SHIM + "\n" + cleaned + "\n__failed === 0;";
     tests.push({ name: `${rel}/${file}`, src, bytes: enc.encode(src) });

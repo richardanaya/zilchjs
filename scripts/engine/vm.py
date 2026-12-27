@@ -21,6 +21,9 @@ from .vm_ref_error import emit_vm_throw_ref_error
 from .vm_bigint_typeerror import emit_vm_check_bigint_mix
 from .vm_sym_typeerror import emit_vm_check_symbol_arith
 from .vm_bigint_arith import emit_vm_bigint_binop
+from .vm_toprim_fallback import (
+    emit_vm_toprim_mark_phase, emit_vm_toprim_ret_hook, emit_vm_toprim_clear_phase,
+)
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -188,13 +191,15 @@ def build_vm_exec() -> WasmFunc:
     )
     br_dispatch(5)
 
-    # 6: OP_NEG (in-place with ToNumber)
+    # 6: OP_NEG (in-place with ToNumber; preserves TAG_BIGINT for -0n / -1n)
     f.end()
     f.local_get(SP).i32_const(1).i32_sub().local_tee(RESI)
-    f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u()
+    f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_tee(TA)
     f.local_get(RESI).i32_const(3).i32_shl().i32_const(VAL_STACK_BASE).i32_add().f64_load()
     f.call(FN_LEAF_TO_NUMBER).f64_neg().local_set(VA)
-    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add()
+    f.local_get(TA).i32_const(TAG_BIGINT).i32_eq().if_(I32).i32_const(TAG_BIGINT).else_().i32_const(TAG_NUM).end()
+    f.i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     br_dispatch(6)
 
@@ -233,6 +238,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(TA).i32_const(TAG_STR).i32_eq()
     f.call(FN_STDLIB_FIND_PRIM_METHOD).local_tee(PSYM)
     f.i32_const(0).i32_ge_s().if_()
+    emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=lambda: f.local_get(TA).i32_const(TAG_STR).i32_eq(), phase=1)
     emit_vm_prim_call(f, L, SP, PSYM, ARGC, ret_pc_delta=-1)
     f.br(NUM_OPS - 9 + 2)
     f.end().end()
@@ -448,6 +454,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(CALL_RET_PC).local_get(IDX).i32_add().i32_load().local_set(PC)
     f.i32_const(CALL_OLD_BP).local_get(IDX).i32_add().i32_load().local_set(SSP)
     f.i32_const(CALL_OLD_SP).local_get(IDX).i32_add().i32_load().local_set(SP)
+    emit_vm_toprim_ret_hook(f, L, lambda: f.br(NUM_OPS - 29 + 2))
     push_val(lambda: f.local_get(TA), lambda: f.local_get(VA))
     emit_vm_binop_lhs_ret_hook(f, L, push_val)
     br_dispatch(29)
@@ -718,6 +725,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(EXC_SP_BASE).local_get(IDX).i32_add().i32_load().local_set(SP)
     f.i32_const(EXC_CSP_BASE).local_get(IDX).i32_add().i32_load().local_set(CSP)
     f.i32_const(EXC_BP_BASE).local_get(IDX).i32_add().i32_load().local_set(SSP)
+    emit_vm_toprim_clear_phase(f, L)
     push_val(lambda: f.local_get(TA), lambda: f.local_get(VA))
     br_dispatch(41)
 

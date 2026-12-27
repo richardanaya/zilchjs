@@ -3,6 +3,7 @@
 from .wasm_emit import WasmFunc
 from .layout import TAG_OBJ, FN_STDLIB_FIND_PRIM_METHOD
 from .stdlib_object import emit_vm_prim_call
+from .vm_toprim_fallback import emit_vm_toprim_mark_phase
 
 NUM_OPS = 210
 
@@ -64,6 +65,7 @@ def emit_vm_binop_lhs_toprim(
     f.i32_const(LHS_SAVED_RVAL_BASE).local_get(CSP).i32_const(3).i32_shl().i32_add()
     f.local_get(VB).f64_store()
     # Invoke valueOf/toString with return landing in LHS slot (RESI) and PC -= 1
+    emit_vm_toprim_mark_phase(f, L, ARGC, prefer_str_expr=prefer_str_expr, phase=1)
     emit_vm_prim_call(f, L, RESI, PSYM, ARGC, ret_pc_delta=-1)
     f.br(num_ops - op_num + 2)
     f.end().end()
