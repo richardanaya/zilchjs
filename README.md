@@ -16,6 +16,26 @@ Run with `node scripts/bench-vs-quickjs.mjs`:
 | `100k arr loop` | 2.28 ms | 4.02 ms | **1.76x faster** |
 | `100k obj loop` | 1.63 ms | 5.11 ms | **3.14x faster** |
 
+## Wasm Multithreading (Shared Memory + Zero-IPC Futex Pool)
+
+`build/js_vm_shared.wasm` (`319,166` bytes) runs independent JS isolates in parallel over a single `SharedArrayBuffer` with thread-local memory slices, work-stealing, and zero-IPC kernel futex dispatch (`memory.atomic.wait32` / `memory.atomic.notify`).
+
+Run with `node scripts/bench-mt-breakthrough.mjs` (compared against single-threaded QuickJS-WASM: `10M for-loop` **244.57 ms**, `32x fib(23..26)` **179.29 ms**, `400k sin/cos/sqrt` **53.85 ms**):
+
+| Threads | 10M for-loop | vs QuickJS | 32x fib(23..26) | vs QuickJS | 400k sin/cos/sqrt | vs QuickJS |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **1** | 38.81 ms (1.00x) | 6.3x | 58.39 ms (1.00x) | 3.1x | 12.77 ms (1.00x) | 4.2x |
+| **2** | 20.67 ms (1.88x) | 11.8x | 30.68 ms (1.90x) | 5.8x | 6.66 ms (1.92x) | 8.1x |
+| **4** | 9.80 ms (3.96x) | 25.0x | 16.57 ms (3.52x) | 10.8x | 3.96 ms (3.22x) | 13.6x |
+| **8** | 7.30 ms (5.32x) | 33.5x | 11.15 ms (5.24x) | 16.1x | 2.28 ms (5.59x) | 23.6x |
+| **16** | **6.68 ms** (5.81x) | **36.6x** | **8.84 ms** (6.60x) | **20.3x** | **1.92 ms** (6.64x) | **28.0x** |
+
+**Cross-thread `SharedArrayBuffer` & `Atomics` verification (8 Wasm threads):**
+- `Parallel.map(sq, 64)` across 8 threads → exact ordered JS `Array` (**0.34 ms**)
+- 8-thread `SharedArrayBuffer` + `Atomics.add` — 400,000 ops, **0 lost updates** (**9.85 ms**)
+- Cross-thread `Atomics.wait` / `Atomics.notify` kernel futex wakeup (**0.33 ms**)
+- Zero-copy parallel `SharedArrayBuffer` `Float64Array[8192]` kernel across 8 threads (**0.12 ms**)
+
 ## Test262 Conformance
 
 Run with `node scripts/test-test262-full.mjs`:
@@ -65,5 +85,6 @@ python3 scripts/build-wasm.py
 /home/wizard/.zerolang/bin/zero validate-wasm --wasm build/js_vm.wasm
 node scripts/test-wasm.mjs
 node scripts/bench-vs-quickjs.mjs
+node scripts/bench-mt-breakthrough.mjs
 node scripts/test-test262-full.mjs
 ```
