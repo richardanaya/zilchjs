@@ -432,6 +432,8 @@ OP_BIGINT_ASN  = 199 # + u8 is_unsigned: (bits, val) -> TAG_BIGINT
 OP_MAP_SET     = 200 # (map_obj/ta, k/src, v/off) -> map_obj / undefined
 OP_IS_ERROR    = 201 # (x) -> bool via Error.isError
 OP_PROM_ANY    = 202 # (arr) -> Promise via Promise.any
+OP_DV_GET_I32  = 203 # (dv, off, le) -> i32 via DataView.getInt32
+OP_DV_SET_I32  = 204 # (dv, off, val, le) -> undefined via DataView.setInt32
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -620,10 +622,17 @@ FN_STDLIB_TA_AT            = 181
 FN_STDLIB_IS_ERROR         = 182
 FN_STDLIB_PROMISE_ANY      = 183
 FN_STDLIB_TA_BYTE_LEN      = 184
-FN_LEX                     = 185
-FN_PARSE_EXPR              = 186
-FN_PARSE_STMT              = 187
-FN_VM_EXEC                 = 188
-FN_EVAL                    = 189
+FN_STDLIB_TA_SORT          = 185
+FN_STDLIB_TA_CPWITH        = 186
+FN_STDLIB_TA_INCLUDES      = 187
+FN_STDLIB_ARR_INC_FROM     = 188
+FN_STDLIB_DV_GET_I32       = 189
+FN_STDLIB_DV_SET_I32       = 190
+FN_STDLIB_STR_CP_ARR       = 191
+FN_LEX                     = 192
+FN_PARSE_EXPR              = 193
+FN_PARSE_STMT              = 194
+FN_VM_EXEC                 = 195
+FN_EVAL                    = 196
 
 

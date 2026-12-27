@@ -118,6 +118,12 @@ from engine.stdlib_ta_search import build_stdlib_ta_last_indexof, build_stdlib_t
 from engine.stdlib_err_is_error import build_stdlib_is_error
 from engine.stdlib_promise_2024 import build_stdlib_promise_any
 from engine.stdlib_ta_bytelength import build_stdlib_ta_byte_len
+from engine.stdlib_ta_sort import build_stdlib_ta_sort
+from engine.stdlib_ta_copywithin import build_stdlib_ta_copy_within
+from engine.stdlib_ta_includes import build_stdlib_ta_includes
+from engine.stdlib_arr_includes_from import build_stdlib_arr_includes_from
+from engine.stdlib_dataview import build_stdlib_dv_get_i32, build_stdlib_dv_set_i32
+from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
 from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -317,6 +323,13 @@ def main():
         ("stdlib_is_error",      build_stdlib_is_error(),            4),              # (i32, i32) -> i32
         ("stdlib_prom_any",      build_stdlib_promise_any(),         0),              # (i32) -> i32
         ("stdlib_ta_byte_len",   build_stdlib_ta_byte_len(),         0),              # (i32) -> i32
+        ("stdlib_ta_sort",       build_stdlib_ta_sort(),             0),              # (i32) -> i32
+        ("stdlib_ta_cpwith",     build_stdlib_ta_copy_within(),      8),              # (i32, i32, i32, i32) -> i32
+        ("stdlib_ta_includes",   build_stdlib_ta_includes(),         1),              # (i32, f64) -> i32
+        ("stdlib_arr_inc_from",  build_stdlib_arr_includes_from(),  23),              # (i32, i32, f64, i32) -> i32
+        ("stdlib_dv_get_i32",    build_stdlib_dv_get_i32(),          3),              # (i32, i32, i32) -> i32
+        ("stdlib_dv_set_i32",    build_stdlib_dv_set_i32(),          8),              # (i32, i32, i32, i32) -> i32
+        ("stdlib_str_cp_arr",    build_stdlib_str_to_codepoints(),   0),              # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -348,6 +361,7 @@ def main():
         ([I32, F64, I32], [I32]),           # 20
         ([I32, I32, I32, I32], []),         # 21
         ([I32, F64, I32], [F64]),           # 22
+        ([I32, I32, F64, I32], [I32]),      # 23
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:
