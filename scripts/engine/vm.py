@@ -15,6 +15,7 @@ from .stmt_finally import (
     emit_vm_fin_init, emit_vm_throw_fin_hook, emit_vm_ret_fin_hook,
     emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,
 )
+from .stmt_finally_jmp import emit_vm_op_jmp_fin, emit_vm_op_fin_end_jmp
 from .vm_toprim_binop import emit_vm_binop_rhs_toprim
 from .vm_toprim_lhs import emit_vm_binop_lhs_toprim, emit_vm_binop_lhs_ret_hook
 from .vm_ref_error import emit_vm_throw_ref_error
@@ -95,7 +96,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 211  # opcodes 0..210
+    NUM_OPS = 212  # opcodes 0..211
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     emit_vm_fin_init(f)
@@ -3092,7 +3093,7 @@ def build_vm_exec() -> WasmFunc:
 
     emit_vm_op_fin_push(f, L, read_u16, br_dispatch)
     emit_vm_op_fin_enter(f, L, br_dispatch)
-    emit_vm_op_fin_end(f, L, push_val, NUM_OPS)
+    emit_vm_op_fin_end_jmp(f, L, push_val, NUM_OPS)
 
     # 180: OP_SET_OP + u8 op_kind (0..6)
     f.end()
@@ -3417,6 +3418,9 @@ def build_vm_exec() -> WasmFunc:
         lambda: f.i32_const(RES_VAL).f64_load(),
     )
     br_dispatch(210)
+
+    # 211: OP_FIN_JMP <u16 target_pc> (break/continue jump that unwinds enclosing finally blocks)
+    emit_vm_op_jmp_fin(f, L, read_u16, NUM_OPS, 211)
 
     # $default (unknown opcode)
     f.end()

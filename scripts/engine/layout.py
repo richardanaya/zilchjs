@@ -440,6 +440,7 @@ OP_DV_SET_F64  = 207 # (dv, off, val, le) -> undefined via DataView.setFloat64
 OP_ATOMICS_OP  = 208 # + u8 op_kind (0..7): Atomics.load/store/add/sub/and/or/xor/exchange
 OP_ATOMICS_CAS = 209 # (ta, idx, expected, replacement) -> old val via Atomics.compareExchange
 OP_PUSH_RES    = 210 # () -> pushes (RES_TAG, RES_VAL) onto value stack for eval() completion value
+OP_FIN_JMP     = 211 # <u16 target_pc> -> break/continue jump that unwinds enclosing finally blocks
 
 # Function indices
 FN_LEAF_IS_WS           = 0

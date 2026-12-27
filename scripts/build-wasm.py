@@ -128,6 +128,7 @@ from engine.stdlib_math_f16 import build_leaf_math_f16round
 from engine.stdlib_atomics import build_stdlib_atomics_op, build_stdlib_atomics_cmpxchg
 from engine.str_esc_unicode import build_str_alloc_esc_unicode
 from engine.stdlib_toprim_sym import build_stdlib_find_prim_v2
+from engine.rt_float_str import build_leaf_to_string_v2
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -166,7 +167,7 @@ def main():
         ("leaf_set_fn_pc",       build_leaf_set_fn_pc(),       4),  # (i32, i32) -> i32
         ("leaf_skip_ws_ptr",     build_leaf_skip_ws_ptr(),     4),  # (i32, i32) -> i32
         ("leaf_str_to_num",      build_leaf_str_to_num(),      7),  # (i32) -> f64
-        ("leaf_to_string",       build_leaf_to_string(),       1),  # (i32, f64) -> i32
+        ("leaf_to_string",       build_leaf_to_string_v2(),    1),  # (i32, f64) -> i32
         ("intern_ident",         build_intern_ident(),         4),  # (i32, i32) -> i32
         ("str_alloc",            build_str_alloc(),            4),  # (i32, i32) -> i32
         ("str_concat",           build_str_concat(),           4),  # (i32, i32) -> i32
