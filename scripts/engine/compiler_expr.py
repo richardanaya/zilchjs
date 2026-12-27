@@ -386,6 +386,24 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # Error.isError(x): SYM is "Error" (len=5, 'E'=69) followed by '.'
+    f.local_get(TK).i32_const(TK_DOT).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(5).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(69).i32_eq().i32_and().if_()
+    advance()  # '.'
+    peek_tk()
+    advance()  # 'isError'
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_IS_ERROR)
+    f.br(2)
+    f.end()
+
     # RegExp.escape(s): SYM is "RegExp" (len=6, 'R'=82) followed by '.'
     f.local_get(TK).i32_const(TK_DOT).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq().i32_and()
@@ -474,6 +492,10 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(BC).i32_const(97).i32_eq().local_get(OP).i32_const(10).i32_eq().i32_and().if_()  # allSettled
     emit_u8_const(OP_PROM_ALL_SETTLED)
     f.else_()
+    f.local_get(BC).i32_const(97).i32_eq().local_get(OP).i32_const(3).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(1).i32_add().i32_load8_u().i32_const(110).i32_eq().i32_and().if_()  # any ('n'=110)
+    emit_u8_const(OP_PROM_ANY)
+    f.else_()
     f.local_get(BC).i32_const(97).i32_eq().if_()  # all
     emit_u8_const(OP_PROM_ALL)
     f.else_()
@@ -481,7 +503,7 @@ def build_parse_expr() -> WasmFunc:
     emit_u8_const(OP_PROM_RACE)
     f.else_()
     emit_u8_const(OP_PROM_RES)
-    f.end().end().end()
+    f.end().end().end().end()
     f.br(2)
     f.end()
 
@@ -2318,6 +2340,48 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
     emit_u8_const(OP_SET_CLEAR)
+    f.br(2)
+    f.end()
+
+    # .set(k/src, v/off) (len=3, 's'=115, 2nd='e'=101, 3rd='t'=116) -> OP_MAP_SET
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(3).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().i32_const(115).i32_eq().i32_and()
+    f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(101).i32_eq().i32_and()
+    f.local_get(OP).i32_const(2).i32_add().i32_load8_u().i32_const(116).i32_eq().i32_and().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_eq().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.else_()
+    f.i32_const(ST_CONST_COUNT).i32_load().local_set(CIDX)
+    f.i32_const(CONST_BASE).local_get(CIDX).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.i32_const(ST_CONST_COUNT).local_get(CIDX).i32_const(1).i32_add().i32_store()
+    emit_u8_const(OP_PUSH_NUM)
+    emit_u8(lambda: f.local_get(CIDX).i32_const(0xFF).i32_and())
+    emit_u8(lambda: f.local_get(CIDX).i32_const(8).i32_shr_u().i32_const(0xFF).i32_and())
+    f.end()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_MAP_SET)
+    f.br(2)
+    f.end()
+
+    # .get(k) (len=3, 'g'=103, 2nd='e'=101, 3rd='t'=116) -> OP_REFLECT_GET
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(3).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().i32_const(103).i32_eq().i32_and()
+    f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(101).i32_eq().i32_and()
+    f.local_get(OP).i32_const(2).i32_add().i32_load8_u().i32_const(116).i32_eq().i32_and().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_REFLECT_GET)
     f.br(2)
     f.end()
 

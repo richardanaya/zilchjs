@@ -377,6 +377,10 @@
     { "expr": "let a = new Int32Array(3); a[0]=1; a[1]=2; a[2]=3; a.join(\"-\")", "expect": "1-2-3" },
     { "expr": "RegExp.escape(\"a+b.c\")", "expect": "a\\+b\\.c" },
     { "expr": "let o = { a: 1 }; Reflect.set(o, \"b\", 41); let v = Reflect.get(o, \"a\") + Reflect.get(o, \"b\"); Reflect.deleteProperty(o, \"a\"); v === 42 && Reflect.get(o, \"a\") === undefined", "expect": true },
-    { "expr": "BigInt.asUintN(8, -1) === 255 && BigInt.asIntN(8, 255) === -1", "expect": true }
+    { "expr": "BigInt.asUintN(8, -1) === 255 && BigInt.asIntN(8, 255) === -1", "expect": true },
+    { "expr": "let m = new Map(); m.set(\"a\", 10).set(\"b\", 32); m.get(\"a\") + m.get(\"b\")", "expect": 42 },
+    { "expr": "let a = new Int32Array(5); a.set([10, 20, 30], 1); a.byteLength === 20 && a.at(-2) === 30 && a.lastIndexOf(20) === 2", "expect": true },
+    { "expr": "Error.isError(new TypeError(\"x\")) && !Error.isError({ a: 1 })", "expect": true },
+    { "expr": "await Promise.any([Promise.resolve(42), 99])", "expect": 42 }
   ]
 }

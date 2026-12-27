@@ -112,6 +112,12 @@ from engine.stdlib_ta_join import build_stdlib_ta_join
 from engine.stdlib_es2025_utils import build_stdlib_regex_escape, build_stdlib_math_sum_precise
 from engine.stdlib_reflect_ext import build_stdlib_reflect_get, build_stdlib_reflect_set, build_stdlib_reflect_del
 from engine.stdlib_bigint_ops import build_stdlib_bigint_as_int_n
+from engine.stdlib_map_kv import build_stdlib_map_set
+from engine.stdlib_ta_set import build_stdlib_ta_set
+from engine.stdlib_ta_search import build_stdlib_ta_last_indexof, build_stdlib_ta_at
+from engine.stdlib_err_is_error import build_stdlib_is_error
+from engine.stdlib_promise_2024 import build_stdlib_promise_any
+from engine.stdlib_ta_bytelength import build_stdlib_ta_byte_len
 from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -304,6 +310,13 @@ def main():
         ("stdlib_reflect_set",   build_stdlib_reflect_set(),        14),              # (i32, i32, i32, f64) -> i32
         ("stdlib_reflect_del",   build_stdlib_reflect_del(),         4),              # (i32, i32) -> i32
         ("stdlib_bigint_asn",    build_stdlib_bigint_as_int_n(),    22),              # (i32, f64, i32) -> f64
+        ("stdlib_map_set",       build_stdlib_map_set(),            14),              # (i32, i32, i32, f64) -> i32
+        ("stdlib_ta_set",        build_stdlib_ta_set(),              8),              # (i32, i32, i32, i32) -> i32
+        ("stdlib_ta_last_idx",   build_stdlib_ta_last_indexof(),     1),              # (i32, f64) -> i32
+        ("stdlib_ta_at",         build_stdlib_ta_at(),              17),              # (i32, i32) -> f64
+        ("stdlib_is_error",      build_stdlib_is_error(),            4),              # (i32, i32) -> i32
+        ("stdlib_prom_any",      build_stdlib_promise_any(),         0),              # (i32) -> i32
+        ("stdlib_ta_byte_len",   build_stdlib_ta_byte_len(),         0),              # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

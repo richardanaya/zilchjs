@@ -429,6 +429,9 @@ OP_REFLECT_GET = 196 # (obj, key_str) -> val
 OP_REFLECT_SET = 197 # (obj, key_str, val) -> bool
 OP_REFLECT_DEL = 198 # (obj, key_str) -> bool
 OP_BIGINT_ASN  = 199 # + u8 is_unsigned: (bits, val) -> TAG_BIGINT
+OP_MAP_SET     = 200 # (map_obj/ta, k/src, v/off) -> map_obj / undefined
+OP_IS_ERROR    = 201 # (x) -> bool via Error.isError
+OP_PROM_ANY    = 202 # (arr) -> Promise via Promise.any
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -610,10 +613,17 @@ FN_STDLIB_REFLECT_GET      = 174
 FN_STDLIB_REFLECT_SET      = 175
 FN_STDLIB_REFLECT_DEL      = 176
 FN_STDLIB_BIGINT_ASN       = 177
-FN_LEX                     = 178
-FN_PARSE_EXPR              = 179
-FN_PARSE_STMT              = 180
-FN_VM_EXEC                 = 181
-FN_EVAL                    = 182
+FN_STDLIB_MAP_SET          = 178
+FN_STDLIB_TA_SET           = 179
+FN_STDLIB_TA_LAST_IDX      = 180
+FN_STDLIB_TA_AT            = 181
+FN_STDLIB_IS_ERROR         = 182
+FN_STDLIB_PROMISE_ANY      = 183
+FN_STDLIB_TA_BYTE_LEN      = 184
+FN_LEX                     = 185
+FN_PARSE_EXPR              = 186
+FN_PARSE_STMT              = 187
+FN_VM_EXEC                 = 188
+FN_EVAL                    = 189
 
 
