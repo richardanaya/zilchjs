@@ -306,6 +306,7 @@
     { "expr": "\"hello\".concat(\" world\") + \"|\" + (42).valueOf()", "expect": "hello world|42" },
     { "expr": "decodeURI(encodeURI(\"a b\"))", "expect": "a b" },
     { "expr": "let o = {}; Reflect.defineProperty(o, \"k\", { value: 99 }); Reflect.getOwnPropertyDescriptor(o, \"k\").value === 99 && Reflect.isExtensible(o) && o.propertyIsEnumerable(\"k\")", "expect": true },
-    { "expr": "\"hello\".isWellFormed() && \"hello\".toWellFormed() === \"hello\"", "expect": true }
+    { "expr": "\"hello\".isWellFormed() && \"hello\".toWellFormed() === \"hello\"", "expect": true },
+    { "expr": "[1, 2, 3].flatMap(x => [x, x * 10]).join(\",\")", "expect": "1,10,2,20,3,30" }
   ]
 }

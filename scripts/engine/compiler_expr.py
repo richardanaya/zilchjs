@@ -2057,8 +2057,11 @@ def build_parse_expr() -> WasmFunc:
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq().if_()
     f.i32_const(1).local_set(CIDX)
     f.else_()
-    f.i32_const(3).local_set(CIDX)
-    f.end().end().end()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(1).i32_add().i32_load8_u().i32_const(108).i32_eq().if_()
+    f.i32_const(4).local_set(CIDX)  # flatMap
+    f.else_()
+    f.i32_const(3).local_set(CIDX)  # forEach
+    f.end().end().end().end()
     advance()  # '('
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # fn on stack
     f.local_get(CIDX).i32_const(2).i32_eq().if_()  # reduce(fn, init)
@@ -2094,13 +2097,20 @@ def build_parse_expr() -> WasmFunc:
     emit_u8_const(OP_POP)
     f.else_()
     emit_u8_const(OP_HOF_COLLECT)
+    f.local_get(CIDX).i32_const(4).i32_eq().if_()
+    emit_u8_const(0)
+    f.else_()
     emit_u8(lambda: f.local_get(CIDX))
+    f.end()
     f.end()
     f.end()
     emit_u8_const(OP_JMP)
     emit_u8(lambda: f.local_get(P1).i32_const(0xFF).i32_and())
     emit_u8(lambda: f.local_get(P1).i32_const(8).i32_shr_u().i32_const(0xFF).i32_and())
     patch_u16(P2)
+    f.local_get(CIDX).i32_const(4).i32_eq().if_()
+    emit_u8_const(OP_ARR_FLAT)
+    f.end()
     f.br(2)
     f.end()
 
