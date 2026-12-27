@@ -1286,7 +1286,27 @@ def build_parse_expr() -> WasmFunc:
     f.br(1)
     f.end()
 
-    for tk, op in [(TK_MINUS, OP_NEG), (TK_PLUS, OP_POS), (TK_BANG, OP_NOT), (TK_BNOT, OP_BIT_NOT), (TK_TYPEOF, OP_TYPEOF), (TK_AWAIT, OP_AWAIT)]:
+    # Safe typeof <global_ident> (does not throw ReferenceError on undeclared globals)
+    f.local_get(TK).i32_const(TK_TYPEOF).i32_eq().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_IDENT).i32_eq()
+    f.i32_const(ST_IN_FN).i32_load().i32_eqz().i32_and()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().local_tee(OP)
+    f.i32_const(TK_DOT).i32_ne().local_get(OP).i32_const(TK_LBRACKET).i32_ne().i32_and()
+    f.local_get(OP).i32_const(TK_LPAREN).i32_ne().i32_and().i32_and().if_()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    advance()
+    emit_u8_const(OP_TYPEOF_VAR)
+    emit_u8(lambda: f.local_get(SYM))
+    f.br(2)
+    f.end()
+    f.i32_const(14).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    emit_u8_const(OP_TYPEOF)
+    f.br(1)
+    f.end()
+
+    for tk, op in [(TK_MINUS, OP_NEG), (TK_PLUS, OP_POS), (TK_BANG, OP_NOT), (TK_BNOT, OP_BIT_NOT), (TK_AWAIT, OP_AWAIT)]:
         f.local_get(TK).i32_const(tk).i32_eq().if_()
         advance()
         f.i32_const(14).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
