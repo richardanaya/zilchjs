@@ -57,10 +57,12 @@ def build_stdlib_eval_compile() -> WasmFunc:
     f.i32_const(-1).ret()
     f.end()
 
-    # 4. Reset parser state for top-level snippet compilation
+    # 4. Reset parser state for top-level snippet compilation & init completion value to undefined
     f.i32_const(ST_CUR_TOK).i32_const(0).i32_store()
     f.i32_const(ST_IN_FN).i32_const(0).i32_store()
     f.i32_const(ST_LOC_COUNT).i32_const(0).i32_store()
+    f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_PUSH_UNDEF).call(FN_LEAF_EMIT_U8).drop()
+    f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_SET_RES).call(FN_LEAF_EMIT_U8).drop()
 
     # 5. Parse statements until ST_CUR_TOK >= ST_TOK_COUNT or TK_EOF
     f.block()
@@ -76,24 +78,9 @@ def build_stdlib_eval_compile() -> WasmFunc:
     f.br(0)
     f.end().end()
 
-    # 6. Terminate snippet with OP_RET:
-    #    If last emitted byte is OP_SET_RES (expression stmt) or OP_POP, overwrite with OP_RET
-    #    so the expression's value remains on the stack and is returned to eval()'s caller.
-    #    Otherwise emit OP_PUSH_UNDEF + OP_RET.
-    f.i32_const(ST_BC_LEN).i32_load().local_tee(BC_END)
-    f.local_get(ENTRY_PC).i32_gt_s().if_()
-    f.i32_const(BC_BASE).local_get(BC_END).i32_const(1).i32_sub().i32_add().i32_load8_u().local_set(RC)
-    f.local_get(RC).i32_const(OP_SET_RES).i32_eq()
-    f.local_get(RC).i32_const(OP_POP).i32_eq().i32_or().if_()
-    f.i32_const(BC_BASE).local_get(BC_END).i32_const(1).i32_sub().i32_add().i32_const(OP_RET).i32_store8()
-    f.else_()
-    f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_PUSH_UNDEF).call(FN_LEAF_EMIT_U8).drop()
+    # 6. Terminate snippet by pushing the completion value (RES_TAG, RES_VAL) and returning:
+    f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_PUSH_RES).call(FN_LEAF_EMIT_U8).drop()
     f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_RET).call(FN_LEAF_EMIT_U8).drop()
-    f.end()
-    f.else_()
-    f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_PUSH_UNDEF).call(FN_LEAF_EMIT_U8).drop()
-    f.i32_const(ST_BC_LEN).i32_const(BC_BASE).i32_const(OP_RET).call(FN_LEAF_EMIT_U8).drop()
-    f.end()
 
     # 7. Restore compiler state and return entry_pc
     restore_state()

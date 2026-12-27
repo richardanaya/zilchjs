@@ -95,7 +95,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 210  # opcodes 0..209
+    NUM_OPS = 211  # opcodes 0..210
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     emit_vm_fin_init(f)
@@ -3409,6 +3409,14 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(209)
+
+    # 210: OP_PUSH_RES (() -> pushes (RES_TAG, RES_VAL) onto value stack)
+    f.end()
+    push_val(
+        lambda: f.i32_const(RES_TAG).i32_load(),
+        lambda: f.i32_const(RES_VAL).f64_load(),
+    )
+    br_dispatch(210)
 
     # $default (unknown opcode)
     f.end()
