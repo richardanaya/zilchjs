@@ -905,7 +905,7 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
     advance()
-    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    f.i32_const(0).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
     peek_tk()
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
@@ -1460,6 +1460,16 @@ def build_parse_expr() -> WasmFunc:
         f.i32_const(op).local_set(OP)
         f.end()
 
+    # Comma operator (prec 0): a, b -> eval a, OP_POP, eval b (only active when min_prec == 0)
+    f.local_get(TK).i32_const(TK_COMMA).i32_eq()
+    f.local_get(MINP).i32_eqz().i32_and().if_()
+    advance()
+    emit_u8_const(OP_POP)
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    f.br(1)
+    f.end()
+
+    f.local_get(PREC).i32_eqz().br_if(1)
     f.local_get(PREC).local_get(MINP).i32_lt_s().br_if(1)
 
     f.local_get(TK).i32_const(TK_QMARK).i32_eq().if_()

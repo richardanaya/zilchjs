@@ -231,6 +231,7 @@
     { "expr": "var k; var out = \"\"; for (k in { a: 1, b: 2 }) { out += k; } out;", "expect": "ab" },
     { "expr": "\"\\x41\\u0042\\A\" === \"ABA\" && \"a\\nb\".charCodeAt(1) === 10", "expect": true },
     { "expr": "String.fromCharCode(65) + String.fromCharCode(66)", "expect": "AB" },
-    { "expr": "typeof new TypeError(\"t\") === \"object\" && typeof new ReferenceError(\"r\") === \"object\" && typeof new RangeError(\"x\") === \"object\"", "expect": true }
+    { "expr": "typeof new TypeError(\"t\") === \"object\" && typeof new ReferenceError(\"r\") === \"object\" && typeof new RangeError(\"x\") === \"object\"", "expect": true },
+    { "expr": "let a = 1; (a = 10, a += 32, a)", "expect": 42 }
   ]
 }
