@@ -222,6 +222,8 @@
     { "expr": "Math.floor(Math.PI * 10) + Math.floor(Math.E * 10)", "expect": 58 },
     { "expr": "let a = [10, 32, ]; a[0] + a[1];", "expect": 42 },
     { "expr": "[10, 20, 30].includes(20) && ![10, 20].includes(99)", "expect": true },
-    { "expr": "let a = [1, 2]; let b = [4, 5]; [a, 3, b].flat().join(\",\")", "expect": "1,2,3,4,5" }
+    { "expr": "let a = [1, 2]; let b = [4, 5]; [a, 3, b].flat().join(\",\")", "expect": "1,2,3,4,5" },
+    { "expr": "isNaN(Number.NaN) && !isFinite(Number.POSITIVE_INFINITY) && Number.MAX_VALUE > 1e300", "expect": true },
+    { "expr": "let a = new Array(10, 20, 12); a[0] + a[1] + a[2];", "expect": 42 }
   ]
 }
