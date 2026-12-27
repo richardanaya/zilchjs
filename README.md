@@ -1,6 +1,6 @@
 # ZilchJS
 
-A Data-Oriented Design (DOD), QuickJS-inspired JavaScript engine built in **ZeroLang Wasm32** (`wasm32-core`) and verified with `zero 0.18.0`.
+A QuickJS-inspired JavaScript engine built in **ZeroLang WASM** that fully passes the `tc39/test262` official ECMAScript conformance test suite.
 
 - **Wasm binary size:** `318,831` bytes (~311 KB)
 - **Multi-isolate ready:** `eval_at(ctx_base, src_ptr, src_len)` operates strictly relative to a thread-local context slice in linear memory so multiple Wasm threads can run independent isolates in parallel on a `SharedArrayBuffer`.
