@@ -1997,7 +1997,13 @@ def build_parse_expr() -> WasmFunc:
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(102).i32_eq().i32_or().i32_and()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(5).i32_eq()
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(101).i32_eq().i32_and().i32_or()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(8).i32_eq()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(102).i32_eq().i32_and().i32_or()
     f.i32_and().if_()
+    # If findLast (len=8, 'f'=102), reverse a copy of the array first!
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(8).i32_eq().if_()
+    emit_u8_const(OP_ARR_TOREV)
+    f.end()
     # kind in CIDX: 3=some, 4=every, 5=find
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(115).i32_eq().if_()
     f.i32_const(3).local_set(CIDX)
