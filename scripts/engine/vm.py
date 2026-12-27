@@ -16,6 +16,7 @@ from .stmt_finally import (
     emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,
 )
 from .stmt_finally_jmp import emit_vm_op_jmp_fin, emit_vm_op_fin_end_jmp
+from .vm_arr_keys import emit_vm_obj_keys
 from .vm_toprim_sym_hint import emit_vm_prim_call_with_hint
 from .vm_toprim_binop import emit_vm_binop_rhs_toprim
 from .vm_toprim_lhs import emit_vm_binop_lhs_toprim, emit_vm_binop_lhs_ret_hook
@@ -43,8 +44,8 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(0).local_set(SSP)
     f.i32_const(0).local_set(ESP)
     f.i32_const(0).local_set(CLOS)
-    f.i32_const(TAG_UNDEF).local_set(THIST)
-    f.f64_const(0.0).local_set(THISV)
+    f.i32_const(TAG_OBJ).local_set(THIST)
+    f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).f64_convert_i32_s().local_set(THISV)
     f.i32_const(20000000).local_set(FUEL)
     f.i32_const(RES_TAG).i32_const(TAG_UNDEF).i32_store()
     f.i32_const(RES_VAL).f64_const(0.0).f64_store()
@@ -560,6 +561,14 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(PSYM).local_get(K).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     f.end().end().end()
     f.else_()
+    # Grow ARR_LEN_BASE[ARGC] if K >= current length (e.g. a = new Array(); a[0] = "x")
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.local_get(K).local_get(TB).i32_ge_s().if_()
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().local_get(K).i32_const(1).i32_add().i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_get(K).i32_add().i32_const(1).i32_add().local_tee(PSYM)
+    f.i32_const(ST_ARR_ELEM_N).i32_load().i32_gt_s().if_()
+    f.i32_const(ST_ARR_ELEM_N).local_get(PSYM).i32_store()
+    f.end().end()
     f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_get(K).i32_add().local_set(PSYM)
     f.i32_const(ARR_ETAG_BASE).local_get(PSYM).i32_add().local_get(TA).i32_store8()
     f.i32_const(ARR_EVAL_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
@@ -1582,13 +1591,9 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     br_dispatch(77)
 
-    # 78: OP_OBJ_KEYS (obj -> Array of key strings via stdlib_obj_iter)
+    # 78: OP_OBJ_KEYS (obj/arr -> Array of key strings via emit_vm_obj_keys)
     f.end()
-    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.i32_const(0).call(FN_STDLIB_OBJ_ITER).local_set(IDX)
-    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    emit_vm_obj_keys(f, L)
     br_dispatch(78)
 
     # 79: OP_ARR_JOIN (arr/TypedArray, sep_str -> joined string)
