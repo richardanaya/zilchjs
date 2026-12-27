@@ -300,6 +300,8 @@
     { "expr": "\"abracadabra\".indexOf(\"abra\", 1) === 7 && \"abracadabra\".indexOf(\"abra\", 8) === -1", "expect": true },
     { "expr": "Array.of(10, 20, 30).join(\",\")", "expect": "10,20,30" },
     { "expr": "Math.abs(Math.LN2 - Math.log(2)) < 0.0001 && Math.abs(Math.SQRT2 * Math.SQRT1_2 - 1) < 0.0001 && Math.abs(Math.LN10 - Math.log(10)) < 0.0001", "expect": true },
-    { "expr": "let p = { a: 1 }; let c = Object.create(p); c.b = 2; c.hasOwnProperty(\"b\") && !c.hasOwnProperty(\"a\")", "expect": true }
+    { "expr": "let p = { a: 1 }; let c = Object.create(p); c.b = 2; c.hasOwnProperty(\"b\") && !c.hasOwnProperty(\"a\")", "expect": true },
+    { "expr": "let a = {}; let b = Object.create(a); let c = Object.create(b); a.isPrototypeOf(c) && b.isPrototypeOf(c) && !c.isPrototypeOf(a)", "expect": true },
+    { "expr": "Number.parseInt(\"1f\", 16) === 31 && Number.parseFloat(\"3.5\") === 3.5", "expect": true }
   ]
 }

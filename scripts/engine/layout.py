@@ -339,6 +339,7 @@ OP_DEF_PROP    = 161 # (obj, key_str, desc_obj) -> obj via stdlib_obj_def_prop
 OP_GET_DESC    = 162 # (obj, key_str) -> desc obj or undefined via stdlib_obj_get_desc
 OP_PARSE_INT   = 163 # (str, radix) -> f64 via stdlib_parse_int
 OP_STR_IDX_FROM = 164 # (str, sub, from_idx) -> index or -1 via stdlib_str_idx_from
+OP_IS_PROTO_OF = 165 # (proto, obj) -> bool via stdlib_is_proto_of
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -461,10 +462,11 @@ FN_STDLIB_GET_DESC      = 116
 FN_STDLIB_NUM_EXP       = 117
 FN_STDLIB_PARSE_INT     = 118
 FN_STDLIB_STR_IDX_FROM  = 119
-FN_LEX                  = 120
-FN_PARSE_EXPR           = 121
-FN_PARSE_STMT           = 122
-FN_VM_EXEC              = 123
-FN_EVAL                 = 124
+FN_STDLIB_IS_PROTO_OF   = 120
+FN_LEX                  = 121
+FN_PARSE_EXPR           = 122
+FN_PARSE_STMT           = 123
+FN_VM_EXEC              = 124
+FN_EVAL                 = 125
 
 

@@ -398,3 +398,35 @@ def build_stdlib_obj_get_desc() -> WasmFunc:
 
     f.local_get(DESC)
     return f
+
+
+# --- from stdlib_is_proto.py ---
+def build_stdlib_is_proto_of() -> WasmFunc:
+    """stdlib_is_proto_of(proto_id: i32, obj_id: i32) -> i32: walks OBJ_PROTO_BASE chain from obj_id (max 16 steps)."""
+    # params: 0=proto_id, 1=obj_id
+    # locals: 2=cur, 3=i
+    f = WasmFunc([I32, I32], [I32], [(2, I32)])
+    PROTO, OBJ, CUR, I = range(4)
+
+    f.local_get(OBJ).i32_const(0).i32_lt_s().if_()
+    f.i32_const(0).ret()
+    f.end()
+
+    f.i32_const(OBJ_PROTO_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().i32_load().local_set(CUR)
+    f.i32_const(0).local_set(I)
+
+    f.block().loop()
+    f.local_get(I).i32_const(16).i32_ge_s().br_if(1)
+    f.local_get(CUR).i32_const(0).i32_lt_s().if_()
+    f.i32_const(0).ret()
+    f.end()
+    f.local_get(CUR).local_get(PROTO).i32_eq().if_()
+    f.i32_const(1).ret()
+    f.end()
+    f.i32_const(OBJ_PROTO_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(CUR)
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+
+    f.i32_const(0)
+    return f

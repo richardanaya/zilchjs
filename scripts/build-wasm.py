@@ -72,7 +72,7 @@ from engine.stdlib_object import (
     build_stdlib_obj_seal, build_stdlib_obj_is_sealed,
     build_stdlib_obj_prevent_ext, build_stdlib_obj_is_ext,
     build_stdlib_reflect_own_keys, build_stdlib_reflect_has,
-    build_stdlib_obj_def_prop, build_stdlib_obj_get_desc,
+    build_stdlib_obj_def_prop, build_stdlib_obj_get_desc, build_stdlib_is_proto_of,
 )
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -207,6 +207,7 @@ def main():
         ("stdlib_num_exp",       build_stdlib_num_to_exp(),  12),                     # (f64, i32) -> i32
         ("stdlib_parse_int",     build_stdlib_parse_int(),   17),                     # (i32, i32) -> f64
         ("stdlib_str_idx_from",  build_stdlib_str_indexof_from(), 3),                 # (i32, i32, i32) -> i32
+        ("stdlib_is_proto_of",   build_stdlib_is_proto_of(),  4),                     # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
