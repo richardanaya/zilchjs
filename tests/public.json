@@ -319,6 +319,15 @@
     { "expr": "function sumArgs() { let s = 0; for (let i = 0; i < arguments.length; i++) s += arguments[i]; return s; } sumArgs(10, 20, 12)", "expect": 42 },
     { "expr": "function f3(a, b, c) { return a; } let g = (x, y) => x + y; f3.length === 3 && g.length === 2", "expect": true },
     { "expr": "let s = 0; for (let e of [10, 20, 30].entries()) s += e[0] * 100 + e[1]; s", "expect": 360 },
-    { "expr": "[1, 2, 3].toString() + \"|\" + String([4, 5])", "expect": "1,2,3|4,5" }
+    { "expr": "[1, 2, 3].toString() + \"|\" + String([4, 5])", "expect": "1,2,3|4,5" },
+    { "expr": "let o = {}; Object.defineProperties(o, { a: { value: 10 }, b: { value: 32 } }); o.a + o.b", "expect": 42 },
+    { "expr": "let o = { x: 7, y: 8 }; let d = Object.getOwnPropertyDescriptors(o); d.x.value * 10 + d.y.value", "expect": 78 },
+    { "expr": "function add(a, b) { return this.base + a + b; } let bound = add.bind({ base: 100 }, 20); bound(5) === 125 && typeof bound === \"function\"", "expect": true },
+    { "expr": "function f(a, b, c) { return a * 100 + b * 10 + c; } let b1 = f.bind(null, 1); let b2 = b1.bind(null, 2); b2(3)", "expect": 123 },
+    { "expr": "let p = new Proxy({ a: 10 }, { get: function(t, k) { return k === \"a\" ? t.a * 2 : 99; } }); p.a + p.b", "expect": 119 },
+    { "expr": "let t = { x: 1 }; let p = new Proxy(t, { set: function(target, k, v) { target.x = v * 3; return true; } }); p.x = 7; t.x", "expect": 21 },
+    { "expr": "let p = new Proxy({ a: 1 }, { has: function(t, k) { return k === \"secret\"; } }); (\"secret\" in p) && !(\"a\" in p)", "expect": true },
+    { "expr": "let t = { a: 1, b: 2 }; let p = new Proxy(t, { deleteProperty: function(target, k) { target.a = 99; return true; } }); delete p.b; t.a", "expect": 99 },
+    { "expr": "let t = { v: 42 }; let p = new Proxy(t, {}); p.v === 42 && (\"v\" in p)", "expect": true }
   ]
 }

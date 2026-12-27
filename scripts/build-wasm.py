@@ -74,6 +74,9 @@ from engine.stdlib_object import (
     build_stdlib_reflect_own_keys, build_stdlib_reflect_has,
     build_stdlib_obj_def_prop, build_stdlib_obj_get_desc, build_stdlib_is_proto_of,
 )
+from engine.stdlib_obj_extra import build_stdlib_obj_def_props, build_stdlib_obj_get_descs
+from engine.stdlib_fn_bind import build_stdlib_fn_bind, build_stdlib_fn_bind_prep
+from engine.stdlib_proxy import build_proxy_new, build_proxy_find_trap, build_proxy_sym_to_str
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -210,6 +213,13 @@ def main():
         ("stdlib_is_proto_of",   build_stdlib_is_proto_of(),  4),                     # (i32, i32) -> i32
         ("stdlib_arr_keys",      build_stdlib_arr_keys(),     0),                     # (i32) -> i32
         ("stdlib_arr_entries",   build_stdlib_arr_entries(),  0),                     # (i32) -> i32
+        ("stdlib_obj_def_props", build_stdlib_obj_def_props(), 4),                    # (i32, i32) -> i32
+        ("stdlib_obj_get_descs", build_stdlib_obj_get_descs(), 0),                    # (i32) -> i32
+        ("stdlib_fn_bind",       build_stdlib_fn_bind(),       3),                    # (i32, i32, i32) -> i32
+        ("stdlib_fn_bind_prep",  build_stdlib_fn_bind_prep(),  3),                    # (i32, i32, i32) -> i32
+        ("stdlib_proxy_new",     build_proxy_new(),            2),                    # (i32, f64, i32, f64) -> i32
+        ("stdlib_proxy_trap",    build_proxy_find_trap(),      4),                    # (i32, i32) -> i32
+        ("stdlib_proxy_sym_str", build_proxy_sym_to_str(),     0),                    # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -277,7 +287,7 @@ def main():
                 hf.write(body[i:i+32].hex() + "\n")
 
     # Data section: static typeof strings at TYPEOF_DATA (0x2F00)
-    typeof_bytes = b"undefinedobjectbooleannumberstringnulltruefalseNaNsymbol"
+    typeof_bytes = b"undefinedobjectbooleannumberstringnulltruefalseNaNsymbolfunction"
     data_payload = b"\x01\x00\x41" + sleb(TYPEOF_DATA) + b"\x0B" + uleb(len(typeof_bytes)) + typeof_bytes
 
     wasm = (

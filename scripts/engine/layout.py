@@ -98,8 +98,27 @@ OBJ_PVAL_BASE  = 0x1DC00 # f64[1024] (0x1DC00..0x1FBFF)
 RES_TAG        = 0xFF00
 RES_VAL        = 0xFF08
 
-TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM, TAG_BIGINT = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM, TAG_BIGINT, TAG_PROXY = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 TAG_TDZ = 15  # Uninitialized/undeclared variable sentinel (throws ReferenceError on OP_LOAD_VAR)
+
+# Bound-function DOD tables (Page 1 counter + Page 3 0x2F000..0x2F57F)
+ST_BIND_COUNT  = 0xFEE4
+BIND_FN_BASE   = 0x2F000
+BIND_TTAG_BASE = 0x2F040
+BIND_ARGC_BASE = 0x2F050
+BIND_TVAL_BASE = 0x2F080
+BIND_ATAG_BASE = 0x2F100
+BIND_AVAL_BASE = 0x2F180
+BIND_MAX_ARGS  = 8
+BIND_TAG_BASE  = 256
+
+# ES6 Proxy DOD tables (Page 1 counter + Page 3 0x2FA00..0x2FC8F)
+ST_PROXY_COUNT  = 0xFEE8
+PROXY_TTAG_BASE = 0x2FA00
+PROXY_HTAG_BASE = 0x2FA20
+PROXY_TVAL_BASE = 0x2FA80
+PROXY_HVAL_BASE = 0x2FB80
+PROXY_SCRATCH   = 0x2FC80
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
@@ -345,6 +364,9 @@ OP_ARR_KEYS    = 166 # (arr) -> [0, 1, ..., len-1] via stdlib_arr_keys
 OP_TYPEOF_VAR  = 167 # + u8 sym_id: safe typeof on global var (TAG_TDZ -> "undefined")
 OP_LOAD_ARGS   = 168 # () -> JS Array of current function frame's arguments
 OP_ARR_ENTRIES = 169 # (arr) -> [[0, a[0]], [1, a[1]], ...] via stdlib_arr_entries
+OP_DEF_PROPS   = 170 # (obj, props) -> obj via stdlib_obj_def_props
+OP_GET_DESCS   = 171 # (obj) -> res_obj via stdlib_obj_get_descs
+OP_NEW_PROXY   = 172 # (target, handler) -> TAG_PROXY via stdlib_proxy_new
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -470,10 +492,17 @@ FN_STDLIB_STR_IDX_FROM  = 119
 FN_STDLIB_IS_PROTO_OF   = 120
 FN_STDLIB_ARR_KEYS      = 121
 FN_STDLIB_ARR_ENTRIES   = 122
-FN_LEX                  = 123
-FN_PARSE_EXPR           = 124
-FN_PARSE_STMT           = 125
-FN_VM_EXEC              = 126
-FN_EVAL                 = 127
+FN_STDLIB_DEF_PROPS     = 123
+FN_STDLIB_GET_DESCS     = 124
+FN_STDLIB_FN_BIND       = 125
+FN_STDLIB_FN_BIND_PREP  = 126
+FN_STDLIB_PROXY_NEW     = 127
+FN_STDLIB_PROXY_TRAP    = 128
+FN_STDLIB_PROXY_SYM_STR = 129
+FN_LEX                  = 130
+FN_PARSE_EXPR           = 131
+FN_PARSE_STMT           = 132
+FN_VM_EXEC              = 133
+FN_EVAL                 = 134
 
 
