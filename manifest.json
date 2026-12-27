@@ -2,11 +2,11 @@
   "schema": "zerolang-manifest-v2",
   "target": "wasm32-core",
   "abi": "zerolang-wasm32-leaf-v1",
-  "bundle_digest": "sha256:d1f5db7eed52467aeaa64249e1873ea3c8c887b123025352c7123f72a64a81aa",
+  "bundle_digest": "sha256:cc1b9b5c7fa903ed24f186a03f5b1f52a3fb829276e39857462cf5c7d0a8f9cb",
   "mt_worker_digest": "sha256:968e3b928925c71ed25fab75b8f5b2a7ad6da449d4bb960d25cae1162ae5079d",
-  "tests_digest": "sha256:b46afa655cb2d0c99de552a1c12bfa9ec02d11fa24a7bf9b2da0c3f1b0f65341",
+  "tests_digest": "sha256:5c51112d9a21f60ebc88b071708cb840ff386ea2c7af0cdbd8164d658f13c0b4",
   "intent_digest": "sha256:69400bec5be3ec0e6a89384f02fe964224d0ab02155f89d514e08770bcef725e",
-  "project_digest": "sha256:39af3b579ae35c1997de6d2f3f932b09296e23a3174f687ddcec1a78e9448a7d",
+  "project_digest": "sha256:fd4395dd1214084d21c4712b2dab64b1b264c9b940b8c918d5a9f1ea65e01e2e",
   "verified_leaves": [
     {
       "name": "leaf_is_ws",

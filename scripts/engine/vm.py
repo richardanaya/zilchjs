@@ -2657,6 +2657,7 @@ def build_eval() -> WasmFunc:
     f.i32_const(VAR_TAG_BASE).local_get(I).i32_add().i32_const(TAG_UNDEF).i32_store8()
     f.local_get(I).i32_const(64).i32_lt_s().if_()
     f.i32_const(FN_PROTO_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(-1).i32_store()
+    f.i32_const(FN_REST_BASE).local_get(I).i32_add().i32_const(0).i32_store8()
     f.end()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)

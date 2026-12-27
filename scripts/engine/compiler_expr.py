@@ -2052,7 +2052,13 @@ def build_parse_expr() -> WasmFunc:
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(2).i32_add().i32_load8_u().i32_const(100).i32_eq().i32_and().i32_or().i32_and().i32_or()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(7).i32_eq()
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(102).i32_eq().i32_and().i32_or()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(11).i32_eq()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(114).i32_eq().i32_and().i32_or()
     f.i32_and().if_()
+    # If reduceRight (len=11, 'r'=114), reverse a copy of the array first!
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(11).i32_eq().if_()
+    emit_u8_const(OP_ARR_TOREV)
+    f.end()
     # Determine kind in CIDX: 0=map, 1=filter, 2=reduce, 3=forEach
     f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(109).i32_eq().if_()
     f.i32_const(0).local_set(CIDX)
