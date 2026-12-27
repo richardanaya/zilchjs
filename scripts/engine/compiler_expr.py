@@ -624,6 +624,18 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # new RegExp(pat) (len=6,'R'=82) -> evaluates pat as TAG_STR
+    f.local_get(OP).i32_const(6).i32_eq().local_get(BC).i32_load8_u().i32_const(82).i32_eq().i32_and().if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.br(2)
+    f.end()
+
     # new Error(msg) / ReferenceError / TypeError / RangeError / SyntaxError -> OP_NEW_OBJ
     f.local_get(OP).i32_const(5).i32_eq().local_get(BC).i32_load8_u().i32_const(69).i32_eq().i32_and()
     f.local_get(OP).i32_const(14).i32_eq().local_get(BC).i32_load8_u().i32_const(82).i32_eq().i32_and().i32_or()
@@ -1018,6 +1030,20 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
     emit_u8_const(OP_SET_HAS)
+    f.br(2)
+    f.end()
+
+    # .test(str) (len=4,'t'=116, 2nd='e'=101) -> OP_REGEX_TEST
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(4).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(116).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(1).i32_add().i32_load8_u().i32_const(101).i32_eq().i32_and().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_REGEX_TEST)
     f.br(2)
     f.end()
 

@@ -248,6 +248,7 @@
     { "expr": "isNaN(({}) - 1) && isNaN((function(){}) * 2)", "expect": true },
     { "expr": "\"  hi  \".trimStart() === \"hi  \" && \"  hi  \".trimEnd() === \"  hi\"", "expect": true },
     { "expr": "[10, 20, 10, 30].lastIndexOf(10)", "expect": 2 },
-    { "expr": "let a = JSON.parse(\"[10, 20, 12]\"); a[0] + a[1] + a[2];", "expect": 42 }
+    { "expr": "let a = JSON.parse(\"[10, 20, 12]\"); a[0] + a[1] + a[2];", "expect": 42 },
+    { "expr": "let re = new RegExp(\"^hello\\\\s+\\\\d+$\"); re.test(\"hello  42\") && !re.test(\"hello abc\");", "expect": true }
   ]
 }

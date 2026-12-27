@@ -33,6 +33,7 @@ from engine.stdlib import (
 from engine.stdlib_extra import build_stdlib_str_pad, build_stdlib_arr_unshift
 from engine.stdlib_extra2 import build_stdlib_str_trim_side, build_stdlib_arr_last_indexof
 from engine.stdlib_json import build_stdlib_json_parse_arr
+from engine.stdlib_regex import build_stdlib_regex_match_here, build_stdlib_regex_test
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -97,6 +98,8 @@ def main():
         ("stdlib_str_trim_side", build_stdlib_str_trim_side(), 4),  # (i32, i32) -> i32
         ("stdlib_arr_last_idx",  build_stdlib_arr_last_indexof(), 9),  # (i32, i32, f64) -> i32
         ("stdlib_json_arr",      build_stdlib_json_parse_arr(), 0),  # (i32) -> i32
+        ("stdlib_regex_here",    build_stdlib_regex_match_here(FN_STDLIB_REGEX_HERE), 8),  # (i32, i32, i32, i32) -> i32
+        ("stdlib_regex_test",    build_stdlib_regex_test(FN_STDLIB_REGEX_HERE), 4),  # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
