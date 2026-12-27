@@ -6,6 +6,7 @@ from .stdlib_proxy import (
 )
 from .stdlib_accessor import emit_vm_acc_get, emit_vm_acc_set
 from .stdlib_toprimitive import emit_vm_prim_call
+from .expr_obj_lit_ext import emit_vm_init_acc
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -64,7 +65,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 173  # opcodes 0..172
+    NUM_OPS = 174  # opcodes 0..173
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
@@ -2833,6 +2834,11 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     emit_vm_new_proxy(f, L, pop_a, push_val)
     br_dispatch(172)
+
+    # 173: OP_INIT_ACC <u8 sym_id> <u8 is_setter>
+    f.end()
+    emit_vm_init_acc(f, L, read_u8, pop_a)
+    br_dispatch(173)
 
     # $default (unknown opcode)
     f.end()

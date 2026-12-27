@@ -380,6 +380,7 @@ OP_ARR_ENTRIES = 169 # (arr) -> [[0, a[0]], [1, a[1]], ...] via stdlib_arr_entri
 OP_DEF_PROPS   = 170 # (obj, props) -> obj via stdlib_obj_def_props
 OP_GET_DESCS   = 171 # (obj) -> res_obj via stdlib_obj_get_descs
 OP_NEW_PROXY   = 172 # (target, handler) -> TAG_PROXY via stdlib_proxy_new
+OP_INIT_ACC    = 173 # + u8 sym_id + u8 is_setter (0=get, 1=set); pops fn, keeps obj on stack
 
 # Function indices
 FN_LEAF_IS_WS           = 0

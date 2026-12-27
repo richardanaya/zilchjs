@@ -337,6 +337,7 @@
     { "expr": "let o = { valueOf: function() { return 40; } }; 2 + o", "expect": 42 },
     { "expr": "let o = { toString: function() { return \"world\"; } }; \"hello \" + o", "expect": "hello world" },
     { "expr": "let s = 0; outer: for (let i = 0; i < 5; i++) { for (let j = 0; j < 5; j++) { if (i === 2 && j === 1) break outer; s++; } } s", "expect": 11 },
-    { "expr": "let s = 0; outer: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { if (j === 1) continue outer; s++; } } s", "expect": 3 }
+    { "expr": "let s = 0; outer: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { if (j === 1) continue outer; s++; } } s", "expect": 3 },
+    { "expr": "let o = { _v: 5, get v() { return this._v * 3; }, set v(x) { this._v = x + 2; } }; let a = o.v; o.v = 10; a * 100 + o.v", "expect": 1536 }
   ]
 }

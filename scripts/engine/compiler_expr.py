@@ -1,5 +1,6 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
+from .expr_obj_lit_ext import emit_parse_obj_accessor
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec
@@ -1182,6 +1183,9 @@ def build_parse_expr() -> WasmFunc:
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
     advance()
     peek_tk()
+    C = dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM)
+    emit_parse_obj_accessor(f, C, emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance)
+    f.local_get(PREC).i32_eqz().if_()
     f.local_get(TK).i32_const(TK_COLON).i32_eq().if_()
     advance()
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
@@ -1190,6 +1194,7 @@ def build_parse_expr() -> WasmFunc:
     f.end()
     emit_u8_const(OP_INIT_PROP)
     emit_u8(lambda: f.local_get(SYM))
+    f.end()
     f.end()
     peek_tk()
     f.local_get(TK).i32_const(TK_COMMA).i32_ne().br_if(1)
