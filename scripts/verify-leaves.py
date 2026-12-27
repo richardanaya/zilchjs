@@ -14,7 +14,7 @@ from engine.leaves_pure import (
     build_leaf_is_ws, build_leaf_is_digit, build_leaf_is_hex_digit,
     build_leaf_is_ident_start, build_leaf_is_ident_part, build_leaf_is_truthy,
     build_leaf_tag_is_heap_ref, build_leaf_gc_word_off, build_leaf_gc_bit_mask,
-    build_leaf_u16_decode,
+    build_leaf_u16_decode, build_leaf_align8, build_leaf_pages_for_bytes,
 )
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,7 +58,9 @@ def main():
         ("leaf_tag_is_heap_ref", build_leaf_tag_is_heap_ref()),
         ("leaf_gc_word_off",     build_leaf_gc_word_off()),
         ("leaf_gc_bit_mask",     build_leaf_gc_bit_mask()),
-        ("leaf_u16_decode",      build_leaf_u16_decode()),
+        ("leaf_u16_decode",       build_leaf_u16_decode()),
+        ("leaf_align8",           build_leaf_align8()),
+        ("leaf_pages_for_bytes",  build_leaf_pages_for_bytes()),
     ]
 
     verified = []

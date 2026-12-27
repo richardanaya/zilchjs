@@ -11,7 +11,7 @@ from engine.leaves_pure import (
     build_leaf_is_ws, build_leaf_is_digit, build_leaf_is_hex_digit,
     build_leaf_is_ident_start, build_leaf_is_ident_part, build_leaf_is_truthy,
     build_leaf_tag_is_heap_ref, build_leaf_gc_word_off, build_leaf_gc_bit_mask,
-    build_leaf_u16_decode,
+    build_leaf_u16_decode, build_leaf_align8, build_leaf_pages_for_bytes,
 )
 from engine.runtime import (
     build_leaf_strict_eq, build_leaf_emit_u8, build_leaf_to_number,
@@ -22,7 +22,7 @@ from engine.runtime import (
     build_str_concat, build_str_eq, build_gc_mark,
     build_heap_grow, build_heap_alloc,
 )
-from engine.stdlib import build_stdlib_arr_sort
+from engine.stdlib import build_stdlib_arr_sort, build_stdlib_obj_iter
 from engine.lexer import build_lex
 from engine.compiler import build_parse_expr, build_parse_stmt
 from engine.vm import build_vm_exec, build_eval
@@ -44,7 +44,9 @@ def main():
         ("leaf_tag_is_heap_ref", build_leaf_tag_is_heap_ref(), 0),  # (i32) -> i32
         ("leaf_gc_word_off",     build_leaf_gc_word_off(),     0),  # (i32) -> i32
         ("leaf_gc_bit_mask",     build_leaf_gc_bit_mask(),     0),  # (i32) -> i32
-        ("leaf_u16_decode",      build_leaf_u16_decode(),      4),  # (i32, i32) -> i32
+        ("leaf_u16_decode",       build_leaf_u16_decode(),       4),  # (i32, i32) -> i32
+        ("leaf_align8",           build_leaf_align8(),           0),  # (i32) -> i32
+        ("leaf_pages_for_bytes",  build_leaf_pages_for_bytes(),  0),  # (i32) -> i32
         ("leaf_strict_eq",       build_leaf_strict_eq(),       2),  # (i32, f64, i32, f64) -> i32
         ("leaf_emit_u8",         build_leaf_emit_u8(),         3),  # (i32, i32, i32) -> i32
         ("leaf_to_number",       build_leaf_to_number(),       6),  # (i32, f64) -> f64
@@ -66,6 +68,7 @@ def main():
         ("heap_grow",            build_heap_grow(),            0),  # (i32) -> i32
         ("heap_alloc",           build_heap_alloc(),           0),  # (i32) -> i32
         ("stdlib_arr_sort",      build_stdlib_arr_sort(),      0),  # (i32) -> i32
+        ("stdlib_obj_iter",      build_stdlib_obj_iter(),      4),  # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

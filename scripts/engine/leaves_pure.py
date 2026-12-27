@@ -82,3 +82,15 @@ def build_leaf_u16_decode() -> WasmFunc:
     f = WasmFunc([I32, I32], [I32], [])
     f.local_get(0).local_get(1).i32_const(8).i32_shl().i32_or()
     return f
+
+def build_leaf_align8() -> WasmFunc:
+    """Round byte size up to 8-byte alignment: (n + 7) & -8."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(7).i32_add().i32_const(-8).i32_and()
+    return f
+
+def build_leaf_pages_for_bytes() -> WasmFunc:
+    """Compute Wasm 64 KB page count for delta bytes: (delta + 65535) >> 16."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(65535).i32_add().i32_const(16).i32_shr_u()
+    return f
