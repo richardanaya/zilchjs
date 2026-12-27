@@ -152,6 +152,16 @@ OREST_EXCL       = 0x1A6C8  # i32       OP_OBJ_REST active excl arr_id
 OREST_IDX        = 0x1A6CC  # i32       OP_OBJ_REST active property cursor k
 OREST_KEY        = 0x1A6D0  # i32       OP_OBJ_REST active key sym_id being copied
 GC_COMPACT_BUF   = 0x1B000  # u8[8704]  (0x1B000..0x1D1FF, 8.5 KB) scratch buffer for live string compaction
+# --- Performance Breakthrough Tier Tables (Page 2 free tail 0x1E800..0x1EF3F, 1.8 KB, zero overlaps) ---
+FN_PURE_NUM_BASE = 0x1E800  # u8[256]   (0x1E800..0x1E8FF) 1 = verified pure-numeric fn eligible for FN_VM_HOT_NUM
+FN_END_PC_BASE   = 0x1E900  # u16[256]  (0x1E900..0x1EAFF) bytecode end PC of each function
+ST_LOOP_COUNT    = 0x1EB00  # u32       count of registered fast counted-loop descriptors (0..31)
+LOOP_DESC_BASE   = 0x1EB20  # 32 x 32B  (0x1EB20..0x1EF1F, 1 KB) counted-loop descriptors (slot 1..31 -> base + (slot<<5))
+ST_HOT_ABORT     = 0x1EF20  # i32       single-thread abort/deopt status word for FN_VM_HOT_NUM (0=ok, 1=deopt, -6=fuel)
+ST_HWM_OBJ       = 0x1EF24  # i32       high-water mark of ST_OBJ_COUNT across eval() calls (O(1) startup reset)
+ST_HWM_FN        = 0x1EF28  # i32       high-water mark of ST_FN_COUNT across eval() calls (O(1) startup reset)
+ST_HWM_STR       = 0x1EF2C  # i32       high-water mark of ST_STR_COUNT across eval() calls (O(1) startup reset)
+ST_HAS_VAR       = 0x1EF30  # i32       1 if lexer emitted any TK_VAR token (skips var-hoisting scan when 0)
 HEAP_BASE      = 0x30000  # Page 4+ dynamic heap (grows via memory.grow up to 128 pages = 8 MB)
 # Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
 F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
@@ -824,5 +834,10 @@ FN_STDLIB_OBJ_REST         = 235
 FN_GC_COLLECT              = 236
 FN_ALLOC_OBJ_GC            = 237
 FN_NEW_REGEX_OBJ           = 238
+FN_LEAF_LOOP_CAN_FAST      = 239
+FN_LEAF_ARR_IDX_SAFE       = 240
+FN_LEAF_HOT_FN_OK          = 241
+FN_VM_HOT_NUM              = 242
+FN_VM_RUN_FAST_LOOP        = 243
 
 

@@ -332,6 +332,8 @@ def build_lex() -> WasmFunc:
             if idx > 0:
                 f.i32_and()
         f.if_()
+        if tk == TK_VAR:
+            f.i32_const(ST_HAS_VAR).i32_const(1).i32_store()
         emit_tok(tk)
         f.br(3)  # outer if (ident_start) -> loop
         f.end().end()

@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -35,6 +36,10 @@ from engine.leaves_ic import (
 from engine.leaves_mt import (
     build_leaf_mt_tls_base, build_leaf_mt_chunk_end,
     build_leaf_mt_sab_addr, build_leaf_mt_cacheline_addr,
+)
+from engine.leaves_perf import (
+    build_leaf_loop_can_fast, build_leaf_arr_idx_safe, build_leaf_hot_fn_ok,
+    PERF_LEAF_SPECS,
 )
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -109,6 +114,9 @@ def main():
         ("leaf_mt_chunk_end",     build_leaf_mt_chunk_end()),
         ("leaf_mt_sab_addr",      build_leaf_mt_sab_addr()),
         ("leaf_mt_cacheline_addr", build_leaf_mt_cacheline_addr()),
+        ("leaf_loop_can_fast",    build_leaf_loop_can_fast()),
+        ("leaf_arr_idx_safe",     build_leaf_arr_idx_safe()),
+        ("leaf_hot_fn_ok",        build_leaf_hot_fn_ok()),
     ]
 
     verified = []
@@ -130,6 +138,11 @@ def main():
 
             p_ok, p_err = None, None
             spec_path = os.path.join(spec_dir, f"{name}.spec.json")
+            if not os.path.exists(spec_path) and name in PERF_LEAF_SPECS:
+                spec_path = os.path.join(td, f"{name}.spec.json")
+                with open(spec_path, "w") as sf:
+                    json.dump(PERF_LEAF_SPECS[name], sf, indent=2)
+                    sf.write("\n")
             if os.path.exists(spec_path):
                 hp = os.path.join(td, f"{name}.hex")
                 with open(hp, "w") as f:
@@ -177,6 +190,8 @@ def main():
         "verified_leaves": verified,
         "proved_leaves": proved,
     }
+    if "--dry-run" in sys.argv:
+        return
     out = os.path.join(ROOT, "manifest.json")
     with open(out, "w") as mf:
         json.dump(manifest, mf, indent=2)
