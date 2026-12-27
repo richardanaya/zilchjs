@@ -1835,8 +1835,30 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(TK).i32_const(TK_DOT).i32_eq().if_()
     advance()
     peek_tk()
-    f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
+    f.local_get(TK).i32_const(TK_IDENT).i32_eq().if_()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    f.else_()
+    f.i32_const(0).local_set(CIDX)
+    for kw_tk, kw_len in (
+        (TK_TRUE, 4), (TK_FALSE, 5), (TK_NULL, 4), (TK_UNDEF, 9),
+        (TK_LET, 3), (TK_VAR, 3), (TK_IF, 2), (TK_ELSE, 4),
+        (TK_WHILE, 5), (TK_RETURN, 6), (TK_FUNCTION, 8), (TK_FOR, 3),
+        (TK_TRY, 3), (TK_CATCH, 5), (TK_THROW, 5), (TK_TYPEOF, 6),
+        (TK_BREAK, 5), (TK_CONTINUE, 8), (TK_NAN, 3), (TK_INF, 8),
+        (TK_THIS, 4), (TK_NEW, 3), (TK_VOID, 4), (TK_CLASS, 5),
+        (TK_EXTENDS, 7), (TK_ASYNC, 5), (TK_AWAIT, 5), (TK_YIELD, 5),
+        (TK_DO, 2), (TK_FINALLY, 7), (TK_CONST, 5), (TK_SWITCH, 6),
+        (TK_CASE, 4), (TK_DEFAULT, 7), (TK_INSTOF, 10), (TK_IN, 2),
+        (TK_EXPORT, 6), (TK_IMPORT, 6), (TK_DELETE, 6),
+    ):
+        f.local_get(TK).i32_const(kw_tk).i32_eq().if_()
+        f.i32_const(kw_len).local_set(CIDX)
+        f.end()
+    f.local_get(CIDX).i32_eqz().if_().i32_const(-2).ret().end()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load()
+    f.local_get(CIDX).call(FN_INTERN_IDENT).local_tee(SYM)
+    f.i32_const(0).i32_lt_s().if_().i32_const(-2).ret().end()
+    f.end()
     advance()
     peek_tk()
     # .has(v) (len=3,'h'=104) for Set
