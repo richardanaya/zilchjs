@@ -560,10 +560,13 @@ FN_STDLIB_REGEX_SPLIT_FLAGS = 144
 FN_STDLIB_SET_OP           = 145
 FN_STDLIB_NEW_ERROR        = 146
 FN_STDLIB_SET_FROM_ARR     = 147
-FN_LEX                     = 148
-FN_PARSE_EXPR              = 149
-FN_PARSE_STMT              = 150
-FN_VM_EXEC                 = 151
-FN_EVAL                    = 152
+FN_STDLIB_OBJ_CAN_MUTATE   = 148
+FN_STDLIB_OBJ_CAN_DELETE   = 149
+FN_STDLIB_STR_REPLACE_RE   = 150
+FN_LEX                     = 151
+FN_PARSE_EXPR              = 152
+FN_PARSE_STMT              = 153
+FN_VM_EXEC                 = 154
+FN_EVAL                    = 155
 
 

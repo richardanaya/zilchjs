@@ -633,18 +633,25 @@ def build_vm_exec() -> WasmFunc:
         f.local_get(IDX).i32_eq().if_()
         if not keep_obj:
             emit_vm_acc_set(f, L, lambda op: f.br(NUM_OPS - op + 6))
+            f.local_get(ARGC).i32_const(1).call(FN_STDLIB_OBJ_CAN_MUTATE).if_()
         f.i32_const(OBJ_PTAG_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().local_get(TA).i32_store8()
         f.i32_const(OBJ_PVAL_BASE).local_get(PSYM).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+        if not keep_obj:
+            f.end()
         f.br(3)
         f.end()
         f.local_get(K).i32_const(1).i32_add().local_set(K)
         f.br(0)
         f.end().end()
         # Append new property at slot TB
+        if not keep_obj:
+            f.local_get(ARGC).i32_const(0).call(FN_STDLIB_OBJ_CAN_MUTATE).if_()
         f.i32_const(OBJ_PKEY_BASE).local_get(PSYM).local_get(TB).i32_add().i32_add().local_get(IDX).i32_store8()
         f.i32_const(OBJ_PTAG_BASE).local_get(PSYM).local_get(TB).i32_add().i32_add().local_get(TA).i32_store8()
         f.i32_const(OBJ_PVAL_BASE).local_get(PSYM).local_get(TB).i32_add().i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
         f.i32_const(OBJ_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().local_get(TB).i32_const(1).i32_add().i32_store()
+        if not keep_obj:
+            f.end()
         f.end()
         if not keep_obj:
             f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().local_get(TA).i32_store8()
@@ -1953,8 +1960,12 @@ def build_vm_exec() -> WasmFunc:
     pop_a()  # VA = from
     f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.local_get(ARGC).local_get(TB).call(FN_STDLIB_STR_REPLACE).local_set(IDX)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
+    f.local_get(ARGC).call(FN_STDLIB_REGEX_SPLIT_FLAGS).if_(I32)
+    f.local_get(K).local_get(ARGC).local_get(TB).call(FN_STDLIB_STR_REPLACE_RE)
+    f.else_()
+    f.local_get(K).local_get(ARGC).local_get(TB).call(FN_STDLIB_STR_REPLACE)
+    f.end().local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(101)
@@ -2074,6 +2085,11 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
     emit_vm_proxy_delete(f, L, lambda op: f.br(NUM_OPS - op + 2))
+    f.local_get(ARGC).call(FN_STDLIB_OBJ_CAN_DELETE).i32_eqz().if_()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.br(NUM_OPS - 116 + 1)
+    f.end()
     f.i32_const(OBJ_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
     f.local_get(ARGC).i32_const(4).i32_shl().local_set(PSYM)
     f.i32_const(0).local_set(K)
