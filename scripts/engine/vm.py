@@ -16,6 +16,7 @@ from .stmt_finally import (
     emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,
 )
 from .vm_toprim_binop import emit_vm_binop_rhs_toprim
+from .vm_toprim_lhs import emit_vm_binop_lhs_toprim, emit_vm_binop_lhs_ret_hook
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -58,6 +59,7 @@ def build_vm_exec() -> WasmFunc:
         f.i32_const(TAG_STACK_BASE).i32_add().i32_load8_u().local_set(TA)
         f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VA)
         if op_code is not None:
+            emit_vm_binop_lhs_toprim(f, L, op_code, num_ops=NUM_OPS)
             emit_vm_binop_rhs_toprim(f, L, op_code, num_ops=NUM_OPS)
         f.local_get(TA).i32_const(TAG_NUM).i32_ne().if_()
         f.local_get(TA).local_get(VA).call(FN_LEAF_TO_NUMBER).local_set(VA)
@@ -442,6 +444,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(CALL_OLD_BP).local_get(IDX).i32_add().i32_load().local_set(SSP)
     f.i32_const(CALL_OLD_SP).local_get(IDX).i32_add().i32_load().local_set(SP)
     push_val(lambda: f.local_get(TA), lambda: f.local_get(VA))
+    emit_vm_binop_lhs_ret_hook(f, L, push_val)
     br_dispatch(29)
 
     # 30: OP_PUSH_STR <u16 str_id>

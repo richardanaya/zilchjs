@@ -127,6 +127,7 @@ from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
 from engine.stdlib_math_f16 import build_leaf_math_f16round
 from engine.stdlib_atomics import build_stdlib_atomics_op, build_stdlib_atomics_cmpxchg
 from engine.str_esc_unicode import build_str_alloc_esc_unicode
+from engine.stdlib_toprim_sym import build_stdlib_find_prim_v2
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -276,7 +277,7 @@ def main():
         ("stdlib_regex_alt_s",   build_stdlib_regex_alt_search(FN_STDLIB_REGEX_HERE_FLAGS), 3), # (i32, i32, i32) -> i32
         ("stdlib_regex_alt_t",   build_stdlib_regex_alt_test(FN_STDLIB_REGEX_ALT_SEARCH),   3), # (i32, i32, i32) -> i32
         ("stdlib_num_prec",      build_stdlib_num_to_precision(), 12),                # (f64, i32) -> i32
-        ("stdlib_find_prim",     build_stdlib_find_prim_method(),  4),                # (i32, i32) -> i32
+        ("stdlib_find_prim",     build_stdlib_find_prim_v2(),      4),                # (i32, i32) -> i32
         ("stdlib_gen_new",       build_gen_new(),                  19),               # (i32,i32,i32,f64,i32,i32)->i32
         ("stdlib_gen_result",    build_gen_result(),               20),               # (i32, f64, i32) -> i32
         ("stdlib_gen_save",      build_gen_save(),                 21),               # (i32, i32, i32, i32) -> ()

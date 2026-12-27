@@ -1,5 +1,6 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
+from .lex_unicode_ws import emit_lex_skip_unicode_ws
 
 def build_lex() -> WasmFunc:
     # params: 0=src_ptr, 1=src_len
@@ -23,10 +24,9 @@ def build_lex() -> WasmFunc:
     f.local_get(I).local_get(END).i32_ge_s().br_if(1)
     f.local_get(I).i32_load8_u().local_set(C)
 
-    f.local_get(C).call(FN_LEAF_IS_WS).if_()
-    f.local_get(I).i32_const(1).i32_add().local_set(I)
-    f.br(1)
-    f.end()
+    emit_lex_skip_unicode_ws(f, I, END, C)
+    f.local_get(I).local_get(END).i32_ge_s().br_if(1)
+    f.local_get(I).i32_load8_u().local_set(C)
 
     f.local_get(I).local_set(TSTART)
 

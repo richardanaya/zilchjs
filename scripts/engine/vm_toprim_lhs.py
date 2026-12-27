@@ -1,0 +1,86 @@
+"""Standalone VM helper for LHS ToPrimitive (valueOf / toString) in binary ops."""
+
+from .wasm_emit import WasmFunc
+from .layout import TAG_OBJ, FN_STDLIB_FIND_PRIM_METHOD
+from .stdlib_object import emit_vm_prim_call
+
+NUM_OPS = 210
+
+# Per-call-frame (indexed by CSP, up to 16 nested frames) scratch tables in Page 3
+# right after TOPRIM_SCRATCH (0x2F700..0x2F70F) to preserve RHS across LHS ToPrimitive calls.
+LHS_SAVED_FLAG_BASE = 0x2F710  # u8[16]: 1 if frame must re-push saved RHS on OP_RET
+LHS_SAVED_RTAG_BASE = 0x2F720  # u8[16]: saved RHS tag (TB)
+LHS_SAVED_RVAL_BASE = 0x2F730  # f64[16]: saved RHS f64 payload (VB), 0x2F730..0x2F7AF
+
+
+def emit_vm_binop_lhs_toprim(
+    f: WasmFunc,
+    L: dict,
+    op_num: int,
+    prefer_str_expr=None,
+    num_ops: int = NUM_OPS,
+):
+    """Emit LHS ToPrimitive check for binary opcodes (OP_SUB, OP_MUL, OP_DIV, OP_MOD, OP_LT..OP_GE).
+
+    Preconditions:
+      - `SP` has been decremented by 1 and points at the RHS stack slot.
+      - `RESI` holds `SP - 1` and points at the LHS stack slot.
+      - `TA, VA` hold the LHS tag and raw f64 payload (before `FN_LEAF_TO_NUMBER`).
+      - `TB, VB` hold the RHS tag and raw f64 payload (before `FN_LEAF_TO_NUMBER`).
+      - `PC` has already advanced past the 1-byte opcode (so `ret_pc_delta=-1` re-executes it).
+
+    If `TA == TAG_OBJ` and `FN_STDLIB_FIND_PRIM_METHOD(obj_id, prefer_str)` returns a callable
+    method (`>= 0`), saves `(TB, VB)` into the per-frame LHS scratch slot at `CSP`, pushes a
+    0-arg VM frame via `emit_vm_prim_call(f, L, RESI, PSYM, ARGC, ret_pc_delta=-1)` so the
+    return value lands in the LHS slot (`RESI`) and the binary opcode re-runs, then branches
+    directly to `$dispatch` (`br(num_ops - op_num + 2)`).
+
+    Pair with `emit_vm_binop_lhs_ret_hook(f, L, push_val)` in `OP_RET` right after pushing
+    the return value so the saved RHS is restored on top of the LHS primitive before the
+    binary opcode re-executes.
+    """
+    CSP = L["CSP"]
+    RESI = L["RESI"]
+    TA = L["TA"]
+    VA = L["VA"]
+    TB = L["TB"]
+    VB = L["VB"]
+    ARGC = L["ARGC"]
+    PSYM = L["PSYM"]
+
+    f.local_get(TA).i32_const(TAG_OBJ).i32_eq().if_()
+    f.local_get(VA).i32_trunc_f64_s().local_tee(ARGC)
+    if prefer_str_expr is None:
+        f.i32_const(0)
+    elif callable(prefer_str_expr):
+        prefer_str_expr()
+    else:
+        f.i32_const(1 if prefer_str_expr else 0)
+    f.call(FN_STDLIB_FIND_PRIM_METHOD).local_tee(PSYM)
+    f.i32_const(0).i32_ge_s().if_()
+    # Preserve RHS (TB, VB) in per-frame scratch indexed by current CSP (before call push)
+    f.i32_const(LHS_SAVED_FLAG_BASE).local_get(CSP).i32_add().i32_const(1).i32_store8()
+    f.i32_const(LHS_SAVED_RTAG_BASE).local_get(CSP).i32_add().local_get(TB).i32_store8()
+    f.i32_const(LHS_SAVED_RVAL_BASE).local_get(CSP).i32_const(3).i32_shl().i32_add()
+    f.local_get(VB).f64_store()
+    # Invoke valueOf/toString with return landing in LHS slot (RESI) and PC -= 1
+    emit_vm_prim_call(f, L, RESI, PSYM, ARGC, ret_pc_delta=-1)
+    f.br(num_ops - op_num + 2)
+    f.end().end()
+
+
+def emit_vm_binop_lhs_ret_hook(f: WasmFunc, L: dict, push_val):
+    """OP_RET hook: if returning from an LHS ToPrimitive call, re-push the saved RHS.
+
+    Call in `OP_RET` immediately after `push_val(TA, VA)` (when `CSP` has already been
+    decremented to the returning frame's index and the LHS primitive is at `SP - 1`).
+    """
+    CSP = L["CSP"]
+
+    f.i32_const(LHS_SAVED_FLAG_BASE).local_get(CSP).i32_add().i32_load8_u().if_()
+    f.i32_const(LHS_SAVED_FLAG_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
+    push_val(
+        lambda: f.i32_const(LHS_SAVED_RTAG_BASE).local_get(CSP).i32_add().i32_load8_u(),
+        lambda: f.i32_const(LHS_SAVED_RVAL_BASE).local_get(CSP).i32_const(3).i32_shl().i32_add().f64_load(),
+    )
+    f.end()
