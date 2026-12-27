@@ -291,6 +291,8 @@ OP_JMP_NNULL   = 113 # + u16 target: if top is not null/undef, jump (keeping top
 OP_ARR_CONCAT  = 114 # (a, b) -> new array concatenating a and b
 OP_OBJ_CREATE  = 115 # (proto) -> new obj with OBJ_PROTO_BASE = proto (or -1 if null)
 OP_DEL_PROP    = 116 # + u8 sym_id: deletes own prop from obj, pushes true
+OP_ARR_SHIFT   = 117 # (arr) -> removes & returns first element
+OP_STR_REPEAT  = 118 # (str, count) -> repeated string
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -335,10 +337,11 @@ FN_RT_IS_TRUTHY         = 38
 FN_STDLIB_ARR_REVERSE   = 39
 FN_STDLIB_ARR_SLICE     = 40
 FN_STDLIB_ARR_CONCAT    = 41
-FN_LEX                  = 42
-FN_PARSE_EXPR           = 43
-FN_PARSE_STMT           = 44
-FN_VM_EXEC              = 45
-FN_EVAL                 = 46
+FN_STDLIB_STR_REPEAT    = 42
+FN_LEX                  = 43
+FN_PARSE_EXPR           = 44
+FN_PARSE_STMT           = 45
+FN_VM_EXEC              = 46
+FN_EVAL                 = 47
 
 

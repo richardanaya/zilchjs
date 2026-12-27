@@ -394,3 +394,36 @@ def build_stdlib_arr_concat() -> WasmFunc:
     f.end().end()
     f.local_get(NID)
     return f
+
+
+def build_stdlib_str_repeat() -> WasmFunc:
+    """stdlib_str_repeat(str_id: i32, count: i32) -> i32: repeats string count times."""
+    # params: 0=sid, 1=cnt; locals: 2=off, 3=len, 4=nid, 5=ptr, 6=r, 7=i
+    f = WasmFunc([I32, I32], [I32], [(6, I32)])
+    SID, CNT, OFF, LEN, NID, PTR, R, I = range(8)
+    f.local_get(CNT).i32_const(0).i32_lt_s().if_().i32_const(0).local_set(CNT).end()
+    f.i32_const(STR_OFF_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load().local_set(OFF)
+    f.i32_const(STR_LEN_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load().local_set(LEN)
+    f.i32_const(ST_STR_COUNT).i32_load().local_set(NID)
+    f.i32_const(ST_STR_PTR).i32_load().local_set(PTR)
+    f.i32_const(STR_OFF_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(PTR).i32_store()
+    f.i32_const(STR_LEN_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(LEN).local_get(CNT).op(0x6C).i32_store()
+    f.i32_const(0).local_set(R)
+    f.block().loop()
+    f.local_get(R).local_get(CNT).i32_ge_s().br_if(1)
+    f.i32_const(0).local_set(I)
+    f.block().loop()
+    f.local_get(I).local_get(LEN).i32_ge_s().br_if(1)
+    f.i32_const(STR_DATA_BASE).local_get(PTR).i32_add().local_get(I).i32_add()
+    f.i32_const(STR_DATA_BASE).local_get(OFF).i32_add().local_get(I).i32_add().i32_load8_u().i32_store8()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+    f.local_get(PTR).local_get(LEN).i32_add().local_set(PTR)
+    f.local_get(R).i32_const(1).i32_add().local_set(R)
+    f.br(0)
+    f.end().end()
+    f.i32_const(ST_STR_PTR).local_get(PTR).i32_store()
+    f.i32_const(ST_STR_COUNT).local_get(NID).i32_const(1).i32_add().i32_store()
+    f.local_get(NID)
+    return f
