@@ -238,3 +238,37 @@ def build_stdlib_regex_test(fn_match_here: int = _DEFAULT_FN_REGEX_HERE) -> Wasm
 
     f.i32_const(0)
     return f
+
+
+def build_stdlib_regex_search(fn_match_here: int = _DEFAULT_FN_REGEX_HERE) -> WasmFunc:
+    """stdlib_regex_search(pat_str_id: i32, txt_str_id: i32) -> i32: returns 0-based start index of first match, or -1."""
+    # params: 0=pat_id, 1=txt_id; locals: 2=pat_ptr, 3=pat_end, 4=txt_ptr, 5=txt_end, 6=txt_start
+    f = WasmFunc([I32, I32], [I32], [(5, I32)])
+    PAT, TXT, PP, PE, TP, TE, TP0 = range(7)
+
+    f.i32_const(STR_OFF_BASE).local_get(PAT).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_set(PP)
+    f.local_get(PP).i32_const(STR_LEN_BASE).local_get(PAT).i32_const(2).i32_shl().i32_add().i32_load().i32_add().local_set(PE)
+    f.i32_const(STR_OFF_BASE).local_get(TXT).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_tee(TP).local_set(TP0)
+    f.local_get(TP).i32_const(STR_LEN_BASE).local_get(TXT).i32_const(2).i32_shl().i32_add().i32_load().i32_add().local_set(TE)
+
+    # Anchored at start with '^'
+    f.local_get(PP).local_get(PE).i32_lt_s().if_()
+    f.local_get(PP).i32_load8_u().i32_const(94).i32_eq().if_()
+    f.local_get(PP).i32_const(1).i32_add().local_get(PE).local_get(TP).local_get(TE).call(fn_match_here).if_()
+    f.i32_const(0).ret()
+    f.end()
+    f.i32_const(-1).ret()
+    f.end().end()
+
+    # Try matching at every position 0..txt_len
+    f.block().loop()
+    f.local_get(PP).local_get(PE).local_get(TP).local_get(TE).call(fn_match_here).if_()
+    f.local_get(TP).local_get(TP0).i32_sub().ret()
+    f.end()
+    f.local_get(TP).local_get(TE).i32_ge_s().br_if(1)
+    f.local_get(TP).i32_const(1).i32_add().local_set(TP)
+    f.br(0)
+    f.end().end()
+
+    f.i32_const(-1)
+    return f

@@ -304,6 +304,8 @@ OP_ARR_UNSHIFT = 126 # (arr, val) -> prepends val, returns new len
 OP_STR_TRIMS   = 127 # + u8 mode (0=trimStart, 1=trimEnd, 2=trim)
 OP_LAST_IDXOF  = 128 # (arr, val) -> last index or -1
 OP_REGEX_TEST  = 129 # (pat_str, txt_str) -> bool via stdlib_regex_test
+OP_STR_SEARCH  = 130 # (txt_str, pat_str) -> index or -1 via stdlib_regex_search
+OP_ARR_SPLICE  = 131 # (arr, start, del_count) -> removed arr via stdlib_arr_splice
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -360,10 +362,12 @@ FN_STDLIB_JSON_ARR      = 50
 FN_STDLIB_REGEX_HERE    = 51
 FN_STDLIB_REGEX_TEST    = 52
 FN_STDLIB_JSON_OBJ      = 53
-FN_LEX                  = 54
-FN_PARSE_EXPR           = 55
-FN_PARSE_STMT           = 56
-FN_VM_EXEC              = 57
-FN_EVAL                 = 58
+FN_STDLIB_REGEX_SEARCH  = 54
+FN_STDLIB_ARR_SPLICE    = 55
+FN_LEX                  = 56
+FN_PARSE_EXPR           = 57
+FN_PARSE_STMT           = 58
+FN_VM_EXEC              = 59
+FN_EVAL                 = 60
 
 

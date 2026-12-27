@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 130  # opcodes 0..129
+    NUM_OPS = 132  # opcodes 0..131
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2056,6 +2056,30 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(129)
+
+    # 130: OP_STR_SEARCH (txt_str, pat_str -> index or -1)
+    f.end()
+    pop_a()  # VA = pat_str_id
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.local_get(VA).i32_trunc_f64_s()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_REGEX_SEARCH).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(130)
+
+    # 131: OP_ARR_SPLICE (arr, start, del_count -> removed arr)
+    f.end()
+    pop_a()  # VA = del_count
+    f.local_get(VA).i32_trunc_f64_s().local_set(TB)
+    pop_a()  # VA = start
+    f.local_get(VA).i32_trunc_f64_s().local_set(K)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).call(FN_STDLIB_ARR_SPLICE).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(131)
 
     # $default (unknown opcode)
     f.end()

@@ -252,6 +252,8 @@
     { "expr": "let re = new RegExp(\"^hello\\\\s+\\\\d+$\"); re.test(\"hello  42\") && !re.test(\"hello abc\");", "expect": true },
     { "expr": "/^hello\\s+\\d+$/.test(\"hello 99\") && !/^\\d+$/.test(\"abc\")", "expect": true },
     { "expr": "let o = JSON.parse('{\"a\": 10, \"b\": 32}'); o.a + o.b;", "expect": 42 },
-    { "expr": "/^colou?r$/.test(\"color\") && /^colou?r$/.test(\"colour\") && /^[a-z0-9]+$/.test(\"zero42\") && /^[^0-9]+$/.test(\"abc\")", "expect": true }
+    { "expr": "/^colou?r$/.test(\"color\") && /^colou?r$/.test(\"colour\") && /^[a-z0-9]+$/.test(\"zero42\") && /^[^0-9]+$/.test(\"abc\")", "expect": true },
+    { "expr": "\"hello 42 world\".search(/\\d+/)", "expect": 6 },
+    { "expr": "let a = [1, 2, 3, 4, 5]; let r = a.splice(1, 2); r.join(\",\") + \"|\" + a.join(\",\");", "expect": "2,3|1,4,5" }
   ]
 }
