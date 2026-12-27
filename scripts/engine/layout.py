@@ -306,6 +306,10 @@ OP_LAST_IDXOF  = 128 # (arr, val) -> last index or -1
 OP_REGEX_TEST  = 129 # (pat_str, txt_str) -> bool via stdlib_regex_test
 OP_STR_SEARCH  = 130 # (txt_str, pat_str) -> index or -1 via stdlib_regex_search
 OP_ARR_SPLICE  = 131 # (arr, start, del_count) -> removed arr via stdlib_arr_splice
+OP_REGEX_EXEC  = 132 # (txt_str, pat_str) -> array [match] or null
+OP_STR_REP_ALL = 133 # (str, search, rep) -> new str with all occurrences replaced
+OP_MATH_UNARY  = 134 # + u8 kind (0=clz32, 1=fround, 2=sin, 3=cos, 4=exp, 5=log, 6=tan)
+OP_MATH_IMUL   = 135 # (a, b) -> Math.imul(a, b)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -364,10 +368,19 @@ FN_STDLIB_REGEX_TEST    = 52
 FN_STDLIB_JSON_OBJ      = 53
 FN_STDLIB_REGEX_SEARCH  = 54
 FN_STDLIB_ARR_SPLICE    = 55
-FN_LEX                  = 56
-FN_PARSE_EXPR           = 57
-FN_PARSE_STMT           = 58
-FN_VM_EXEC              = 59
-FN_EVAL                 = 60
+FN_STDLIB_REGEX_EXEC    = 56
+FN_STDLIB_STR_REP_ALL   = 57
+FN_LEAF_MATH_CLZ32      = 58
+FN_LEAF_MATH_IMUL       = 59
+FN_LEAF_MATH_FROUND     = 60
+FN_LEAF_MATH_SIN        = 61
+FN_LEAF_MATH_COS        = 62
+FN_LEAF_MATH_EXP        = 63
+FN_LEAF_MATH_LOG        = 64
+FN_LEX                  = 65
+FN_PARSE_EXPR           = 66
+FN_PARSE_STMT           = 67
+FN_VM_EXEC              = 68
+FN_EVAL                 = 69
 
 

@@ -34,6 +34,12 @@ from engine.stdlib import (
 )
 from engine.stdlib_json import build_stdlib_json_parse_arr, build_stdlib_json_parse_obj
 from engine.stdlib_regex import build_stdlib_regex_match_here, build_stdlib_regex_test, build_stdlib_regex_search
+from engine.stdlib_regex_exec import build_stdlib_regex_exec
+from engine.stdlib_str_replace_all import build_stdlib_str_replace_all
+from engine.stdlib_math_extra import (
+    build_leaf_math_clz32, build_leaf_math_imul, build_leaf_math_fround,
+    build_leaf_math_sin, build_leaf_math_cos, build_leaf_math_exp, build_leaf_math_log,
+)
 from engine.stdlib_splice import build_stdlib_arr_splice
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -104,6 +110,15 @@ def main():
         ("stdlib_json_obj",      build_stdlib_json_parse_obj(), 0),  # (i32) -> i32
         ("stdlib_regex_search",  build_stdlib_regex_search(FN_STDLIB_REGEX_HERE), 4),  # (i32, i32) -> i32
         ("stdlib_arr_splice",    build_stdlib_arr_splice(),     3),  # (i32, i32, i32) -> i32
+        ("stdlib_regex_exec",    build_stdlib_regex_exec(FN_STDLIB_REGEX_HERE), 4),  # (i32, i32) -> i32
+        ("stdlib_str_rep_all",   build_stdlib_str_replace_all(), 3),  # (i32, i32, i32) -> i32
+        ("leaf_math_clz32",      build_leaf_math_clz32(),       0),  # (i32) -> i32
+        ("leaf_math_imul",       build_leaf_math_imul(),        4),  # (i32, i32) -> i32
+        ("leaf_math_fround",     build_leaf_math_fround(),     10),  # (f64) -> f64
+        ("leaf_math_sin",        build_leaf_math_sin(),        10),  # (f64) -> f64
+        ("leaf_math_cos",        build_leaf_math_cos(),        10),  # (f64) -> f64
+        ("leaf_math_exp",        build_leaf_math_exp(),        10),  # (f64) -> f64
+        ("leaf_math_log",        build_leaf_math_log(),        10),  # (f64) -> f64
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -122,6 +137,7 @@ def main():
         ([I32],                [F64]),  # 7
         ([I32, I32, I32, I32], [I32]),  # 8
         ([I32, I32, F64],      [I32]),  # 9
+        ([F64],                [F64]),  # 10
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

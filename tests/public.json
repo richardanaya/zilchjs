@@ -256,6 +256,13 @@
     { "expr": "\"hello 42 world\".search(/\\d+/)", "expect": 6 },
     { "expr": "let a = [1, 2, 3, 4, 5]; let r = a.splice(1, 2); r.join(\",\") + \"|\" + a.join(\",\");", "expect": "2,3|1,4,5" },
     { "expr": "JSON.stringify(JSON.parse('{\"a\":10,\"b\":\"hi\"}'))", "expect": "{\"a\":10,\"b\":\"hi\"}" },
-    { "expr": "\"zerolang\".substring(4, 8)", "expect": "lang" }
+    { "expr": "\"zerolang\".substring(4, 8)", "expect": "lang" },
+    { "expr": "\"abc 123 def\".match(/\\d+/)[0]", "expect": "123" },
+    { "expr": "/[a-z]+/.exec(\"99hello88\")[0]", "expect": "hello" },
+    { "expr": "/xyz/.exec(\"abc\") === null", "expect": true },
+    { "expr": "\"a-b-c-d\".replaceAll(\"-\", \":\")", "expect": "a:b:c:d" },
+    { "expr": "Math.clz32(1) === 31 && Math.imul(2, 4) === 8 && Math.fround(1.5) === 1.5", "expect": true },
+    { "expr": "Math.abs(Math.sin(0)) < 0.000001 && Math.abs(Math.cos(0) - 1) < 0.000001 && Math.abs(Math.exp(0) - 1) < 0.000001 && Math.abs(Math.log(1)) < 0.000001", "expect": true },
+    { "expr": "Math.abs(Math.sin(Math.PI / 2) - 1) < 0.000001 && Math.abs(Math.log(Math.E) - 1) < 0.000001 && Math.abs(Math.tan(0)) < 0.000001", "expect": true }
   ]
 }
