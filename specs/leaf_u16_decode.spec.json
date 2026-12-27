@@ -1,0 +1,50 @@
+{
+  "schema": "zerolang-spec-v1",
+  "params": [
+    {
+      "name": "lo",
+      "kind": "int",
+      "sort": "u32"
+    },
+    {
+      "name": "hi",
+      "kind": "int",
+      "sort": "u32"
+    }
+  ],
+  "returns": [
+    {
+      "name": "r",
+      "sort": "u32"
+    }
+  ],
+  "requires": [],
+  "ensures": [
+    {
+      "op": "eq",
+      "a": {
+        "op": "result",
+        "name": "r"
+      },
+      "b": {
+        "op": "bitor",
+        "a": {
+          "op": "param",
+          "name": "lo"
+        },
+        "b": {
+          "op": "shl",
+          "a": {
+            "op": "param",
+            "name": "hi"
+          },
+          "b": {
+            "op": "lit",
+            "sort": "u32",
+            "v": 8
+          }
+        }
+      }
+    }
+  ]
+}

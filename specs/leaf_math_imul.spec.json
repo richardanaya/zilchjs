@@ -1,0 +1,42 @@
+{
+  "schema": "zerolang-spec-v1",
+  "params": [
+    {
+      "name": "a",
+      "kind": "int",
+      "sort": "u32"
+    },
+    {
+      "name": "b",
+      "kind": "int",
+      "sort": "u32"
+    }
+  ],
+  "returns": [
+    {
+      "name": "r",
+      "sort": "u32"
+    }
+  ],
+  "requires": [],
+  "ensures": [
+    {
+      "op": "eq",
+      "a": {
+        "op": "result",
+        "name": "r"
+      },
+      "b": {
+        "op": "mul",
+        "a": {
+          "op": "param",
+          "name": "a"
+        },
+        "b": {
+          "op": "param",
+          "name": "b"
+        }
+      }
+    }
+  ]
+}
