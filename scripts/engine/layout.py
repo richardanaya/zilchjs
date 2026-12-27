@@ -333,6 +333,7 @@ OP_OBJ_SET_PROTO = 155 # (obj, proto) -> obj
 OP_OBJ_FREEZE  = 156 # + u8 is_check (0=freeze, 1=isFrozen)
 OP_REFLECT_HAS = 157 # (obj, key_str) -> bool via stdlib_reflect_has
 OP_STR_SUBSTR  = 158 # (str, start, len) -> substr via stdlib_str_substr
+OP_DATE_ISO    = 159 # (ms) -> ISO 8601 string via stdlib_date_to_iso
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -446,10 +447,13 @@ FN_STDLIB_STR_SUBSTR    = 107
 FN_STDLIB_OBJ_SEAL      = 108
 FN_STDLIB_OBJ_IS_SEALED = 109
 FN_STDLIB_STR_LAST_IDX  = 110
-FN_LEX                  = 111
-FN_PARSE_EXPR           = 112
-FN_PARSE_STMT           = 113
-FN_VM_EXEC              = 114
-FN_EVAL                 = 115
+FN_STDLIB_OBJ_PREV_EXT  = 111
+FN_STDLIB_OBJ_IS_EXT    = 112
+FN_STDLIB_DATE_ISO      = 113
+FN_LEX                  = 114
+FN_PARSE_EXPR           = 115
+FN_PARSE_STMT           = 116
+FN_VM_EXEC              = 117
+FN_EVAL                 = 118
 
 

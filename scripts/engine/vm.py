@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 159  # opcodes 0..158
+    NUM_OPS = 160  # opcodes 0..159
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -2468,7 +2468,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(K).call(FN_STDLIB_SET_PROTO).drop()
     br_dispatch(155)
 
-    # 156: OP_OBJ_FREEZE + u8 mode (0=freeze, 1=isFrozen, 2=seal, 3=isSealed)
+    # 156: OP_OBJ_FREEZE + u8 mode (0=freeze, 1=isFrozen, 2=seal, 3=isSealed, 4=preventExt, 5=isExt)
     f.end()
     read_u8()  # IDX = mode
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
@@ -2479,14 +2479,20 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(2).i32_eq().if_()
     f.local_get(K).call(FN_STDLIB_OBJ_SEAL).drop()
     f.else_()
+    f.local_get(IDX).i32_const(4).i32_eq().if_()
+    f.local_get(K).call(FN_STDLIB_OBJ_PREV_EXT).drop()
+    f.else_()
     f.local_get(IDX).i32_const(1).i32_eq().if_(I32)
     f.local_get(K).call(FN_STDLIB_OBJ_IS_FROZEN)
     f.else_()
+    f.local_get(IDX).i32_const(3).i32_eq().if_(I32)
     f.local_get(K).call(FN_STDLIB_OBJ_IS_SEALED)
-    f.end().local_set(TB)
+    f.else_()
+    f.local_get(K).call(FN_STDLIB_OBJ_IS_EXT)
+    f.end().end().local_set(TB)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(TB).f64_convert_i32_s().f64_store()
-    f.end().end()
+    f.end().end().end()
     br_dispatch(156)
 
     # 157: OP_REFLECT_HAS (obj, key_str -> bool)
@@ -2509,6 +2515,15 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(158)
+
+    # 159: OP_DATE_ISO (ms -> ISO 8601 string)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load()
+    f.call(FN_STDLIB_DATE_ISO).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(159)
 
     # $default (unknown opcode)
     f.end()
@@ -2533,6 +2548,8 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_ARR_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_ARR_ELEM_N).i32_const(0).i32_store()
     f.i32_const(ST_OBJ_COUNT).i32_const(0).i32_store()
+    f.i32_const(0x05E0).i32_const(0).i32_store()
+    f.i32_const(0x05E4).i32_const(0).i32_store()
     f.i32_const(0x05E8).i32_const(0).i32_store()
     f.i32_const(0x05EC).i32_const(0).i32_store()
     f.i32_const(0x05F4).i32_const(0).i32_store()

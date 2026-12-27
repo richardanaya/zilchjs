@@ -72,6 +72,8 @@ from engine.stdlib_reflect import build_stdlib_reflect_own_keys, build_stdlib_re
 from engine.stdlib_str_substr import build_stdlib_str_substr
 from engine.stdlib_seal import build_stdlib_obj_seal, build_stdlib_obj_is_sealed
 from engine.stdlib_str_last_idx import build_stdlib_str_last_indexof
+from engine.stdlib_extensible import build_stdlib_obj_prevent_ext, build_stdlib_obj_is_ext
+from engine.stdlib_date_iso import build_stdlib_date_to_iso
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -196,6 +198,9 @@ def main():
         ("stdlib_obj_seal",      build_stdlib_obj_seal(),       0),  # (i32) -> i32
         ("stdlib_obj_is_sealed", build_stdlib_obj_is_sealed(),  0),  # (i32) -> i32
         ("stdlib_str_last_idx",  build_stdlib_str_last_indexof(), 4), # (i32, i32) -> i32
+        ("stdlib_obj_prev_ext",  build_stdlib_obj_prevent_ext(),  0), # (i32) -> i32
+        ("stdlib_obj_is_ext",    build_stdlib_obj_is_ext(),       0), # (i32) -> i32
+        ("stdlib_date_iso",      build_stdlib_date_to_iso(FN_STDLIB_DATE_PART), 16), # (f64) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -220,6 +225,7 @@ def main():
         ([F64, F64],           [F64]),  # 13
         ([I32, I32, I32, F64], [I32]),  # 14
         ([],                   [F64]),  # 15
+        ([F64],                [I32]),  # 16
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:
