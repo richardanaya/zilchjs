@@ -437,6 +437,8 @@ OP_DV_SET_I32  = 204 # (dv, off, val, le) -> undefined via DataView.setInt32
 OP_TA_HEX      = 205 # + u8 is_from (0=toHex, 1=fromHex)
 OP_DV_GET_F64  = 206 # (dv, off, le) -> f64 via DataView.getFloat64
 OP_DV_SET_F64  = 207 # (dv, off, val, le) -> undefined via DataView.setFloat64
+OP_ATOMICS_OP  = 208 # + u8 op_kind (0..7): Atomics.load/store/add/sub/and/or/xor/exchange
+OP_ATOMICS_CAS = 209 # (ta, idx, expected, replacement) -> old val via Atomics.compareExchange
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -643,10 +645,12 @@ FN_STDLIB_DV_SET_F64       = 199
 FN_STDLIB_DV_GET_U16       = 200
 FN_STDLIB_DV_SET_U16       = 201
 FN_STDLIB_OBJ_GET_OWN_SYMS = 202
-FN_LEX                     = 203
-FN_PARSE_EXPR              = 204
-FN_PARSE_STMT              = 205
-FN_VM_EXEC                 = 206
-FN_EVAL                    = 207
+FN_STDLIB_ATOMICS_OP       = 203
+FN_STDLIB_ATOMICS_CAS      = 204
+FN_LEX                     = 205
+FN_PARSE_EXPR              = 206
+FN_PARSE_STMT              = 207
+FN_VM_EXEC                 = 208
+FN_EVAL                    = 209
 
 

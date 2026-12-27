@@ -125,6 +125,7 @@ from engine.stdlib_es2025_utils import build_stdlib_regex_escape, build_stdlib_m
 from engine.stdlib_bigint_ops import build_stdlib_bigint_as_int_n
 from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
 from engine.stdlib_math_f16 import build_leaf_math_f16round
+from engine.stdlib_atomics import build_stdlib_atomics_op, build_stdlib_atomics_cmpxchg
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -341,6 +342,8 @@ def main():
         ("stdlib_dv_get_u16",    build_stdlib_dv_get_u16(),          3),              # (i32, i32, i32) -> i32
         ("stdlib_dv_set_u16",    build_stdlib_dv_set_u16(),          8),              # (i32, i32, i32, i32) -> i32
         ("stdlib_obj_syms",      build_stdlib_obj_get_own_syms(),    0),              # (i32) -> i32
+        ("stdlib_atomics_op",    build_stdlib_atomics_op(False),     8),              # (i32, i32, i32, i32) -> i32
+        ("stdlib_atomics_cas",   build_stdlib_atomics_cmpxchg(False), 8),             # (i32, i32, i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -438,7 +441,14 @@ def main():
         shared_exp.extend(uleb(len(name)) + name + bytes([kind]) + uleb(idx))
     shared_code = bytearray(uleb(len(funcs)))
     for name, fn, _ in funcs:
-        body = build_gc_mark(atomic=True).encode_body() if name == "gc_mark" else fn.encode_body()
+        if name == "gc_mark":
+            body = build_gc_mark(atomic=True).encode_body()
+        elif name == "stdlib_atomics_op":
+            body = build_stdlib_atomics_op(atomic=True).encode_body()
+        elif name == "stdlib_atomics_cas":
+            body = build_stdlib_atomics_cmpxchg(atomic=True).encode_body()
+        else:
+            body = fn.encode_body()
         shared_code.extend(uleb(len(body)) + body)
     shared_wasm = (
         b"\x00asm\x01\x00\x00\x00"

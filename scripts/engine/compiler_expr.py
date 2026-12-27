@@ -386,6 +386,80 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # Atomics.<op>(ta, idx, [val], [rep]): SYM is "Atomics" (len=7, 'A'=65) followed by '.'
+    f.local_get(TK).i32_const(TK_DOT).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(7).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(65).i32_eq().i32_and().if_()
+    advance()  # '.'
+    peek_tk()
+    f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # ta
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # idx
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP).i32_load8_u().local_set(BC)
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_set(CIDX)
+    # compareExchange (len=15, 'c'=99): 4 args
+    f.local_get(BC).i32_const(99).i32_eq().if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # expected
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # replacement
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_ATOMICS_CAS)
+    f.else_()
+    # load (len=4, 'l'=108): 2 args
+    f.local_get(BC).i32_const(108).i32_eq().if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_PUSH_UNDEF)
+    emit_u8_const(OP_ATOMICS_OP); emit_u8_const(0)
+    f.else_()
+    # 3-arg ops: store(1), add(2), sub(3), and(4), or(5), xor(6), exchange(7)
+    peek_tk()
+    f.local_get(TK).i32_const(TK_COMMA).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()  # val
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_ATOMICS_OP)
+    f.local_get(BC).i32_const(115).i32_eq().local_get(CIDX).i32_const(5).i32_eq().i32_and().if_()
+    emit_u8_const(1)  # store
+    f.else_()
+    f.local_get(BC).i32_const(97).i32_eq().local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(100).i32_eq().i32_and().if_()
+    emit_u8_const(2)  # add
+    f.else_()
+    f.local_get(BC).i32_const(115).i32_eq().if_()
+    emit_u8_const(3)  # sub
+    f.else_()
+    f.local_get(BC).i32_const(97).i32_eq().if_()
+    emit_u8_const(4)  # and
+    f.else_()
+    f.local_get(BC).i32_const(111).i32_eq().if_()
+    emit_u8_const(5)  # or
+    f.else_()
+    f.local_get(BC).i32_const(120).i32_eq().if_()
+    emit_u8_const(6)  # xor
+    f.else_()
+    emit_u8_const(7)  # exchange
+    f.end().end().end().end().end().end()
+    f.end().end()
+    f.br(2)
+    f.end()
+
     # Uint8Array.fromHex(s): SYM is "Uint8Array" (len=10, 'U'=85) followed by '.'
     f.local_get(TK).i32_const(TK_DOT).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(10).i32_eq().i32_and()
@@ -1177,8 +1251,9 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(OP).i32_const(10).i32_eq().local_get(BC).i32_load8_u().i32_const(85).i32_eq().i32_and().if_()
     f.i32_const(1).local_set(CIDX)  # Uint8Array
     f.end()
-    f.local_get(OP).i32_const(11).i32_eq().local_get(BC).i32_load8_u().i32_const(65).i32_eq().i32_and().if_()
-    f.i32_const(1).local_set(CIDX)  # ArrayBuffer (backed by Uint8Array)
+    f.local_get(OP).i32_const(11).i32_eq().local_get(BC).i32_load8_u().i32_const(65).i32_eq().i32_and()
+    f.local_get(OP).i32_const(17).i32_eq().local_get(BC).i32_load8_u().i32_const(83).i32_eq().i32_and().i32_or().if_()
+    f.i32_const(1).local_set(CIDX)  # ArrayBuffer / SharedArrayBuffer (backed by Uint8Array)
     f.end()
     # new DataView(buf) (len=8, 'D'=68) -> returns buf directly (TAG_F32ARR)
     f.local_get(OP).i32_const(8).i32_eq().local_get(BC).i32_load8_u().i32_const(68).i32_eq().i32_and().if_()

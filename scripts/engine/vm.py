@@ -73,7 +73,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 208  # opcodes 0..207
+    NUM_OPS = 210  # opcodes 0..209
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     emit_vm_fin_init(f)
@@ -3305,6 +3305,30 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_UNDEF).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
     br_dispatch(207)
+
+    # 208: OP_ATOMICS_OP + u8 op_kind (ta, idx, val -> i32)
+    f.end()
+    read_u8()  # IDX = op_kind
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(TB)  # val
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)   # idx
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).local_get(IDX).call(FN_STDLIB_ATOMICS_OP).local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(ARGC).f64_convert_i32_s().f64_store()
+    br_dispatch(208)
+
+    # 209: OP_ATOMICS_CAS (ta, idx, expected, replacement -> old i32)
+    f.end()
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(ARGC)  # replacement
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(TB)    # expected
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)     # idx
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).local_get(ARGC).call(FN_STDLIB_ATOMICS_CAS).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(209)
 
     # $default (unknown opcode)
     f.end()
