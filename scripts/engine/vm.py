@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 119  # opcodes 0..118
+    NUM_OPS = 120  # opcodes 0..119
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1568,13 +1568,32 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(ARGC).f64_convert_i32_s().f64_store()
     br_dispatch(95)
 
-    # 96: OP_STR_MATCH <u8 mode> (str, needle -> bool)
+    # 96: OP_STR_MATCH <u8 mode> (str/arr, needle -> bool; mode 2 also supports Array.includes!)
     f.end()
     read_u8()  # IDX = mode (0=startsWith, 1=endsWith, 2=includes)
-    pop_a()    # VA = needle str_id
+    pop_a()    # TA, VA = needle
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_ARR).i32_eq().if_()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(PSYM)
+    f.i32_const(0).local_set(ARGC)  # found = 0
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_load8_u()
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load()
+    f.local_get(TA).local_get(VA).call(FN_LEAF_STRICT_EQ).if_()
+    f.i32_const(1).local_set(ARGC)
+    f.br(2)
+    f.end()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.else_()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
     f.local_get(VA).i32_trunc_f64_s().local_get(IDX).call(FN_STDLIB_STR_MATCH).local_set(ARGC)
+    f.end()
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(ARGC).f64_convert_i32_s().f64_store()
     br_dispatch(96)
@@ -1864,6 +1883,15 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(118)
+
+    # 119: OP_ARR_FLAT (arr -> flattened array depth 1)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_ARR_FLAT).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    br_dispatch(119)
 
     # $default (unknown opcode)
     f.end()

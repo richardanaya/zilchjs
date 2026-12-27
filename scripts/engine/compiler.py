@@ -896,6 +896,18 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
+    # .flat() (len=4,'f'=102, followed by '()')
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(4).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(102).i32_eq().i32_and()
+    f.i32_const(TOK_KIND_BASE).local_get(CUR).i32_const(1).i32_add().i32_add().i32_load8_u().i32_const(TK_RPAREN).i32_eq().i32_and().if_()
+    advance()
+    peek_tk()
+    advance()
+    emit_u8_const(OP_ARR_FLAT)
+    f.br(2)
+    f.end()
+
     # .some(fn) (len=4,'s'=115), .every(fn) (len=5,'e'=101), .find(fn) (len=4,'f'=102)
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
     f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(4).i32_eq()

@@ -293,6 +293,7 @@ OP_OBJ_CREATE  = 115 # (proto) -> new obj with OBJ_PROTO_BASE = proto (or -1 if 
 OP_DEL_PROP    = 116 # + u8 sym_id: deletes own prop from obj, pushes true
 OP_ARR_SHIFT   = 117 # (arr) -> removes & returns first element
 OP_STR_REPEAT  = 118 # (str, count) -> repeated string
+OP_ARR_FLAT    = 119 # (arr) -> new flattened array (depth 1)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -338,10 +339,11 @@ FN_STDLIB_ARR_REVERSE   = 39
 FN_STDLIB_ARR_SLICE     = 40
 FN_STDLIB_ARR_CONCAT    = 41
 FN_STDLIB_STR_REPEAT    = 42
-FN_LEX                  = 43
-FN_PARSE_EXPR           = 44
-FN_PARSE_STMT           = 45
-FN_VM_EXEC              = 46
-FN_EVAL                 = 47
+FN_STDLIB_ARR_FLAT      = 43
+FN_LEX                  = 44
+FN_PARSE_EXPR           = 45
+FN_PARSE_STMT           = 46
+FN_VM_EXEC              = 47
+FN_EVAL                 = 48
 
 
