@@ -191,6 +191,8 @@
     { "expr": "let e = Object.entries({ a: 10, b: 32 }); e[0][0] === \"a\" && e[0][1] + e[1][1] === 42;", "expect": true },
     { "expr": "\"hello world\".replace(\"world\", \"zero\")", "expect": "hello zero" },
     { "expr": "Boolean(\"\") === false && Boolean({}) === true && Boolean([]) === true", "expect": true },
-    { "expr": "isNaN(undefined + null) && !isNaN(42) && isFinite(42) && !isFinite(1 / 0)", "expect": true }
+    { "expr": "isNaN(undefined + null) && !isNaN(42) && isFinite(42) && !isFinite(1 / 0)", "expect": true },
+    { "expr": "let x = 41; ++x;", "expect": 42 },
+    { "expr": "let y = 0; try { y = 40; } finally { y += 2; } y;", "expect": 42 }
   ]
 }

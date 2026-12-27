@@ -620,6 +620,35 @@ def build_parse_expr() -> WasmFunc:
     f.br(1)
     f.end()
 
+    # Prefix ++x / --x
+    for tk, op_g, op_l, adj_op in [
+        (TK_PLUSPLUS, OP_POST_INC, OP_INC_LOC, OP_ADD),
+        (TK_MINUSMINUS, OP_POST_DEC, OP_DEC_LOC, OP_SUB),
+    ]:
+        f.local_get(TK).i32_const(tk).i32_eq().if_()
+        advance()
+        peek_tk()
+        f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
+        f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
+        advance()
+        f.local_get(SYM).call(FN_LEAF_FIND_LOCAL).local_tee(CIDX)
+        f.i32_const(0).i32_ge_s().if_()
+        emit_u8_const(op_l)
+        emit_u8(lambda: f.local_get(CIDX))
+        f.else_()
+        emit_u8_const(op_g)
+        emit_u8(lambda: f.local_get(SYM))
+        f.end()
+        f.i32_const(ST_CONST_COUNT).i32_load().local_set(CIDX)
+        f.i32_const(CONST_BASE).local_get(CIDX).i32_const(3).i32_shl().i32_add().f64_const(1.0).f64_store()
+        f.i32_const(ST_CONST_COUNT).local_get(CIDX).i32_const(1).i32_add().i32_store()
+        emit_u8_const(OP_PUSH_NUM)
+        emit_u8(lambda: f.local_get(CIDX).i32_const(0xFF).i32_and())
+        emit_u8(lambda: f.local_get(CIDX).i32_const(8).i32_shr_u().i32_const(0xFF).i32_and())
+        emit_u8_const(adj_op)
+        f.br(1)
+        f.end()
+
     for tk, op in [(TK_MINUS, OP_NEG), (TK_PLUS, OP_POS), (TK_BANG, OP_NOT), (TK_TYPEOF, OP_TYPEOF), (TK_AWAIT, OP_AWAIT)]:
         f.local_get(TK).i32_const(tk).i32_eq().if_()
         advance()
@@ -1793,7 +1822,7 @@ def build_parse_stmt() -> WasmFunc:
     emit_u8_const(OP_JMP)
     emit_u16_placeholder(P2)  # after_catch
     peek_tk()
-    f.local_get(TK).i32_const(TK_CATCH).i32_ne().if_().i32_const(-2).ret().end()
+    f.local_get(TK).i32_const(TK_CATCH).i32_eq().if_()
     advance()
     patch_u16(P1)             # catch handler starts here
     peek_tk()
@@ -1814,6 +1843,11 @@ def build_parse_stmt() -> WasmFunc:
     f.end()
     f.call(FN_PARSE_STMT).if_().i32_const(-2).ret().end()
     patch_u16(P2)
+    f.else_()
+    patch_u16(P1)
+    emit_u8_const(OP_POP)
+    patch_u16(P2)
+    f.end()
     # Optional finally { ... }
     peek_tk()
     f.local_get(TK).i32_const(TK_FINALLY).i32_eq().if_()
