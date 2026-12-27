@@ -2,11 +2,11 @@
   "schema": "zerolang-manifest-v2",
   "target": "wasm32-core",
   "abi": "zerolang-wasm32-leaf-v1",
-  "bundle_digest": "sha256:f42f3f644bfebc669e0487fe472c70d189eeca0796d3240fd97fd7c88d7980bc",
+  "bundle_digest": "sha256:ce5e6db9d4d0b24760b767d3450604b40e44ec8c03098f3618b155e02ee4034a",
   "mt_worker_digest": "sha256:968e3b928925c71ed25fab75b8f5b2a7ad6da449d4bb960d25cae1162ae5079d",
-  "tests_digest": "sha256:01610a019be6f176b755af7873b559fff684079bae57a7ed6c8feb32cf0c4352",
+  "tests_digest": "sha256:576523905edaf1d7e8d27eb4ccf756319adf8a154544903546fdb5498c5f60b0",
   "intent_digest": "sha256:69400bec5be3ec0e6a89384f02fe964224d0ab02155f89d514e08770bcef725e",
-  "project_digest": "sha256:e419daa89d9f155581b6f4e02bc7bc6f028f986ab7a7dead54de9d8a105165a9",
+  "project_digest": "sha256:4c1b0ed826cae125cafbfd1c402a18bbe890eacbac6f3e68951c8928dc2c7f58",
   "verified_leaves": [
     {
       "name": "leaf_is_ws",
@@ -82,6 +82,61 @@
       "name": "leaf_is_regex_quant",
       "bytes": 19,
       "sha256": "sha256:9ecceab433fbd43282c94b1b04d9caa3e03eabaf5b3d2c4e9982f72c6a2e08d5"
+    },
+    {
+      "name": "leaf_math_clz32",
+      "bytes": 5,
+      "sha256": "sha256:20b6f98a6dbd2c9327c7be4db40187a78bf1e2031b3075c84435b9a375fecbcb"
+    },
+    {
+      "name": "leaf_math_imul",
+      "bytes": 7,
+      "sha256": "sha256:fab59c7aed894eadd8a7b40e16bd14bb7ba3be1f4cabca021204ba2084460715"
+    },
+    {
+      "name": "leaf_math_fround",
+      "bytes": 6,
+      "sha256": "sha256:c10207699158e3f8aa31db80f8ab1d3fc9c2f75ba961ef90e793234993f00bca"
+    },
+    {
+      "name": "leaf_math_sin",
+      "bytes": 185,
+      "sha256": "sha256:b845c2c51dde182057cb9327e26af5cc500d11b79543f137dfe32b754ab3e2f0"
+    },
+    {
+      "name": "leaf_math_cos",
+      "bytes": 199,
+      "sha256": "sha256:f1b0ddbe520a0b64134284144dbd6fa28611de8aa8cb1d916cf6a4e5a86d7427"
+    },
+    {
+      "name": "leaf_math_cbrt",
+      "bytes": 147,
+      "sha256": "sha256:3bfeb5a37e4483facbbf8d6121afb81729f3a124454cc9d108cfc631480451a5"
+    },
+    {
+      "name": "leaf_math_hypot",
+      "bytes": 14,
+      "sha256": "sha256:475c7435d4e65304d3ecca582a58110102b788d8d286ca5c20c1e704625431dd"
+    },
+    {
+      "name": "leaf_math_atan",
+      "bytes": 244,
+      "sha256": "sha256:7818295be87030ff2250a0d13833b865e75478e7b93ad16cbf43c096382b2e3f"
+    },
+    {
+      "name": "leaf_num_is_int",
+      "bytes": 36,
+      "sha256": "sha256:c82c9606a94a30c586b549332d60cf4283365223cba683bc15dfcc7063a2c018"
+    },
+    {
+      "name": "leaf_num_is_safe",
+      "bytes": 44,
+      "sha256": "sha256:af62b723df598dc2dc4c55b9ea207f70b7683fce2e4daeaaf0ae5dc33d691f2c"
+    },
+    {
+      "name": "stdlib_date_utc",
+      "bytes": 139,
+      "sha256": "sha256:3c742d23be856251da32ac3c666a68a18e9843ab03d0b5c6a581bd15264e9c90"
     }
   ]
 }
