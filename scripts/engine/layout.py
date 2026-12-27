@@ -136,6 +136,9 @@ LBL_BRK_PATCH   = 0x2FD00
 
 # ES6 Generators DOD tables (Page 1 counter + Page 3 0x2E000..0x2EAFF)
 ST_GEN_COUNT    = 0xFEF4
+ST_SYM_REG_COUNT = 0xFEF8
+SYM_REG_KEY_BASE = 0x2EE00
+SYM_REG_ID_BASE  = 0x2EE80
 FN_IS_GEN_BASE  = 0x2E000
 GEN_STATE_BASE  = 0x2E100
 GEN_FN_BASE     = 0x2E108
@@ -417,6 +420,8 @@ OP_DEEP_CLONE  = 187 # (val) -> deep-cloned val via stdlib_deep_clone
 OP_PROM_ALL_SETTLED = 188 # (arr) -> Promise resolving to [{status:"fulfilled", value}, ...]
 OP_PROM_RACE   = 189 # (arr) -> Promise resolving to first element
 OP_DATE_UTCSTR = 190 # (ms) -> "DDD, DD MMM YYYY HH:MM:SS GMT" via stdlib_date_utcstr
+OP_SYM_FOR     = 191 # (key_str) -> global Symbol via stdlib_sym_for
+OP_SYM_KEY_FOR = 192 # (sym) -> key string or undefined via stdlib_sym_key_for
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -582,10 +587,14 @@ FN_STDLIB_TA_FILL          = 158
 FN_STDLIB_STR_SPLIT_RE     = 159
 FN_STDLIB_TA_SLICE         = 160
 FN_STDLIB_DATE_UTCSTR      = 161
-FN_LEX                     = 162
-FN_PARSE_EXPR              = 163
-FN_PARSE_STMT              = 164
-FN_VM_EXEC                 = 165
-FN_EVAL                    = 166
+FN_STDLIB_TA_REVERSE       = 162
+FN_STDLIB_TA_INDEXOF       = 163
+FN_STDLIB_SYM_FOR          = 164
+FN_STDLIB_SYM_KEY_FOR      = 165
+FN_LEX                     = 166
+FN_PARSE_EXPR              = 167
+FN_PARSE_STMT              = 168
+FN_VM_EXEC                 = 169
+FN_EVAL                    = 170
 
 

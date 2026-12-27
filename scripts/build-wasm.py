@@ -103,6 +103,8 @@ from engine.stdlib_typed_array import build_stdlib_ta_fill
 from engine.stdlib_regex_split import build_stdlib_str_split_re
 from engine.stdlib_ta_slice import build_stdlib_ta_slice
 from engine.stdlib_date_utcstr import build_stdlib_date_to_utc_str
+from engine.stdlib_ta_ops import build_stdlib_ta_reverse, build_stdlib_ta_indexof
+from engine.stdlib_symbol_reg import build_stdlib_sym_for, build_stdlib_sym_key_for
 from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -279,6 +281,10 @@ def main():
         ("stdlib_str_split_re",  build_stdlib_str_split_re(FN_STDLIB_REGEX_HERE_FLAGS, FN_STDLIB_REGEX_SPLIT_FLAGS), 4), # (i32,i32)->i32
         ("stdlib_ta_slice",      build_stdlib_ta_slice(),            3),              # (i32, i32, i32) -> i32
         ("stdlib_date_utcstr",   build_stdlib_date_to_utc_str(FN_STDLIB_DATE_PART), 16), # (f64) -> i32
+        ("stdlib_ta_reverse",    build_stdlib_ta_reverse(),          0),              # (i32) -> i32
+        ("stdlib_ta_indexof",    build_stdlib_ta_indexof(),          1),              # (i32, f64) -> i32
+        ("stdlib_sym_for",       build_stdlib_sym_for(),             0),              # (i32) -> i32
+        ("stdlib_sym_key_for",   build_stdlib_sym_key_for(),         0),              # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
