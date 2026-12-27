@@ -276,6 +276,8 @@
     { "expr": "let a = [10, 20, 30]; let b = a.with(-1, 99); a.join(\",\") + \"|\" + b.join(\",\")", "expect": "10,20,30|10,20,99" },
     { "expr": "Math.abs(Math.sinh(0)) < 0.0001 && Math.abs(Math.cosh(0) - 1) < 0.0001 && Math.abs(Math.tanh(0)) < 0.0001 && Math.abs(Math.expm1(0)) < 0.0001 && Math.abs(Math.log1p(0)) < 0.0001", "expect": true },
     { "expr": "Math.abs(Math.atan2(1, 1) - Math.PI / 4) < 0.0001 && Math.abs(Math.asin(1) - Math.PI / 2) < 0.0001 && Math.abs(Math.acos(0) - Math.PI / 2) < 0.0001", "expect": true },
-    { "expr": "let e = encodeURIComponent(\"hello world&a=1\"); e + \"|\" + decodeURIComponent(e)", "expect": "hello%20world%26a%3D1|hello world&a=1" }
+    { "expr": "let e = encodeURIComponent(\"hello world&a=1\"); e + \"|\" + decodeURIComponent(e)", "expect": "hello%20world%26a%3D1|hello world&a=1" },
+    { "expr": "let b = btoa(\"zerolang\"); b + \"|\" + atob(b)", "expect": "emVyb2xhbmc=|zerolang" },
+    { "expr": "Number.isInteger(42) && !Number.isInteger(4.2) && Number.isSafeInteger(9007199254740991) && !Number.isSafeInteger(9007199254740992)", "expect": true }
   ]
 }

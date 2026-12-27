@@ -58,6 +58,8 @@ from engine.stdlib_math_extra4 import (
     build_leaf_math_atan2, build_leaf_math_asin, build_leaf_math_acos,
 )
 from engine.stdlib_uri import build_stdlib_encode_uri_comp, build_stdlib_decode_uri_comp
+from engine.stdlib_base64 import build_stdlib_btoa, build_stdlib_atob
+from engine.stdlib_num_extra import build_leaf_num_is_int, build_leaf_num_is_safe_int
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -161,6 +163,10 @@ def main():
         ("leaf_math_acos",       build_leaf_math_acos(FN_LEAF_MATH_ATAN), 10),  # (f64) -> f64
         ("stdlib_enc_uri",       build_stdlib_encode_uri_comp(), 0),  # (i32) -> i32
         ("stdlib_dec_uri",       build_stdlib_decode_uri_comp(), 0),  # (i32) -> i32
+        ("stdlib_btoa",          build_stdlib_btoa(),           0),   # (i32) -> i32
+        ("stdlib_atob",          build_stdlib_atob(),           0),   # (i32) -> i32
+        ("leaf_num_is_int",      build_leaf_num_is_int(),       1),   # (i32, f64) -> i32
+        ("leaf_num_is_safe",     build_leaf_num_is_safe_int(),  1),   # (i32, f64) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
