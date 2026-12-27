@@ -218,6 +218,8 @@
     { "expr": "let a = 10, b = 32; let o = { a, b, }; o.a + o.b;", "expect": 42 },
     { "expr": "let base = { x: 10 }; let ext = { ...base, y: 32 }; ext.x + ext.y;", "expect": 42 },
     { "expr": "Math.sign(-5) + Math.sign(0) + Math.sign(9)", "expect": 0 },
-    { "expr": "\"zero\".charAt(2)", "expect": "r" }
+    { "expr": "\"zero\".charAt(2)", "expect": "r" },
+    { "expr": "Math.floor(Math.PI * 10) + Math.floor(Math.E * 10)", "expect": 58 },
+    { "expr": "let a = [10, 32, ]; a[0] + a[1];", "expect": 42 }
   ]
 }
