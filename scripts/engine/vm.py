@@ -7,6 +7,10 @@ from .stdlib_proxy import (
 from .stdlib_accessor import emit_vm_acc_get, emit_vm_acc_set
 from .stdlib_toprimitive import emit_vm_prim_call
 from .expr_obj_lit_ext import emit_vm_init_acc
+from .stdlib_generator import (
+    emit_vm_gen_call_intercept, emit_vm_gen_next,
+    emit_vm_yield, emit_vm_gen_ret, emit_vm_for_of_gen,
+)
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -65,7 +69,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 174  # opcodes 0..173
+    NUM_OPS = 175  # opcodes 0..174
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
@@ -414,6 +418,7 @@ def build_vm_exec() -> WasmFunc:
     f.br(NUM_OPS - 29 + 2)
     f.end()
     f.local_get(CSP).i32_const(1).i32_sub().local_set(CSP)
+    emit_vm_gen_ret(f, L)
     # If CALL_IS_NEW[csp] && TA != TAG_OBJ: return (THIST, THISV)
     f.i32_const(CALL_IS_NEW).local_get(CSP).i32_add().i32_load8_u()
     f.local_get(TA).i32_const(TAG_OBJ).i32_ne().i32_and().if_()
@@ -866,6 +871,15 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(ARGC).i32_const(128).i32_sub().local_tee(CLOS)
     f.i32_const(CLOS_FN_BASE).i32_add().i32_load8_u().local_set(ARGC)
     f.end()
+    # Generator call intercept: if FN_IS_GEN_BASE[ARGC] != 0, unwind frame & return TAG_GEN
+    f.i32_const(FN_IS_GEN_BASE).local_get(ARGC).i32_add().i32_load8_u().if_()
+    f.local_get(CSP).i32_const(1).i32_sub().local_set(CSP)
+    f.local_get(ARGC).local_get(CLOS).local_get(THIST).local_get(THISV)
+    f.local_get(RESI).local_get(IDX).call(FN_STDLIB_GEN_NEW).local_set(K)
+    f.local_get(RESI).i32_const(1).i32_sub().local_set(SP)
+    push_val(lambda: f.i32_const(TAG_GEN), lambda: f.local_get(K).f64_convert_i32_s())
+    f.br(NUM_OPS - 56 + 1)
+    f.end()
     f.local_get(RESI).local_set(SSP)  # BP = RESI
     # If function has rest parameter (FN_REST_BASE[fn] > 0), pack args[rest_slot..call_argc-1] into an Array!
     f.i32_const(FN_REST_BASE).local_get(ARGC).i32_add().i32_load8_u().local_tee(TB).if_()
@@ -1046,6 +1060,14 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     f.local_get(RESI).local_set(SP)
     f.br(NUM_OPS - 61 + 1)
+    f.end()
+    # If receiver is TAG_GEN (gen.next(arg))
+    f.local_get(THIST).i32_const(TAG_GEN).i32_eq().if_()
+    f.local_get(CSP).i32_const(1).i32_sub().local_set(CSP)
+    f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().i32_load8_u().local_set(THIST)
+    f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().f64_load().local_set(THISV)
+    f.i32_const(VAL_STACK_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    emit_vm_gen_next(f, L, PSYM, ARGC, TA, push_val, lambda op: f.br(NUM_OPS - op + 1), opcode_num=61)
     f.end()
     # If receiver is TAG_FN (fn.bind / fn.call / fn.apply)
     f.local_get(THIST).i32_const(TAG_FN).i32_eq().if_()
@@ -1551,6 +1573,7 @@ def build_vm_exec() -> WasmFunc:
     read_u8()  # IDX = sym
     f.local_get(IDX).local_set(PSYM)
     read_u16()  # IDX = exit_pc
+    emit_vm_for_of_gen(f, L, lambda op, d=2: f.br(NUM_OPS - op + d))
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)  # idx slot
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(K)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(1).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
@@ -2840,6 +2863,10 @@ def build_vm_exec() -> WasmFunc:
     emit_vm_init_acc(f, L, read_u8, pop_a)
     br_dispatch(173)
 
+    # 174: OP_YIELD
+    f.end()
+    emit_vm_yield(f, L, pop_a, push_val, lambda op: f.br(NUM_OPS - op))
+
     # $default (unknown opcode)
     f.end()
     f.i32_const(-4).ret()
@@ -2886,6 +2913,7 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_PROXY_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_ACC_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_LBL_DEPTH).i32_const(0).i32_store()
+    f.i32_const(ST_GEN_COUNT).i32_const(0).i32_store()
     f.i32_const(0xFE60).i32_const(0).i32_store8()
 
     # Pre-register static strings as str_id 0..10:
@@ -2903,6 +2931,8 @@ def build_eval() -> WasmFunc:
     f.local_get(I).i32_const(64).i32_lt_s().if_()
     f.i32_const(FN_PROTO_BASE).local_get(I).i32_const(2).i32_shl().i32_add().i32_const(-1).i32_store()
     f.i32_const(FN_REST_BASE).local_get(I).i32_add().i32_const(0).i32_store8()
+    f.i32_const(FN_IS_GEN_BASE).local_get(I).i32_add().i32_const(0).i32_store8()
+    f.i32_const(GEN_CALL_ID).local_get(I).i32_add().i32_const(0xFF).i32_store8()
     f.end()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)

@@ -216,7 +216,7 @@ def build_gen_result() -> WasmFunc:
     f = WasmFunc([I32, F64, I32], [I32], [(3, I32)])
     VTAG, VVAL, DONE, OBJ, BASE, SYM = 0, 1, 2, 3, 4, 5
 
-    f.call(FN_LEAF_ALLOC_OBJ).local_set(OBJ)
+    f.i32_const(-1).call(FN_LEAF_ALLOC_OBJ).local_set(OBJ)
     f.local_get(OBJ).i32_const(4).i32_shl().local_set(BASE)  # obj_id * 16
 
     def intern_literal(name: str):
@@ -526,5 +526,5 @@ def emit_vm_for_of_gen(f: WasmFunc, L: dict, br_dispatch_fn):
     f.i32_const(GEN_TTAG_BASE).local_get(K).i32_add().i32_load8_u().local_set(THIST)
     f.i32_const(GEN_TVAL_BASE).local_get(K).i32_const(3).i32_shl().i32_add().f64_load().local_set(THISV)
     f.i32_const(GEN_PC_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().local_set(PC)
-    br_dispatch_fn(85)
+    br_dispatch_fn(85, 1)
     f.end()

@@ -1364,6 +1364,24 @@ def build_parse_expr() -> WasmFunc:
         f.br(1)
         f.end()
 
+    # yield [expr]
+    f.local_get(TK).i32_const(TK_YIELD).i32_eq().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_SEMI).i32_eq()
+    f.local_get(TK).i32_const(TK_RBRACE).i32_eq().i32_or()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_eq().i32_or()
+    f.local_get(TK).i32_const(TK_COMMA).i32_eq().i32_or()
+    f.local_get(TK).i32_const(TK_RBRACKET).i32_eq().i32_or()
+    f.local_get(TK).i32_const(TK_EOF).i32_eq().i32_or().if_()
+    emit_u8_const(OP_PUSH_UNDEF)
+    f.else_()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    f.end()
+    emit_u8_const(OP_YIELD)
+    f.br(1)
+    f.end()
+
     f.local_get(TK).i32_const(TK_LPAREN).i32_eq().if_()
     # Lookahead for () => ... or (a, b, ...) => ...
     f.local_get(CUR).i32_const(1).i32_add().local_set(OP)  # scan cursor

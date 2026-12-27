@@ -98,7 +98,7 @@ OBJ_PVAL_BASE  = 0x1DC00 # f64[1024] (0x1DC00..0x1FBFF)
 RES_TAG        = 0xFF00
 RES_VAL        = 0xFF08
 
-TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM, TAG_BIGINT, TAG_PROXY, TAG_ACCESSOR = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
+TAG_UNDEF, TAG_NULL, TAG_BOOL, TAG_NUM, TAG_STR, TAG_ARR, TAG_OBJ, TAG_FN, TAG_PROM, TAG_F32ARR, TAG_SYM, TAG_BIGINT, TAG_PROXY, TAG_ACCESSOR, TAG_GEN = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 TAG_TDZ = 15  # Uninitialized/undeclared variable sentinel (throws ReferenceError on OP_LOAD_VAR)
 
 # Bound-function DOD tables (Page 1 counter + Page 3 0x2F000..0x2F57F)
@@ -132,6 +132,22 @@ LBL_SYM_BASE    = 0x2FC90
 LBL_BRK_COUNT   = 0x2FCA0
 LBL_CONT_PC     = 0x2FCB0
 LBL_BRK_PATCH   = 0x2FD00
+
+# ES6 Generators DOD tables (Page 1 counter + Page 3 0x2E000..0x2EAFF)
+ST_GEN_COUNT    = 0xFEF4
+FN_IS_GEN_BASE  = 0x2E000
+GEN_STATE_BASE  = 0x2E100
+GEN_FN_BASE     = 0x2E108
+GEN_CLOS_BASE   = 0x2E110
+GEN_TTAG_BASE   = 0x2E118
+GEN_PC_BASE     = 0x2E120
+GEN_SLEN_BASE   = 0x2E140
+GEN_TVAL_BASE   = 0x2E160
+GEN_CALL_ID     = 0x2E1A0
+GEN_SCRATCH     = 0x2E1E0
+GEN_STAG_BASE   = 0x2E200
+GEN_SVAL_BASE   = 0x2E300
+TK_YIELD        = 89
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
@@ -381,6 +397,7 @@ OP_DEF_PROPS   = 170 # (obj, props) -> obj via stdlib_obj_def_props
 OP_GET_DESCS   = 171 # (obj) -> res_obj via stdlib_obj_get_descs
 OP_NEW_PROXY   = 172 # (target, handler) -> TAG_PROXY via stdlib_proxy_new
 OP_INIT_ACC    = 173 # + u8 sym_id + u8 is_setter (0=get, 1=set); pops fn, keeps obj on stack
+OP_YIELD       = 174 # suspends generator and returns { value, done: false }
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -520,10 +537,14 @@ FN_STDLIB_REGEX_ALT_SEARCH = 133
 FN_STDLIB_REGEX_ALT_TEST   = 134
 FN_STDLIB_NUM_PREC         = 135
 FN_STDLIB_FIND_PRIM_METHOD = 136
-FN_LEX                     = 137
-FN_PARSE_EXPR              = 138
-FN_PARSE_STMT              = 139
-FN_VM_EXEC                 = 140
-FN_EVAL                    = 141
+FN_STDLIB_GEN_NEW          = 137
+FN_STDLIB_GEN_RESULT       = 138
+FN_STDLIB_GEN_SAVE         = 139
+FN_STDLIB_GEN_RESTORE      = 140
+FN_LEX                     = 141
+FN_PARSE_EXPR              = 142
+FN_PARSE_STMT              = 143
+FN_VM_EXEC                 = 144
+FN_EVAL                    = 145
 
 

@@ -84,6 +84,9 @@ from engine.stdlib_regex_ext import (
 )
 from engine.stdlib_number_ext import build_stdlib_num_to_precision
 from engine.stdlib_toprimitive import build_stdlib_find_prim_method
+from engine.stdlib_generator import (
+    build_gen_new, build_gen_result, build_gen_save, build_gen_restore,
+)
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -234,6 +237,10 @@ def main():
         ("stdlib_regex_alt_t",   build_stdlib_regex_alt_test(FN_STDLIB_REGEX_ALT_SEARCH),   3), # (i32, i32, i32) -> i32
         ("stdlib_num_prec",      build_stdlib_num_to_precision(), 12),                # (f64, i32) -> i32
         ("stdlib_find_prim",     build_stdlib_find_prim_method(),  4),                # (i32, i32) -> i32
+        ("stdlib_gen_new",       build_gen_new(),                  19),               # (i32,i32,i32,f64,i32,i32)->i32
+        ("stdlib_gen_result",    build_gen_result(),               20),               # (i32, f64, i32) -> i32
+        ("stdlib_gen_save",      build_gen_save(),                 21),               # (i32, i32, i32, i32) -> ()
+        ("stdlib_gen_restore",   build_gen_restore(),               4),               # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -261,6 +268,9 @@ def main():
         ([F64],                [I32]),  # 16
         ([I32, I32],           [F64]),  # 17
         ([I32, I32, I32, I32, I32], [I32]), # 18
+        ([I32, I32, I32, F64, I32, I32], [I32]), # 19
+        ([I32, F64, I32], [I32]),           # 20
+        ([I32, I32, I32, I32], []),         # 21
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

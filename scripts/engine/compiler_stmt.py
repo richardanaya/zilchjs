@@ -523,6 +523,13 @@ def build_parse_stmt() -> WasmFunc:
     f.local_get(TK).i32_const(TK_FUNCTION).i32_eq().if_()
     advance()
     peek_tk()
+    # Optional '*' for generator function*
+    f.i32_const(0).local_set(P2)
+    f.local_get(TK).i32_const(TK_STAR).i32_eq().if_()
+    f.i32_const(1).local_set(P2)
+    advance()
+    peek_tk()
+    f.end()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
     advance()
@@ -532,6 +539,7 @@ def build_parse_stmt() -> WasmFunc:
     # Allocate dense fn_idx in LPC
     f.i32_const(ST_FN_COUNT).i32_load().local_set(LPC)
     f.i32_const(ST_FN_COUNT).local_get(LPC).i32_const(1).i32_add().i32_store()
+    f.i32_const(FN_IS_GEN_BASE).local_get(LPC).i32_add().local_get(P2).i32_store8()
     emit_u8_const(OP_JMP)
     emit_u16_placeholder(P1)
     f.local_get(LPC).i32_const(ST_BC_LEN).i32_load().call(FN_LEAF_SET_FN_PC).drop()

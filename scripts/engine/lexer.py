@@ -231,6 +231,7 @@ def build_lex() -> WasmFunc:
     check_kw(b"extends",   TK_EXTENDS)
     check_kw(b"async",     TK_ASYNC)
     check_kw(b"await",     TK_AWAIT)
+    check_kw(b"yield",     TK_YIELD)
     check_kw(b"do",        TK_DO)
     check_kw(b"finally",   TK_FINALLY)
     check_kw(b"const",     TK_CONST)
