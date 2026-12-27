@@ -11,6 +11,8 @@ from .stdlib_generator import (
     emit_vm_gen_call_intercept, emit_vm_gen_next,
     emit_vm_yield, emit_vm_gen_ret, emit_vm_for_of_gen,
 )
+from .stdlib_eval import emit_vm_eval
+from .expr_obj_computed import emit_vm_init_prop_dyn
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -69,7 +71,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 175  # opcodes 0..174
+    NUM_OPS = 177  # opcodes 0..176
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
@@ -2866,6 +2868,15 @@ def build_vm_exec() -> WasmFunc:
     # 174: OP_YIELD
     f.end()
     emit_vm_yield(f, L, pop_a, push_val, lambda op: f.br(NUM_OPS - op))
+
+    # 175: OP_EVAL
+    f.end()
+    emit_vm_eval(f, L, pop_a, push_val, br_dispatch)
+
+    # 176: OP_INIT_PROP_DYN
+    f.end()
+    emit_vm_init_prop_dyn(f, L, pop_a)
+    br_dispatch(176)
 
     # $default (unknown opcode)
     f.end()

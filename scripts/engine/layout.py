@@ -148,6 +148,7 @@ GEN_SCRATCH     = 0x2E1E0
 GEN_STAG_BASE   = 0x2E200
 GEN_SVAL_BASE   = 0x2E300
 TK_YIELD        = 89
+TK_IMPORT       = 91
 
 # Token Kinds
 TK_EOF, TK_NUM, TK_TRUE, TK_FALSE, TK_NULL, TK_UNDEF = 0, 1, 2, 3, 4, 5
@@ -398,6 +399,8 @@ OP_GET_DESCS   = 171 # (obj) -> res_obj via stdlib_obj_get_descs
 OP_NEW_PROXY   = 172 # (target, handler) -> TAG_PROXY via stdlib_proxy_new
 OP_INIT_ACC    = 173 # + u8 sym_id + u8 is_setter (0=get, 1=set); pops fn, keeps obj on stack
 OP_YIELD       = 174 # suspends generator and returns { value, done: false }
+OP_EVAL        = 175 # eval(str) -> compiles & executes snippet, returns completion value
+OP_INIT_PROP_DYN = 176 # pops val, key_str, sets obj[key]=val, keeps obj on stack
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -541,10 +544,11 @@ FN_STDLIB_GEN_NEW          = 137
 FN_STDLIB_GEN_RESULT       = 138
 FN_STDLIB_GEN_SAVE         = 139
 FN_STDLIB_GEN_RESTORE      = 140
-FN_LEX                     = 141
-FN_PARSE_EXPR              = 142
-FN_PARSE_STMT              = 143
-FN_VM_EXEC                 = 144
-FN_EVAL                    = 145
+FN_STDLIB_EVAL_COMPILE     = 141
+FN_LEX                     = 142
+FN_PARSE_EXPR              = 143
+FN_PARSE_STMT              = 144
+FN_VM_EXEC                 = 145
+FN_EVAL                    = 146
 
 

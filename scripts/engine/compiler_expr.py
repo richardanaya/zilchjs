@@ -1,6 +1,7 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
 from .expr_obj_lit_ext import emit_parse_obj_accessor
+from .expr_obj_computed import emit_parse_obj_computed, emit_parse_obj_method
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec
@@ -479,6 +480,26 @@ def build_parse_expr() -> WasmFunc:
     emit_u8_const(OP_OBJ_KEYS)
     f.end().end().end()
     f.end()
+    f.br(2)
+    f.end()
+
+    # Global eval(s) (len=4, 'e'=101, 2nd='v'=118)
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(4).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().local_tee(OP)
+    f.i32_load8_u().i32_const(101).i32_eq().i32_and()
+    f.local_get(OP).i32_const(1).i32_add().i32_load8_u().i32_const(118).i32_eq().i32_and().if_()
+    advance()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_eq().if_()
+    emit_u8_const(OP_PUSH_UNDEF)
+    f.else_()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.end()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_EVAL)
     f.br(2)
     f.end()
 
@@ -1179,13 +1200,19 @@ def build_parse_expr() -> WasmFunc:
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
     emit_u8_const(OP_OBJ_ASSIGN)
     f.else_()
+    C = dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM)
+    f.local_get(TK).i32_const(TK_LBRACKET).i32_eq().if_()
+    emit_parse_obj_computed(f, C, emit_u8_const, peek_tk, advance)
+    f.else_()
     f.local_get(TK).i32_const(TK_IDENT).i32_ne().if_().i32_const(-2).ret().end()
     f.i32_const(TOK_AUX_BASE).local_get(CUR).i32_const(2).i32_shl().i32_add().i32_load().local_set(SYM)
     advance()
     peek_tk()
-    C = dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM)
     emit_parse_obj_accessor(f, C, emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance)
     f.local_get(PREC).i32_eqz().if_()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq().if_()
+    emit_parse_obj_method(f, C, emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance)
+    f.else_()
     f.local_get(TK).i32_const(TK_COLON).i32_eq().if_()
     advance()
     f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
@@ -1194,6 +1221,8 @@ def build_parse_expr() -> WasmFunc:
     f.end()
     emit_u8_const(OP_INIT_PROP)
     emit_u8(lambda: f.local_get(SYM))
+    f.end()
+    f.end()
     f.end()
     f.end()
     peek_tk()

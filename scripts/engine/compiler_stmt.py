@@ -4,6 +4,7 @@ from .stmt_labels import (
     emit_label_stmt, emit_label_bind_cont,
     emit_labeled_break, emit_labeled_continue,
 )
+from .stmt_modules import emit_export_stmt, emit_import_stmt
 
 def build_parse_stmt() -> WasmFunc:
     """
@@ -370,11 +371,9 @@ def build_parse_stmt() -> WasmFunc:
     f.i32_const(0).ret()
     f.end()
 
-    # export function/const/let/class ... (ES module export modifier)
-    f.local_get(TK).i32_const(TK_EXPORT).i32_eq().if_()
-    advance()
-    f.call(FN_PARSE_STMT).ret()
-    f.end()
+    # ES6 Modules: export ... / import ...
+    emit_export_stmt(f, TK, CUR, SYM, BC, P1, P2, peek_tk, advance, skip_semi)
+    emit_import_stmt(f, TK, CUR, SYM, BC, P1, P2, peek_tk, advance, skip_semi)
 
     # async function ... (skips 'async' modifier; await unwraps Promise)
     f.local_get(TK).i32_const(TK_ASYNC).i32_eq().if_()

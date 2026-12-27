@@ -241,6 +241,7 @@ def build_lex() -> WasmFunc:
     check_kw(b"instanceof", TK_INSTOF)
     check_kw(b"in",        TK_IN)
     check_kw(b"export",    TK_EXPORT)
+    check_kw(b"import",    TK_IMPORT)
     check_kw(b"delete",    TK_DELETE)
 
     f.local_get(TSTART).local_get(IDLEN).call(FN_INTERN_IDENT).local_tee(SYMID)

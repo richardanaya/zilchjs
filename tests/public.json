@@ -340,6 +340,10 @@
     { "expr": "let s = 0; outer: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { if (j === 1) continue outer; s++; } } s", "expect": 3 },
     { "expr": "let o = { _v: 5, get v() { return this._v * 3; }, set v(x) { this._v = x + 2; } }; let a = o.v; o.v = 10; a * 100 + o.v", "expect": 1536 },
     { "expr": "function* gen() { yield 10; yield 20; return 30; } let g = gen(); let a = g.next(); let b = g.next(); let c = g.next(); a.value + b.value + c.value + (c.done ? 1 : 0)", "expect": 61 },
-    { "expr": "function* count(n) { for (let i = 1; i <= n; i++) yield i * 10; } let s = 0; for (let x of count(3)) s += x; s", "expect": 60 }
+    { "expr": "function* count(n) { for (let i = 1; i <= n; i++) yield i * 10; } let s = 0; for (let x of count(3)) s += x; s", "expect": 60 },
+    { "expr": "eval(\"10 + 32\")", "expect": 42 },
+    { "expr": "let x = 5; eval(\"x * 8 + 2\") + eval(0)", "expect": 42 },
+    { "expr": "let k = \"dyn\"; let o = { [k]: 40, add(a) { return this.dyn + a; } }; o.add(2)", "expect": 42 },
+    { "expr": "import { foo } from \"mod\"; export const answer = 42; export { answer }; answer", "expect": 42 }
   ]
 }
