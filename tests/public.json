@@ -328,6 +328,11 @@
     { "expr": "let t = { x: 1 }; let p = new Proxy(t, { set: function(target, k, v) { target.x = v * 3; return true; } }); p.x = 7; t.x", "expect": 21 },
     { "expr": "let p = new Proxy({ a: 1 }, { has: function(t, k) { return k === \"secret\"; } }); (\"secret\" in p) && !(\"a\" in p)", "expect": true },
     { "expr": "let t = { a: 1, b: 2 }; let p = new Proxy(t, { deleteProperty: function(target, k) { target.a = 99; return true; } }); delete p.b; t.a", "expect": 99 },
-    { "expr": "let t = { v: 42 }; let p = new Proxy(t, {}); p.v === 42 && (\"v\" in p)", "expect": true }
+    { "expr": "let t = { v: 42 }; let p = new Proxy(t, {}); p.v === 42 && (\"v\" in p)", "expect": true },
+    { "expr": "let o = { _x: 10 }; Object.defineProperty(o, \"x\", { get: function() { return this._x * 2; }, set: function(v) { this._x = v + 1; } }); let a = o.x; o.x = 20; a * 100 + o.x", "expect": 2042 },
+    { "expr": "/cat|dog/.test(\"my dog\") && /cat|dog/.test(\"a cat\") && !/cat|dog/.test(\"a bird\")", "expect": true },
+    { "expr": "\"hello dog\".search(/cat|dog/)", "expect": 6 },
+    { "expr": "(123.456).toPrecision(4) + \"|\" + (0.00456).toPrecision(2)", "expect": "123.5|0.0046" },
+    { "expr": "Number.EPSILON > 0 && Number.EPSILON < 1e-15 && Number.MIN_SAFE_INTEGER === -9007199254740991", "expect": true }
   ]
 }

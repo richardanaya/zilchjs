@@ -77,6 +77,12 @@ from engine.stdlib_object import (
 from engine.stdlib_obj_extra import build_stdlib_obj_def_props, build_stdlib_obj_get_descs
 from engine.stdlib_fn_bind import build_stdlib_fn_bind, build_stdlib_fn_bind_prep
 from engine.stdlib_proxy import build_proxy_new, build_proxy_find_trap, build_proxy_sym_to_str
+from engine.stdlib_accessor import build_stdlib_acc_new
+from engine.stdlib_regex_ext import (
+    build_leaf_ascii_lower, build_stdlib_regex_match_here_flags,
+    build_stdlib_regex_alt_search, build_stdlib_regex_alt_test,
+)
+from engine.stdlib_number_ext import build_stdlib_num_to_precision
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
@@ -220,6 +226,12 @@ def main():
         ("stdlib_proxy_new",     build_proxy_new(),            2),                    # (i32, f64, i32, f64) -> i32
         ("stdlib_proxy_trap",    build_proxy_find_trap(),      4),                    # (i32, i32) -> i32
         ("stdlib_proxy_sym_str", build_proxy_sym_to_str(),     0),                    # (i32) -> i32
+        ("stdlib_acc_new",       build_stdlib_acc_new(),       4),                    # (i32, i32) -> i32
+        ("leaf_ascii_lower",     build_leaf_ascii_lower(),     0),                    # (i32) -> i32
+        ("stdlib_regex_here_fl", build_stdlib_regex_match_here_flags(FN_STDLIB_REGEX_HERE_FLAGS, FN_LEAF_ASCII_LOWER), 18), # (i32*5)->i32
+        ("stdlib_regex_alt_s",   build_stdlib_regex_alt_search(FN_STDLIB_REGEX_HERE_FLAGS), 3), # (i32, i32, i32) -> i32
+        ("stdlib_regex_alt_t",   build_stdlib_regex_alt_test(FN_STDLIB_REGEX_ALT_SEARCH),   3), # (i32, i32, i32) -> i32
+        ("stdlib_num_prec",      build_stdlib_num_to_precision(), 12),                # (f64, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
@@ -246,6 +258,7 @@ def main():
         ([],                   [F64]),  # 15
         ([F64],                [I32]),  # 16
         ([I32, I32],           [F64]),  # 17
+        ([I32, I32, I32, I32, I32], [I32]), # 18
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

@@ -283,11 +283,11 @@ def build_stdlib_reflect_has() -> WasmFunc:
 
 # --- from stdlib_def_prop.py ---
 def build_stdlib_obj_def_prop() -> WasmFunc:
-    """stdlib_obj_def_prop(obj_id: i32, key_str_id: i32, desc_obj_id: i32) -> i32: Object.defineProperty."""
+    """stdlib_obj_def_prop(obj_id: i32, key_str_id: i32, desc_obj_id: i32) -> i32: Object.defineProperty (value, get, set)."""
     # params: 0=obj_id, 1=key_str_id, 2=desc_obj_id
-    # locals: 3=sym, 4=dlen, 5=i, 6=k, 7=vtag, 8=found; f64: 9=vval
-    f = WasmFunc([I32, I32, I32], [I32], [(6, I32), (1, F64)])
-    OBJ, KSID, DESC, SYM, DLEN, I, K, VTAG, FOUND, VVAL = range(10)
+    # locals: 3=sym, 4=dlen, 5=i, 6=k, 7=vtag, 8=found, 9=get_fn, 10=set_fn; f64: 11=vval
+    f = WasmFunc([I32, I32, I32], [I32], [(8, I32), (1, F64)])
+    OBJ, KSID, DESC, SYM, DLEN, I, K, VTAG, FOUND, GET_FN, SET_FN, VVAL = range(12)
 
     # Intern key_str_id -> sym
     f.i32_const(STR_DATA_BASE)
@@ -295,11 +295,13 @@ def build_stdlib_obj_def_prop() -> WasmFunc:
     f.i32_const(STR_LEN_BASE).local_get(KSID).i32_const(2).i32_shl().i32_add().i32_load()
     f.call(FN_INTERN_IDENT).local_set(SYM)
 
-    # Default value: (TAG_UNDEF, 0.0)
+    # Default value: (TAG_UNDEF, 0.0), get_fn=-1, set_fn=-1
     f.i32_const(TAG_UNDEF).local_set(VTAG)
     f.f64_const(0.0).local_set(VVAL)
+    f.i32_const(-1).local_set(GET_FN)
+    f.i32_const(-1).local_set(SET_FN)
 
-    # Scan desc_obj_id own properties for "value" (len == 5 && byte[0] == 118 'v')
+    # Scan desc_obj_id own properties for "value" (len=5,'v'=118), "get" (len=3,'g'=103), "set" (len=3,'s'=115)
     f.i32_const(OBJ_LEN_BASE).local_get(DESC).i32_const(2).i32_shl().i32_add().i32_load().local_set(DLEN)
     f.i32_const(0).local_set(I)
     f.block().loop()
@@ -309,12 +311,27 @@ def build_stdlib_obj_def_prop() -> WasmFunc:
     f.i32_const(SYM_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(118).i32_eq().if_()
     f.i32_const(OBJ_PTAG_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_add().i32_load8_u().local_set(VTAG)
     f.i32_const(OBJ_PVAL_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_const(3).i32_shl().i32_add().f64_load().local_set(VVAL)
-    f.br(3)
     f.end()
+    f.end()
+    f.i32_const(SYM_LEN_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_const(3).i32_eq().if_()
+    f.i32_const(SYM_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(103).i32_eq().if_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_add().i32_load8_u().i32_const(TAG_FN).i32_eq().if_()
+    f.i32_const(OBJ_PVAL_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(GET_FN)
+    f.end().end()
+    f.i32_const(SYM_OFF_BASE).local_get(K).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(115).i32_eq().if_()
+    f.i32_const(OBJ_PTAG_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_add().i32_load8_u().i32_const(TAG_FN).i32_eq().if_()
+    f.i32_const(OBJ_PVAL_BASE).local_get(DESC).i32_const(4).i32_shl().local_get(I).i32_add().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(SET_FN)
+    f.end().end()
     f.end()
     f.local_get(I).i32_const(1).i32_add().local_set(I)
     f.br(0)
     f.end().end()
+
+    # If getter or setter was provided, allocate TAG_ACCESSOR
+    f.local_get(GET_FN).i32_const(0).i32_ge_s().local_get(SET_FN).i32_const(0).i32_ge_s().i32_or().if_()
+    f.local_get(GET_FN).local_get(SET_FN).call(FN_STDLIB_ACC_NEW).f64_convert_i32_s().local_set(VVAL)
+    f.i32_const(TAG_ACCESSOR).local_set(VTAG)
+    f.end()
 
     # Update or append (sym, vtag, vval) on obj_id
     f.i32_const(OBJ_LEN_BASE).local_get(OBJ).i32_const(2).i32_shl().i32_add().i32_load().local_set(DLEN)

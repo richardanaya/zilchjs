@@ -4,6 +4,7 @@ from .stdlib_proxy import (
     emit_vm_new_proxy, emit_vm_proxy_get, emit_vm_proxy_set,
     emit_vm_proxy_has, emit_vm_proxy_delete,
 )
+from .stdlib_accessor import emit_vm_acc_get, emit_vm_acc_set
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -557,6 +558,7 @@ def build_vm_exec() -> WasmFunc:
     # Search via shared leaf_proto_lookup(obj_id, sym_id) -> slot or -1
     f.local_get(ARGC).local_get(IDX).call(FN_LEAF_PROTO_LOOKUP).local_tee(PSYM)
     f.i32_const(0).i32_ge_s().if_()
+    emit_vm_acc_get(f, L, lambda op: f.br(NUM_OPS - op + 4))
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add()
     f.i32_const(OBJ_PTAG_BASE).local_get(PSYM).i32_add().i32_load8_u().i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add()
@@ -607,6 +609,8 @@ def build_vm_exec() -> WasmFunc:
         f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
         f.i32_const(OBJ_PKEY_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().i32_load8_u()
         f.local_get(IDX).i32_eq().if_()
+        if not keep_obj:
+            emit_vm_acc_set(f, L, lambda op: f.br(NUM_OPS - op + 6))
         f.i32_const(OBJ_PTAG_BASE).local_get(PSYM).local_get(K).i32_add().i32_add().local_get(TA).i32_store8()
         f.i32_const(OBJ_PVAL_BASE).local_get(PSYM).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
         f.br(3)
@@ -2236,7 +2240,7 @@ def build_vm_exec() -> WasmFunc:
     pop_a()  # VA = txt_str_id
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_REGEX_TEST).local_set(IDX)
+    f.local_get(VA).i32_trunc_f64_s().i32_const(0).call(FN_STDLIB_REGEX_ALT_TEST).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(129)
@@ -2247,7 +2251,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.local_get(VA).i32_trunc_f64_s()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.call(FN_STDLIB_REGEX_SEARCH).local_set(IDX)
+    f.i32_const(0).call(FN_STDLIB_REGEX_ALT_SEARCH).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(130)
@@ -2435,12 +2439,15 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
     br_dispatch(140)
 
-    # 141: OP_NUM_FMT + u8 mode (0=toFixed, 1=toRadix, 2=toExponential)
+    # 141: OP_NUM_FMT + u8 mode (0=toFixed, 1=toRadix, 2=toExponential, 3=toPrecision)
     f.end()
     read_u8()  # IDX = mode
     pop_a()    # VA = digits/radix
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().local_set(VB)
+    f.local_get(IDX).i32_const(3).i32_eq().if_(I32)
+    f.local_get(VB).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_NUM_PREC)
+    f.else_()
     f.local_get(IDX).i32_const(2).i32_eq().if_(I32)
     f.local_get(VB).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_NUM_EXP)
     f.else_()
@@ -2448,7 +2455,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(VB).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_NUM_RADIX)
     f.else_()
     f.local_get(VB).local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_NUM_FIXED)
-    f.end().end().local_set(K)
+    f.end().end().end().local_set(K)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(K).f64_convert_i32_s().f64_store()
     br_dispatch(141)
@@ -2861,6 +2868,7 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_SYMBOL_ID).i32_const(0).i32_store()
     f.i32_const(ST_BIND_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_PROXY_COUNT).i32_const(0).i32_store()
+    f.i32_const(ST_ACC_COUNT).i32_const(0).i32_store()
     f.i32_const(0xFE60).i32_const(0).i32_store8()
 
     # Pre-register static strings as str_id 0..10:
