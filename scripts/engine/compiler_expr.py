@@ -2,6 +2,7 @@ from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
 from .compiler_obj_lit import emit_parse_obj_accessor, emit_parse_obj_computed, emit_parse_obj_method
 from .expr_wellknown_sym import emit_parse_symbol_dot
+from .expr_error_instanceof import emit_expr_error_instanceof
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec
@@ -3147,6 +3148,12 @@ def build_parse_expr() -> WasmFunc:
     patch_u16(P1)
     f.br(1)
     f.end()
+
+    emit_expr_error_instanceof(
+        f,
+        dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM),
+        emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance,
+    )
 
     advance()
     f.local_get(PREC).i32_const(1).i32_add().call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()

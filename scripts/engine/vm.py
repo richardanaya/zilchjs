@@ -17,6 +17,7 @@ from .stmt_finally import (
 )
 from .vm_toprim_binop import emit_vm_binop_rhs_toprim
 from .vm_toprim_lhs import emit_vm_binop_lhs_toprim, emit_vm_binop_lhs_ret_hook
+from .vm_ref_error import emit_vm_throw_ref_error
 
 def build_vm_exec() -> WasmFunc:
     # i32 locals: 0=pc, 1=sp, 2=op, 3=idx, 4=ta, 5=tb, 6=resi, 7=csp, 8=ssp(BP), 9=argc, 10=k, 11=psym, 12=esp, 13=clos, 14=thist, 15=fuel
@@ -375,14 +376,7 @@ def build_vm_exec() -> WasmFunc:
     read_u8()
     f.i32_const(VAR_TAG_BASE).local_get(IDX).i32_add().i32_load8_u().local_tee(TA)
     f.i32_const(TAG_TDZ).i32_eq().if_()
-    f.local_get(ESP).i32_eqz().if_().i32_const(-5).ret().end()
-    f.local_get(ESP).i32_const(1).i32_sub().local_tee(ESP)
-    f.i32_const(2).i32_shl().local_set(K)
-    f.i32_const(EXC_PC_BASE).local_get(K).i32_add().i32_load().local_set(PC)
-    f.i32_const(EXC_SP_BASE).local_get(K).i32_add().i32_load().local_set(SP)
-    f.i32_const(EXC_CSP_BASE).local_get(K).i32_add().i32_load().local_set(CSP)
-    f.i32_const(EXC_BP_BASE).local_get(K).i32_add().i32_load().local_set(SSP)
-    push_val(lambda: f.i32_const(TAG_STR), lambda: f.f64_const(0.0))
+    emit_vm_throw_ref_error(f, L, None)
     f.else_()
     push_val(
         lambda: f.local_get(TA),
