@@ -48,12 +48,16 @@ Run with `node scripts/bench-mt-breakthrough.mjs` (compared against single-threa
 - Cross-thread `Atomics.wait` / `Atomics.notify` kernel futex wakeup (**0.33 ms**)
 - Zero-copy parallel `SharedArrayBuffer` `Float64Array[8192]` kernel across 8 threads (**0.12 ms**)
 
-## Test262 Conformance
+## Test262 Conformance & Suite Speed
 
-Run with `node scripts/test-test262-full.mjs`:
+Run with `node scripts/test-test262-full.mjs` and `node scripts/bench-test262-vs-quickjs.mjs`:
 
-- **ZilchJS:** **1,640 / 1,640 (100.0%)** across all 27 `Test262/test/language` suites — positive `1,092 / 1,092 (100.0%)`, negative `548 / 548 (100.0%)`, `0` Wasm traps, `199.2 ms` total runtime.
-- **QuickJS:** 1,615 / 1,640 (98.5%).
+- **Conformance:** **1,640 / 1,640 (100.0%)** across all 27 `Test262/test/language` suites — positive `1,092 / 1,092 (100.0%)`, negative `548 / 548 (100.0%)`, `0` Wasm traps — ahead of **QuickJS** (`1,615 / 1,640`, `98.5%`).
+- **Full 1,640-test suite runtime:** **170.5 ms** total (`~0.10 ms` per test, including parse + compile + execute).
+- **Test262 speed vs QuickJS (`bench-test262-vs-quickjs.mjs`):**
+  - **11.4x faster** apples-to-apples on the 505 passing tests: **9.62 ms** (ZilchJS) vs **110.10 ms** (QuickJS-WASM).
+  - **7.3x faster** across the full 668-test runner: **28.69 ms** (ZilchJS) vs **210.15 ms** (QuickJS-WASM).
+  - **4.00x faster** with 4 Wasm worker threads (`bench-test262-mt.mjs`): **3.51 ms** wall-clock (vs **14.03 ms** single-threaded).
 
 <details>
 <summary>Full 27-suite breakdown (1,640 / 1,640)</summary>
