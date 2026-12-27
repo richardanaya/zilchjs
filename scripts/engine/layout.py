@@ -259,6 +259,7 @@ OP_STR_CASE    = 95 # + u8 to_upper (0=lower, 1=upper)
 OP_STR_MATCH   = 96 # + u8 mode (0=startsWith, 1=endsWith, 2=includes)
 OP_HOF_NEXT    = 97 # + u8 is_reduce + u16 exit_pc (stack: [arr, fn, acc/out, idx])
 OP_HOF_COLLECT = 98 # + u8 kind (0=map, 1=filter, 2=reduce)
+OP_OBJ_ASSIGN  = 99 # (dst, src) -> dst (copies src props into dst)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -297,10 +298,11 @@ FN_STDLIB_ARR_SORT      = 32
 FN_STDLIB_OBJ_ITER      = 33
 FN_STDLIB_STR_CASE      = 34
 FN_STDLIB_STR_MATCH     = 35
-FN_LEX                  = 36
-FN_PARSE_EXPR           = 37
-FN_PARSE_STMT           = 38
-FN_VM_EXEC              = 39
-FN_EVAL                 = 40
+FN_STDLIB_OBJ_ASSIGN    = 36
+FN_LEX                  = 37
+FN_PARSE_EXPR           = 38
+FN_PARSE_STMT           = 39
+FN_VM_EXEC              = 40
+FN_EVAL                 = 41
 
 

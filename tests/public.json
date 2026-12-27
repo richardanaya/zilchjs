@@ -182,6 +182,8 @@
     { "expr": "[1, 2, 3].map(x => x * 10).join(\",\")", "expect": "10,20,30" },
     { "expr": "[1, 2, 3, 4, 5].filter(x => x > 2).join(\",\")", "expect": "3,4,5" },
     { "expr": "[10, 20, 12].reduce(function(a, b) { return a + b; }, 0)", "expect": 42 },
-    { "expr": "let s = 0; [10, 20, 12].forEach(function(x) { s += x; }); s;", "expect": 42 }
+    { "expr": "let s = 0; [10, 20, 12].forEach(function(x) { s += x; }); s;", "expect": 42 },
+    { "expr": "let o = Object.assign({ a: 10 }, { b: 32 }); o.a + o.b;", "expect": 42 },
+    { "expr": "function sum(a, b) { return this.x + a + b; } sum.apply({ x: 10 }, [12, 20]);", "expect": 42 }
   ]
 }

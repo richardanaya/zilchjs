@@ -160,3 +160,43 @@ def build_stdlib_str_match() -> WasmFunc:
     f.end().end()
     f.i32_const(0)
     return f
+
+
+def build_stdlib_obj_assign() -> WasmFunc:
+    """stdlib_obj_assign(dst_id: i32, src_id: i32) -> i32: copies all own props from src into dst, returns dst."""
+    # params: 0=dst, 1=src; locals: 2=slen, 3=dlen, 4=k, 5=j, 6=sym, 7=found
+    f = WasmFunc([I32, I32], [I32], [(6, I32)])
+    DST, SRC, SLEN, DLEN, K, J, SYM, FOUND = range(8)
+    f.i32_const(OBJ_LEN_BASE).local_get(SRC).i32_const(2).i32_shl().i32_add().i32_load().local_set(SLEN)
+    f.i32_const(OBJ_LEN_BASE).local_get(DST).i32_const(2).i32_shl().i32_add().i32_load().local_set(DLEN)
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(SLEN).i32_ge_s().br_if(1)
+    f.i32_const(OBJ_PKEY_BASE).local_get(SRC).i32_const(4).i32_shl().local_get(K).i32_add().i32_add().i32_load8_u().local_set(SYM)
+    f.i32_const(-1).local_set(FOUND)
+    f.i32_const(0).local_set(J)
+    f.block().loop()
+    f.local_get(J).local_get(DLEN).i32_ge_s().br_if(1)
+    f.i32_const(OBJ_PKEY_BASE).local_get(DST).i32_const(4).i32_shl().local_get(J).i32_add().i32_add().i32_load8_u()
+    f.local_get(SYM).i32_eq().if_()
+    f.local_get(J).local_set(FOUND)
+    f.br(2)
+    f.end()
+    f.local_get(J).i32_const(1).i32_add().local_set(J)
+    f.br(0)
+    f.end().end()
+    f.local_get(FOUND).i32_const(0).i32_lt_s().if_()
+    f.local_get(DLEN).local_set(FOUND)
+    f.i32_const(OBJ_PKEY_BASE).local_get(DST).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_add().local_get(SYM).i32_store8()
+    f.local_get(DLEN).i32_const(1).i32_add().local_set(DLEN)
+    f.end()
+    f.i32_const(OBJ_PTAG_BASE).local_get(DST).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_add()
+    f.i32_const(OBJ_PTAG_BASE).local_get(SRC).i32_const(4).i32_shl().local_get(K).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(OBJ_PVAL_BASE).local_get(DST).i32_const(4).i32_shl().local_get(FOUND).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(OBJ_PVAL_BASE).local_get(SRC).i32_const(4).i32_shl().local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.i32_const(OBJ_LEN_BASE).local_get(DST).i32_const(2).i32_shl().i32_add().local_get(DLEN).i32_store()
+    f.local_get(DST)
+    return f

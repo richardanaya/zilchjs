@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 99  # opcodes 0..98
+    NUM_OPS = 100  # opcodes 0..99
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -908,7 +908,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(RESI).local_set(SP)
     f.br(NUM_OPS - 61 + 1)
     f.end()
-    # If receiver is TAG_FN (fn.call(thisArg, ...args)): bind this=arg0, BP=RESI+1, enter fn!
+    # If receiver is TAG_FN (fn.call(thisArg, ...args) or fn.apply(thisArg, argsArr))
     f.local_get(THIST).i32_const(TAG_FN).i32_eq().if_()
     f.i32_const(VAL_STACK_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().local_set(THIST)
@@ -917,9 +917,27 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(ARGC).i32_const(128).i32_sub().local_tee(CLOS)
     f.i32_const(CLOS_FN_BASE).i32_add().i32_load8_u().local_set(ARGC)
     f.end()
-    f.local_get(RESI).i32_const(1).i32_add().local_tee(SSP)  # new BP = RESI + 1
+    f.local_get(RESI).i32_const(1).i32_add().local_set(SSP)  # new BP = RESI + 1
+    # Check if method is 'apply' (SYM_OFF[IDX] == 'a' = 97)
+    f.i32_const(SYM_OFF_BASE).local_get(IDX).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(97).i32_eq().if_()
+    f.i32_const(VAL_STACK_BASE).local_get(SSP).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(PSYM)  # args arr_id
+    f.i32_const(ARR_LEN_BASE).local_get(PSYM).i32_const(2).i32_shl().i32_add().i32_load().local_set(TA)  # provided = arr.len
+    f.i32_const(ARR_OFF_BASE).local_get(PSYM).i32_const(2).i32_shl().i32_add().i32_load().local_set(IDX)
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(TA).i32_ge_s().br_if(1)
+    f.i32_const(TAG_STACK_BASE).local_get(SSP).local_get(K).i32_add().i32_add()
+    f.i32_const(ARR_ETAG_BASE).local_get(IDX).local_get(K).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(SSP).local_get(K).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(ARR_EVAL_BASE).local_get(IDX).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.else_()
+    f.local_get(TA).i32_const(1).i32_sub().local_set(TA)  # provided = call_argc - 1
+    f.end()
     f.i32_const(FN_ARGC_BASE).local_get(ARGC).i32_add().i32_load8_u().local_set(TB)
-    f.local_get(TA).i32_const(1).i32_sub().local_set(K)  # provided_args = call_argc - 1
+    f.local_get(TA).local_set(K)
     f.block().loop()
     f.local_get(K).local_get(TB).i32_ge_s().br_if(1)
     f.i32_const(TAG_STACK_BASE).local_get(SSP).local_get(K).i32_add().i32_add().i32_const(TAG_UNDEF).i32_store8()
@@ -927,7 +945,7 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(K).i32_const(1).i32_add().local_set(K)
     f.br(0)
     f.end().end()
-    f.local_get(TB).i32_add().local_set(SP)
+    f.local_get(SSP).local_get(TB).i32_add().local_set(SP)
     f.i32_const(FN_PC_BASE).local_get(ARGC).i32_const(1).i32_shl().i32_add().i32_load8_u()
     f.i32_const(FN_PC_BASE + 1).local_get(ARGC).i32_const(1).i32_shl().i32_add().i32_load8_u().i32_const(8).i32_shl().i32_or()
     f.local_set(PC)
@@ -1589,6 +1607,14 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     f.end()
     br_dispatch(98)
+
+    # 99: OP_OBJ_ASSIGN (dst, src -> dst)
+    f.end()
+    pop_a()  # VA = src_id
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(VA).i32_trunc_f64_s().call(FN_STDLIB_OBJ_ASSIGN).drop()
+    br_dispatch(99)
 
     # $default (unknown opcode)
     f.end()

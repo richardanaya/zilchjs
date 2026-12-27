@@ -25,6 +25,7 @@ from engine.runtime import (
 from engine.stdlib import (
     build_stdlib_arr_sort, build_stdlib_obj_iter,
     build_stdlib_str_case, build_stdlib_str_match,
+    build_stdlib_obj_assign,
 )
 from engine.lexer import build_lex
 from engine.compiler import build_parse_expr, build_parse_stmt
@@ -74,6 +75,7 @@ def main():
         ("stdlib_obj_iter",      build_stdlib_obj_iter(),      4),  # (i32, i32) -> i32
         ("stdlib_str_case",      build_stdlib_str_case(),      4),  # (i32, i32) -> i32
         ("stdlib_str_match",     build_stdlib_str_match(),     3),  # (i32, i32, i32) -> i32
+        ("stdlib_obj_assign",    build_stdlib_obj_assign(),    4),  # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
