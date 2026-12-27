@@ -234,6 +234,8 @@
     { "expr": "typeof new TypeError(\"t\") === \"object\" && typeof new ReferenceError(\"r\") === \"object\" && typeof new RangeError(\"x\") === \"object\"", "expect": true },
     { "expr": "let a = 1; (a = 10, a += 32, a)", "expect": 42 },
     { "expr": "let s = 0; for (let i = 0, j = 10; i < 3; i++, j--) { s += j; } s;", "expect": 27 },
-    { "expr": "[1, 2, 3].fill(7).join(\",\")", "expect": "7,7,7" }
+    { "expr": "[1, 2, 3].fill(7).join(\",\")", "expect": "7,7,7" },
+    { "expr": "let x = 84; x /= 2; x;", "expect": 42 },
+    { "expr": "[10, 20, 42, 99].findIndex(x => x > 30)", "expect": 2 }
   ]
 }
