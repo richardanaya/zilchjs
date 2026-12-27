@@ -73,7 +73,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 181  # opcodes 0..180
+    NUM_OPS = 183  # opcodes 0..182
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     emit_vm_fin_init(f)
@@ -2904,6 +2904,23 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(4).i32_lt_s().if_(I32).i32_const(TAG_ARR).else_().i32_const(TAG_BOOL).end().i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(K).f64_convert_i32_s().f64_store()
     br_dispatch(180)
+
+    # 181: OP_NEW_ERROR + u8 err_kind (0..5)
+    f.end()
+    read_u8()  # IDX = err_kind
+    pop_a()    # (TA, VA) = msg
+    f.local_get(IDX).local_get(TA).local_get(VA).call(FN_STDLIB_NEW_ERROR).local_set(K)
+    push_val(lambda: f.i32_const(TAG_OBJ), lambda: f.local_get(K).f64_convert_i32_s())
+    br_dispatch(181)
+
+    # 182: OP_SET_FROM_ARR (arr -> deduplicated Set TAG_ARR)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.call(FN_STDLIB_SET_FROM_ARR).local_set(K)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(K).f64_convert_i32_s().f64_store()
+    br_dispatch(182)
 
     # $default (unknown opcode)
     f.end()

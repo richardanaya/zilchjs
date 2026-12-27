@@ -351,6 +351,9 @@
     { "expr": "[1, [2, [3, [4]]]].flat(2).length === 4 && [1, [2, [3, [4]]]].flat(Infinity).join(\",\") === \"1,2,3,4\"", "expect": true },
     { "expr": "let a = new Set(); a.add(1); a.add(2); a.add(3); let b = new Set(); b.add(2); b.add(3); b.add(4); a.union(b).length === 4 && a.intersection(b).length === 2 && a.difference(b).length === 1 && a.symmetricDifference(b).length === 2", "expect": true },
     { "expr": "let a = new Set(); a.add(1); a.add(2); let b = new Set(); b.add(1); b.add(2); b.add(3); let c = new Set(); c.add(4); c.add(5); a.isSubsetOf(b) && b.isSupersetOf(a) && a.isDisjointFrom(c) && !a.isDisjointFrom(b)", "expect": true },
-    { "expr": "let s = 0; for (let i = 0; i < 200; i++) { let o = { v: i }; s += o.v; } s", "expect": 19900 }
+    { "expr": "let s = 0; for (let i = 0; i < 200; i++) { let o = { v: i }; s += o.v; } s", "expect": 19900 },
+    { "expr": "let e = new TypeError(\"bad arg\"); e.name + \": \" + e.message", "expect": "TypeError: bad arg" },
+    { "expr": "let e = new RangeError(); e.name === \"RangeError\" && e.message === \"\"", "expect": true },
+    { "expr": "let s = new Set([1, 2, 2, 3, 1]); s.length === 3 && s.has(2) && !s.has(9)", "expect": true }
   ]
 }
