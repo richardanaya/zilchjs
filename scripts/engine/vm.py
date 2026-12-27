@@ -778,6 +778,34 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(CLOS_FN_BASE).i32_add().i32_load8_u().local_set(ARGC)
     f.end()
     f.local_get(RESI).local_set(SSP)  # BP = RESI
+    # If function has rest parameter (FN_REST_BASE[fn] > 0), pack args[rest_slot..call_argc-1] into an Array!
+    f.i32_const(FN_REST_BASE).local_get(ARGC).i32_add().i32_load8_u().local_tee(TB).if_()
+    f.local_get(TB).i32_const(1).i32_sub().local_set(TB)  # rest_slot
+    f.i32_const(ST_ARR_COUNT).i32_load().local_set(TA)    # new arr_id
+    f.i32_const(ST_ARR_ELEM_N).i32_load().local_set(PSYM) # elem_off
+    f.local_get(IDX).local_get(TB).i32_gt_s().if_(I32)
+    f.local_get(IDX).local_get(TB).i32_sub()
+    f.else_()
+    f.i32_const(0)
+    f.end().local_set(K)  # rest_len
+    f.i32_const(ARR_LEN_BASE).local_get(TA).i32_const(2).i32_shl().i32_add().local_get(K).i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(TA).i32_const(2).i32_shl().i32_add().local_get(PSYM).i32_store()
+    f.i32_const(ST_ARR_COUNT).local_get(TA).i32_const(1).i32_add().i32_store()
+    f.i32_const(ST_ARR_ELEM_N).local_get(PSYM).local_get(K).i32_add().i32_store()
+    f.local_get(TB).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(IDX).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(PSYM).local_get(K).local_get(TB).i32_sub().i32_add().i32_add()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).local_get(K).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(PSYM).local_get(K).local_get(TB).i32_sub().i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).local_get(TB).i32_add().i32_add().i32_const(TAG_ARR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).local_get(TB).i32_add().i32_const(3).i32_shl().i32_add().local_get(TA).f64_convert_i32_s().f64_store()
+    f.local_get(TB).i32_const(1).i32_add().local_set(IDX)
+    f.end()
     f.i32_const(FN_ARGC_BASE).local_get(ARGC).i32_add().i32_load8_u().local_set(TB)
     # Initialize omitted params / uninitialized locals [call_argc .. fn_argc-1] to TAG_UNDEF
     f.local_get(IDX).local_set(K)

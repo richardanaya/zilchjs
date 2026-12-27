@@ -4,7 +4,7 @@ SYM_LEN_BASE   = 0x3400  # u32[256]
 VAR_TAG_BASE   = 0x3800  # u8[256]
 FN_PC_BASE     = 0x3900  # u16[256] (512 B: 0x3900..0x3AFF)
 FN_ARGC_BASE   = 0x3B00  # u8[256]  (256 B: 0x3B00..0x3BFF)
-FN_PARAMS_BASE = 0x3C00  # u8[1024] (4 params per fn_id: 0x3C00..0x3FFF)
+FN_REST_BASE   = 0x3C00  # u8[256]  (256 B: 0 = no rest param, slot+1 = rest param slot)
 TOK_KIND_BASE  = 0x4000  # u8[4096]
 TOK_AUX_BASE   = 0x5000  # u32[2048] (sym_id for TK_IDENT, src_off otherwise)
 TOK_NUM_BASE   = 0x7000  # f64[1024]
