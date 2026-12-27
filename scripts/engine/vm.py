@@ -1617,7 +1617,7 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     br_dispatch(97)
 
-    # 98: OP_HOF_COLLECT <u8 kind> (0=map, 1=filter, 2=reduce; stack: [arr, fn, acc/out, idx+1, res])
+    # 98: OP_HOF_COLLECT <u8 kind> (0=map, 1=filter, 2=reduce, 3=some, 4=every, 5=find)
     f.end()
     read_u8()  # IDX = kind
     pop_a()    # TA, VA = res
@@ -1625,6 +1625,28 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(2).i32_eq().if_()  # reduce: acc = res
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().local_get(TA).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    f.else_()
+    f.local_get(IDX).i32_const(3).i32_eq().if_()  # some: if truthy(res), acc = true
+    f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).if_()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(1.0).f64_store()
+    f.end()
+    f.else_()
+    f.local_get(IDX).i32_const(4).i32_eq().if_()  # every: if !truthy(res), acc = false
+    f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).i32_eqz().if_()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.end()
+    f.else_()
+    f.local_get(IDX).i32_const(5).i32_eq().if_()  # find: if acc==undef && truthy(res), acc = arr[idx-1]
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_UNDEF).i32_eq()
+    f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).i32_and().if_()
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(4).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(VAL_STACK_BASE).local_get(SP).i32_const(1).i32_sub().i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().i32_const(1).i32_sub().local_set(K)
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_get(K).i32_add().local_set(PSYM)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(ARR_ETAG_BASE).local_get(PSYM).i32_add().i32_load8_u().i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().i32_const(ARR_EVAL_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.end()
     f.else_()
     # map (0) or filter (1): append to out_arr
     f.local_get(IDX).i32_eqz().local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).i32_or().if_()
@@ -1644,7 +1666,7 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().local_get(TB).i32_const(1).i32_add().i32_store()
     f.i32_const(ST_ARR_ELEM_N).i32_const(ST_ARR_ELEM_N).i32_load().i32_const(1).i32_add().i32_store()
     f.end()
-    f.end()
+    f.end().end().end().end()
     br_dispatch(98)
 
     # 99: OP_OBJ_ASSIGN (dst, src -> dst)

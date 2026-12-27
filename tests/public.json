@@ -209,6 +209,7 @@
     { "expr": "let x = 6; x *= 7; x %= 50; x;", "expect": 42 },
     { "expr": "let o = { a: 42 }; let n = null; (o?.a === 42) && (n?.a === undefined);", "expect": true },
     { "expr": "[1, 2].concat([3, 4]).join(\",\")", "expect": "1,2,3,4" },
-    { "expr": "Math.pow(2, 5) + parseInt(\"10\")", "expect": 42 }
+    { "expr": "Math.pow(2, 5) + parseInt(\"10\")", "expect": 42 },
+    { "expr": "[1, 2, 3].some(x => x > 2) && [2, 4, 6].every(x => x % 2 === 0) && [10, 42, 99].find(x => x > 20) === 42", "expect": true }
   ]
 }
