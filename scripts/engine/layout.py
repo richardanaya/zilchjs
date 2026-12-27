@@ -287,6 +287,7 @@ OP_SHR         = 110 # a >> b
 OP_USHR        = 111 # a >>> b
 OP_POW         = 112 # a ** b
 OP_JMP_NNULL   = 113 # + u16 target: if top is not null/undef, jump (keeping top); else pop
+OP_ARR_CONCAT  = 114 # (a, b) -> new array concatenating a and b
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -330,10 +331,11 @@ FN_STDLIB_STR_REPLACE   = 37
 FN_RT_IS_TRUTHY         = 38
 FN_STDLIB_ARR_REVERSE   = 39
 FN_STDLIB_ARR_SLICE     = 40
-FN_LEX                  = 41
-FN_PARSE_EXPR           = 42
-FN_PARSE_STMT           = 43
-FN_VM_EXEC              = 44
-FN_EVAL                 = 45
+FN_STDLIB_ARR_CONCAT    = 41
+FN_LEX                  = 42
+FN_PARSE_EXPR           = 43
+FN_PARSE_STMT           = 44
+FN_VM_EXEC              = 45
+FN_EVAL                 = 46
 
 

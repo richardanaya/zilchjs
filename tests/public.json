@@ -207,6 +207,8 @@
     { "expr": "(null ?? 42) + (0 ?? 99) + (undefined ?? 0)", "expect": 42 },
     { "expr": "2 ** 10 + 2 ** -1", "expect": 1024.5 },
     { "expr": "let x = 6; x *= 7; x %= 50; x;", "expect": 42 },
-    { "expr": "let o = { a: 42 }; let n = null; (o?.a === 42) && (n?.a === undefined);", "expect": true }
+    { "expr": "let o = { a: 42 }; let n = null; (o?.a === 42) && (n?.a === undefined);", "expect": true },
+    { "expr": "[1, 2].concat([3, 4]).join(\",\")", "expect": "1,2,3,4" },
+    { "expr": "Math.pow(2, 5) + parseInt(\"10\")", "expect": 42 }
   ]
 }

@@ -26,7 +26,7 @@ from engine.stdlib import (
     build_stdlib_arr_sort, build_stdlib_obj_iter,
     build_stdlib_str_case, build_stdlib_str_match,
     build_stdlib_obj_assign, build_stdlib_str_replace,
-    build_stdlib_arr_reverse, build_stdlib_arr_slice,
+    build_stdlib_arr_reverse, build_stdlib_arr_slice, build_stdlib_arr_concat,
 )
 from engine.lexer import build_lex
 from engine.compiler import build_parse_expr, build_parse_stmt
@@ -81,6 +81,7 @@ def main():
         ("rt_is_truthy",         build_rt_is_truthy(),         1),  # (i32, f64) -> i32
         ("stdlib_arr_reverse",   build_stdlib_arr_reverse(),   0),  # (i32) -> i32
         ("stdlib_arr_slice",     build_stdlib_arr_slice(),     3),  # (i32, i32, i32) -> i32
+        ("stdlib_arr_concat",    build_stdlib_arr_concat(),    4),  # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

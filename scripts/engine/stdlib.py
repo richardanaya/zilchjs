@@ -355,3 +355,42 @@ def build_stdlib_arr_slice() -> WasmFunc:
     f.end().end()
     f.local_get(NID)
     return f
+
+
+def build_stdlib_arr_concat() -> WasmFunc:
+    """stdlib_arr_concat(a_id: i32, b_id: i32) -> i32: returns new DOD array [..a, ..b]."""
+    # params: 0=a, 1=b; locals: 2=la, 3=oa, 4=lb, 5=ob, 6=nid, 7=doff, 8=k
+    f = WasmFunc([I32, I32], [I32], [(7, I32)])
+    A, B, LA, OA, LB, OB, NID, DOFF, K = range(9)
+    f.i32_const(ARR_LEN_BASE).local_get(A).i32_const(2).i32_shl().i32_add().i32_load().local_set(LA)
+    f.i32_const(ARR_OFF_BASE).local_get(A).i32_const(2).i32_shl().i32_add().i32_load().local_set(OA)
+    f.i32_const(ARR_LEN_BASE).local_get(B).i32_const(2).i32_shl().i32_add().i32_load().local_set(LB)
+    f.i32_const(ARR_OFF_BASE).local_get(B).i32_const(2).i32_shl().i32_add().i32_load().local_set(OB)
+    f.i32_const(ST_ARR_COUNT).i32_load().local_set(NID)
+    f.i32_const(ST_ARR_ELEM_N).i32_load().local_set(DOFF)
+    f.i32_const(ARR_LEN_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(LA).local_get(LB).i32_add().i32_store()
+    f.i32_const(ARR_OFF_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(DOFF).i32_store()
+    f.i32_const(ST_ARR_COUNT).local_get(NID).i32_const(1).i32_add().i32_store()
+    f.i32_const(ST_ARR_ELEM_N).local_get(DOFF).local_get(LA).i32_add().local_get(LB).i32_add().i32_store()
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(LA).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(DOFF).local_get(K).i32_add().i32_add()
+    f.i32_const(ARR_ETAG_BASE).local_get(OA).local_get(K).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(DOFF).local_get(K).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(ARR_EVAL_BASE).local_get(OA).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.i32_const(0).local_set(K)
+    f.block().loop()
+    f.local_get(K).local_get(LB).i32_ge_s().br_if(1)
+    f.i32_const(ARR_ETAG_BASE).local_get(DOFF).local_get(LA).i32_add().local_get(K).i32_add().i32_add()
+    f.i32_const(ARR_ETAG_BASE).local_get(OB).local_get(K).i32_add().i32_add().i32_load8_u().i32_store8()
+    f.i32_const(ARR_EVAL_BASE).local_get(DOFF).local_get(LA).i32_add().local_get(K).i32_add().i32_const(3).i32_shl().i32_add()
+    f.i32_const(ARR_EVAL_BASE).local_get(OB).local_get(K).i32_add().i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.local_get(K).i32_const(1).i32_add().local_set(K)
+    f.br(0)
+    f.end().end()
+    f.local_get(NID)
+    return f
