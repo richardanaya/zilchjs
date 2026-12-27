@@ -340,10 +340,11 @@ FN_STDLIB_ARR_SLICE     = 40
 FN_STDLIB_ARR_CONCAT    = 41
 FN_STDLIB_STR_REPEAT    = 42
 FN_STDLIB_ARR_FLAT      = 43
-FN_LEX                  = 44
-FN_PARSE_EXPR           = 45
-FN_PARSE_STMT           = 46
-FN_VM_EXEC              = 47
-FN_EVAL                 = 48
+FN_STR_ALLOC_ESC        = 44
+FN_LEX                  = 45
+FN_PARSE_EXPR           = 46
+FN_PARSE_STMT           = 47
+FN_VM_EXEC              = 48
+FN_EVAL                 = 49
 
 

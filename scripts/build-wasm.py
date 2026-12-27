@@ -20,7 +20,7 @@ from engine.runtime import (
     build_leaf_set_fn_pc, build_leaf_skip_ws_ptr, build_leaf_str_to_num,
     build_leaf_to_string, build_intern_ident, build_str_alloc,
     build_str_concat, build_str_eq, build_gc_mark,
-    build_heap_grow, build_heap_alloc, build_rt_is_truthy,
+    build_heap_grow, build_heap_alloc, build_rt_is_truthy, build_str_alloc_esc,
 )
 from engine.stdlib import (
     build_stdlib_arr_sort, build_stdlib_obj_iter,
@@ -85,6 +85,7 @@ def main():
         ("stdlib_arr_concat",    build_stdlib_arr_concat(),    4),  # (i32, i32) -> i32
         ("stdlib_str_repeat",    build_stdlib_str_repeat(),    4),  # (i32, i32) -> i32
         ("stdlib_arr_flat",      build_stdlib_arr_flat(),      0),  # (i32) -> i32
+        ("str_alloc_esc",        build_str_alloc_esc(),        4),  # (i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

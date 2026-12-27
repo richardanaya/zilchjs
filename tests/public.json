@@ -228,6 +228,7 @@
     { "expr": "0b1010_10 + 0o10 - 0x0_8", "expect": 42 },
     { "expr": "1_000 + 2_000", "expect": 3000 },
     { "expr": "let i = 0; do { i++; if (i === 5) break; } while (i < 100); i;", "expect": 5 },
-    { "expr": "var k; var out = \"\"; for (k in { a: 1, b: 2 }) { out += k; } out;", "expect": "ab" }
+    { "expr": "var k; var out = \"\"; for (k in { a: 1, b: 2 }) { out += k; } out;", "expect": "ab" },
+    { "expr": "\"\\x41\\u0042\\A\" === \"ABA\" && \"a\\nb\".charCodeAt(1) === 10", "expect": true }
   ]
 }
