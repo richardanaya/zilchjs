@@ -189,7 +189,7 @@
       "range_id": "parse_expr",
       "kind": "function",
       "capacity": 8192,
-      "used_length": 8713,
+      "used_length": 9154,
       "allowed_edges": [
         "leaf_emit_u8",
         "leaf_patch_u16",
@@ -218,7 +218,7 @@
       "range_id": "vm_exec",
       "kind": "function",
       "capacity": 12288,
-      "used_length": 13365,
+      "used_length": 13560,
       "allowed_edges": [
         "leaf_is_truthy",
         "leaf_strict_eq",

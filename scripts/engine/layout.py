@@ -255,6 +255,8 @@ OP_JSON_PARSE  = 91 # (str) -> parses JSON primitive/string/array/number
 OP_ARR_SORT    = 92 # (arr) -> sorts numeric array in-place, returns arr
 OP_IN          = 93 # (key_str, obj) -> bool (key in obj via intern + leaf_proto_lookup)
 OP_OBJ_VALUES  = 94 # (obj) -> Array of property values
+OP_STR_CASE    = 95 # + u8 to_upper (0=lower, 1=upper)
+OP_STR_MATCH   = 96 # + u8 mode (0=startsWith, 1=endsWith, 2=includes)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -291,10 +293,12 @@ FN_HEAP_GROW            = 30
 FN_HEAP_ALLOC           = 31
 FN_STDLIB_ARR_SORT      = 32
 FN_STDLIB_OBJ_ITER      = 33
-FN_LEX                  = 34
-FN_PARSE_EXPR           = 35
-FN_PARSE_STMT           = 36
-FN_VM_EXEC              = 37
-FN_EVAL                 = 38
+FN_STDLIB_STR_CASE      = 34
+FN_STDLIB_STR_MATCH     = 35
+FN_LEX                  = 36
+FN_PARSE_EXPR           = 37
+FN_PARSE_STMT           = 38
+FN_VM_EXEC              = 39
+FN_EVAL                 = 40
 
 

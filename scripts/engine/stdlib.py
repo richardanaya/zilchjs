@@ -3,6 +3,7 @@ from .layout import (
     ARR_LEN_BASE, ARR_OFF_BASE, ARR_ETAG_BASE, ARR_EVAL_BASE,
     OBJ_LEN_BASE, OBJ_PKEY_BASE, OBJ_PTAG_BASE, OBJ_PVAL_BASE,
     SYM_OFF_BASE, SYM_LEN_BASE, ST_ARR_COUNT, ST_ARR_ELEM_N,
+    STR_OFF_BASE, STR_LEN_BASE, STR_DATA_BASE, ST_STR_COUNT, ST_STR_PTR,
     TAG_STR, FN_STR_ALLOC,
 )
 
@@ -78,4 +79,84 @@ def build_stdlib_obj_iter() -> WasmFunc:
     f.br(0)
     f.end().end()
     f.local_get(AID)
+    return f
+
+
+def build_stdlib_str_case() -> WasmFunc:
+    """stdlib_str_case(str_id: i32, to_upper: i32) -> i32: ASCII toLowerCase (0) / toUpperCase (1)."""
+    # params: 0=sid, 1=upper; locals: 2=off, 3=len, 4=nid, 5=ptr, 6=i, 7=c
+    f = WasmFunc([I32, I32], [I32], [(6, I32)])
+    SID, UPPER, OFF, LEN, NID, PTR, I, C = range(8)
+    f.i32_const(STR_OFF_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load().local_set(OFF)
+    f.i32_const(STR_LEN_BASE).local_get(SID).i32_const(2).i32_shl().i32_add().i32_load().local_set(LEN)
+    f.i32_const(ST_STR_COUNT).i32_load().local_set(NID)
+    f.i32_const(ST_STR_PTR).i32_load().local_set(PTR)
+    f.i32_const(STR_OFF_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(PTR).i32_store()
+    f.i32_const(STR_LEN_BASE).local_get(NID).i32_const(2).i32_shl().i32_add().local_get(LEN).i32_store()
+    f.i32_const(0).local_set(I)
+    f.block().loop()
+    f.local_get(I).local_get(LEN).i32_ge_s().br_if(1)
+    f.i32_const(STR_DATA_BASE).local_get(OFF).i32_add().local_get(I).i32_add().i32_load8_u().local_set(C)
+    f.local_get(UPPER).if_()
+    f.local_get(C).i32_const(97).i32_ge_s().local_get(C).i32_const(122).i32_le_s().i32_and().if_()
+    f.local_get(C).i32_const(32).i32_sub().local_set(C)
+    f.end()
+    f.else_()
+    f.local_get(C).i32_const(65).i32_ge_s().local_get(C).i32_const(90).i32_le_s().i32_and().if_()
+    f.local_get(C).i32_const(32).i32_add().local_set(C)
+    f.end()
+    f.end()
+    f.i32_const(STR_DATA_BASE).local_get(PTR).i32_add().local_get(I).i32_add().local_get(C).i32_store8()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+    f.i32_const(ST_STR_PTR).local_get(PTR).local_get(LEN).i32_add().i32_store()
+    f.i32_const(ST_STR_COUNT).local_get(NID).i32_const(1).i32_add().i32_store()
+    f.local_get(NID)
+    return f
+
+
+def build_stdlib_str_match() -> WasmFunc:
+    """stdlib_str_match(hay_id: i32, ned_id: i32, mode: i32) -> i32: 0=startsWith, 1=endsWith, 2=includes."""
+    # params: 0=hay, 1=ned, 2=mode; locals: 3=ho, 4=hl, 5=no, 6=nl, 7=i, 8=j, 9=ok, 10=start, 11=end
+    f = WasmFunc([I32, I32, I32], [I32], [(9, I32)])
+    HAY, NED, MODE, HO, HL, NO, NL, I, J, OK, START, END = range(12)
+    f.i32_const(STR_OFF_BASE).local_get(HAY).i32_const(2).i32_shl().i32_add().i32_load().local_set(HO)
+    f.i32_const(STR_LEN_BASE).local_get(HAY).i32_const(2).i32_shl().i32_add().i32_load().local_set(HL)
+    f.i32_const(STR_OFF_BASE).local_get(NED).i32_const(2).i32_shl().i32_add().i32_load().local_set(NO)
+    f.i32_const(STR_LEN_BASE).local_get(NED).i32_const(2).i32_shl().i32_add().i32_load().local_set(NL)
+    f.local_get(NL).local_get(HL).i32_gt_s().if_().i32_const(0).ret().end()
+    f.local_get(NL).i32_eqz().if_().i32_const(1).ret().end()
+    # Set [START, END] search range for starting position I
+    f.local_get(MODE).i32_eqz().if_()  # startsWith: [0, 0]
+    f.i32_const(0).local_set(START)
+    f.i32_const(0).local_set(END)
+    f.else_()
+    f.local_get(MODE).i32_const(1).i32_eq().if_()  # endsWith: [HL-NL, HL-NL]
+    f.local_get(HL).local_get(NL).i32_sub().local_tee(START).local_set(END)
+    f.else_()  # includes: [0, HL-NL]
+    f.i32_const(0).local_set(START)
+    f.local_get(HL).local_get(NL).i32_sub().local_set(END)
+    f.end().end()
+    f.local_get(START).local_set(I)
+    f.block().loop()
+    f.local_get(I).local_get(END).i32_gt_s().br_if(1)
+    f.i32_const(1).local_set(OK)
+    f.i32_const(0).local_set(J)
+    f.block().loop()
+    f.local_get(J).local_get(NL).i32_ge_s().br_if(1)
+    f.i32_const(STR_DATA_BASE).local_get(HO).i32_add().local_get(I).i32_add().local_get(J).i32_add().i32_load8_u()
+    f.i32_const(STR_DATA_BASE).local_get(NO).i32_add().local_get(J).i32_add().i32_load8_u()
+    f.i32_ne().if_()
+    f.i32_const(0).local_set(OK)
+    f.br(2)
+    f.end()
+    f.local_get(J).i32_const(1).i32_add().local_set(J)
+    f.br(0)
+    f.end().end()
+    f.local_get(OK).if_().i32_const(1).ret().end()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+    f.i32_const(0)
     return f

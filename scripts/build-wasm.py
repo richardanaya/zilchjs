@@ -22,7 +22,10 @@ from engine.runtime import (
     build_str_concat, build_str_eq, build_gc_mark,
     build_heap_grow, build_heap_alloc,
 )
-from engine.stdlib import build_stdlib_arr_sort, build_stdlib_obj_iter
+from engine.stdlib import (
+    build_stdlib_arr_sort, build_stdlib_obj_iter,
+    build_stdlib_str_case, build_stdlib_str_match,
+)
 from engine.lexer import build_lex
 from engine.compiler import build_parse_expr, build_parse_stmt
 from engine.vm import build_vm_exec, build_eval
@@ -69,6 +72,8 @@ def main():
         ("heap_alloc",           build_heap_alloc(),           0),  # (i32) -> i32
         ("stdlib_arr_sort",      build_stdlib_arr_sort(),      0),  # (i32) -> i32
         ("stdlib_obj_iter",      build_stdlib_obj_iter(),      4),  # (i32, i32) -> i32
+        ("stdlib_str_case",      build_stdlib_str_case(),      4),  # (i32, i32) -> i32
+        ("stdlib_str_match",     build_stdlib_str_match(),     3),  # (i32, i32, i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
