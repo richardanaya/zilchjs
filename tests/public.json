@@ -214,6 +214,8 @@
     { "expr": "let p = { x: 40 }; let c = Object.create(p); c.y = 2; c.x + c.y;", "expect": 42 },
     { "expr": "let o = { a: 1, b: 2 }; delete o.a; !(\"a\" in o) && (\"b\" in o);", "expect": true },
     { "expr": "let a = [42, 10, 20]; let first = a.shift(); first === 42 && a.length === 2 && a[0] === 10;", "expect": true },
-    { "expr": "\"ab\".repeat(3)", "expect": "ababab" }
+    { "expr": "\"ab\".repeat(3)", "expect": "ababab" },
+    { "expr": "let a = 10, b = 32; let o = { a, b, }; o.a + o.b;", "expect": 42 },
+    { "expr": "let base = { x: 10 }; let ext = { ...base, y: 32 }; ext.x + ext.y;", "expect": 42 }
   ]
 }
