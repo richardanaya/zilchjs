@@ -2,11 +2,11 @@
   "schema": "zerolang-manifest-v2",
   "target": "wasm32-core",
   "abi": "zerolang-wasm32-leaf-v1",
-  "bundle_digest": "sha256:2a7eb241b8355ebac0e5649622b66289715ff7b16a908619da8dc702e0b5a67a",
+  "bundle_digest": "sha256:df3fdf4406ac12d1134f7d8ca9cf17d24ccafbb3497943937ec6cc13b7eae722",
   "mt_worker_digest": "sha256:968e3b928925c71ed25fab75b8f5b2a7ad6da449d4bb960d25cae1162ae5079d",
-  "tests_digest": "sha256:6ff9167a9c52c127a45de1771203b25e41cc3931c28864066b16ddedf4b01e25",
+  "tests_digest": "sha256:a911858d11b68697000761f8598e38985033fe77183598eafbe74211793ac580",
   "intent_digest": "sha256:69400bec5be3ec0e6a89384f02fe964224d0ab02155f89d514e08770bcef725e",
-  "project_digest": "sha256:f15a7d7d2580f2564629f9d509fde9bc77d4af20539deab0269789bfcec24fc6",
+  "project_digest": "sha256:e0d5c7cb9c4d05e8a8bf1da6e849d0f77b1731efd018d807bd519341f2a37810",
   "verified_leaves": [
     {
       "name": "leaf_is_ws",
@@ -172,6 +172,21 @@
       "name": "leaf_ta_elem_shift",
       "bytes": 26,
       "sha256": "sha256:32589d258b723affc13ece2e42a6903415e81217e7cbd7cdb3d5bfc96fff04e6"
+    },
+    {
+      "name": "leaf_ic_pack",
+      "bytes": 22,
+      "sha256": "sha256:af52baabd03e737ca5ee56e601438a3344e73a250f6e4a32c8930850277f84b1"
+    },
+    {
+      "name": "leaf_ic_match",
+      "bytes": 18,
+      "sha256": "sha256:8fac2aa58e1d2ddaa4830b3c35242e2ae96515f066e35f5fc783628cb0b47c22"
+    },
+    {
+      "name": "leaf_both_num",
+      "bytes": 14,
+      "sha256": "sha256:3b3fe7899b24b41e0a1534db9cea1cdef9ab463c13fc26c7791e6cf908ee29eb"
     }
   ],
   "proved_leaves": [
@@ -320,6 +335,27 @@
       "solver": "z3",
       "spec_sha256": "sha256:6386f39fe4cc8a829f0509435b5c118220849dc94e08b945c11956f2c14eba51",
       "vc_set_sha256": "sha256:06812428bdc3cf9cc54e8724b57f017d95dcd3cd82914f8cef930dfd4eef132e",
+      "seal": null
+    },
+    {
+      "name": "leaf_ic_pack",
+      "solver": "z3",
+      "spec_sha256": "sha256:b35d08a84178b9277a8f9500fd1c4890796c1152292610172333f853d5334aac",
+      "vc_set_sha256": "sha256:f1c7b7c54abb5b992fc271e19625cc84ed588aeb6356b652baf6280b504604a9",
+      "seal": null
+    },
+    {
+      "name": "leaf_ic_match",
+      "solver": "z3",
+      "spec_sha256": "sha256:60c60ea80c922a9e53e0943876473c0927d684ee713bc863aa7c6f93ce5edb2a",
+      "vc_set_sha256": "sha256:8f93f1fb7c2bb2ad03c15fb87014af9ac15188800c7bde80dec14437084d0cfd",
+      "seal": null
+    },
+    {
+      "name": "leaf_both_num",
+      "solver": "z3",
+      "spec_sha256": "sha256:510372fc642472d068f6b2f156fc37492e24299aa6039094a44273f3fa024c77",
+      "vc_set_sha256": "sha256:ccf8698617e965f81ac076425b0a06e56eed3f2781de065670808e04b30cc019",
       "seal": null
     }
   ]

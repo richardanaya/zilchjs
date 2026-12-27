@@ -41,6 +41,10 @@ ST_F32_PTR     = 0xFED4
 ST_SYMBOL_ID   = 0xFED8
 ST_GC_CURSOR   = 0xFEDC
 ST_HEAP_PTR    = 0xFEE0
+IC_BASE        = 0x6C000 # u16[8192] (16 KB on Page 6: 0x6C000..0x6FFFF) Monomorphic Inline Cache
+JMP_TGT_BITMAP = 0x5A000 # u8[8192]  (8 KB on Page 5: 0x5A000..0x5BFFF) Peephole jump-target bitmap
+CALL_FAST_BASE = 0x2E080 # u8[64]    (0x2E080..0x2E0BF) 1=fast call frame, 0=slow call frame
+ST_HAS_ARGS    = 0x2E0C0 # u32       1 if bytecode uses OP_LOAD_ARGS (168), else 0
 HEAP_BASE      = 0x30000  # Page 4+ dynamic heap (grows via memory.grow up to 128 pages = 8 MB)
 # Page 3 (0x20000..0x2FFFF): Zero-Copy TypedArray Slab (Float32, Uint8, Int32, Float64)
 F32_OFF_BASE   = 0x20000 # u32[32] (byte offset into F32_DATA_BASE)
@@ -441,6 +445,14 @@ OP_ATOMICS_OP  = 208 # + u8 op_kind (0..7): Atomics.load/store/add/sub/and/or/xo
 OP_ATOMICS_CAS = 209 # (ta, idx, expected, replacement) -> old val via Atomics.compareExchange
 OP_PUSH_RES    = 210 # () -> pushes (RES_TAG, RES_VAL) onto value stack for eval() completion value
 OP_FIN_JMP     = 211 # <u16 target_pc> -> break/continue jump that unwinds enclosing finally blocks
+OP_S_LT_VN_JF     = 212 # <u8 v><u16 c><u16 t> (9B) fused LOAD_VAR+PUSH_NUM+LT+JMP_FALSE_POP
+OP_S_INC_VN       = 213 # <u8 v><u16 c>        (9B) fused LOAD_VAR+PUSH_NUM+ADD+STORE_VAR+POP
+OP_S_ADD_VV_RES   = 214 # <u8 dst><u8 a><u8 b> (8B) fused LOAD_VAR+LOAD_VAR+ADD+STORE_VAR+SET_RES
+OP_S_LOC_LE_JF    = 215 # <u8 l><u16 c><u16 t> (9B) fused LOAD_LOC+PUSH_NUM+LE+JMP_FALSE_POP
+OP_S_LOC_SUB_N    = 216 # <u8 l><u16 c>        (6B) fused LOAD_LOC+PUSH_NUM+SUB
+OP_S_VAR_MOD_N    = 217 # <u8 v><u16 c>        (6B) fused LOAD_VAR+PUSH_NUM+MOD
+OP_S_ADD_VAR_PROP = 218 # <u8 v><u8 sym>       (5B) fused LOAD_VAR+GET_PROP(IC)+ADD
+OP_S_CALL1_SUB    = 219 # <u8 fv><u8 l><u16 c> (10B) fused LOAD_VAR+LOAD_LOC+PUSH_NUM+SUB+CALL_VAL 1
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -654,5 +666,6 @@ FN_PARSE_EXPR              = 206
 FN_PARSE_STMT              = 207
 FN_VM_EXEC                 = 208
 FN_EVAL                    = 209
+FN_OPT_PEEPHOLE            = 210
 
 

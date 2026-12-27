@@ -29,6 +29,9 @@ from engine.stdlib_string import build_leaf_num_is_int, build_leaf_num_is_safe_i
 from engine.stdlib_date import build_stdlib_date_utc
 from engine.stdlib_regex import build_leaf_ascii_lower
 from engine.stdlib_math_f16 import build_leaf_math_f16round
+from engine.leaves_ic import (
+    build_leaf_ic_pack, build_leaf_ic_match, build_leaf_both_num,
+)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERO = "/home/wizard/.zerolang/bin/zero"
@@ -95,6 +98,9 @@ def main():
         ("leaf_clamp_i32",        build_leaf_clamp_i32()),
         ("leaf_math_f16round",    build_leaf_math_f16round()),
         ("leaf_ta_elem_shift",    build_leaf_ta_elem_shift()),
+        ("leaf_ic_pack",          build_leaf_ic_pack()),
+        ("leaf_ic_match",         build_leaf_ic_match()),
+        ("leaf_both_num",         build_leaf_both_num()),
     ]
 
     verified = []

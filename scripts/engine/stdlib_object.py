@@ -584,6 +584,7 @@ def _emit_acc_call(f: WasmFunc, L: dict, callee_slot_local: int, fn_local: int,
     f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().local_get(THIST).i32_store8()
     f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().local_get(THISV).f64_store()
     f.i32_const(0x2FE00).local_get(CSP).i32_add().i32_const(n_args).i32_store8()
+    f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
 
     # Bind `this` = obj (must happen before ARGC is overwritten below)
@@ -779,6 +780,7 @@ def emit_vm_prim_call(f: WasmFunc, L: dict, callee_slot_local: int,
     f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().local_get(THIST).i32_store8()
     f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().local_get(THISV).f64_store()
     f.i32_const(0x2FE00).local_get(CSP).i32_add().i32_const(0).i32_store8()
+    f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
 
     # Bind `this` = (TAG_OBJ, obj_id)

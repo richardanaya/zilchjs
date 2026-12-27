@@ -57,6 +57,7 @@ from .layout import (
     CALL_IS_NEW,
     CALL_THIS_TAG,
     CALL_THIS_VAL,
+    CALL_FAST_BASE,
     CLOS_FN_BASE,
     FN_ARGC_BASE,
     FN_PC_BASE,
@@ -222,6 +223,7 @@ def emit_vm_prim_call_with_hint(
     f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().local_get(THIST).i32_store8()
     f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().local_get(THISV).f64_store()
     f.i32_const(0x2FE00).local_get(CSP).i32_add().i32_const(0).i32_store8()
+    f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
 
     # Bind `this` = (TAG_OBJ, obj_id)

@@ -1,0 +1,53 @@
+{
+  "schema": "zerolang-spec-v1",
+  "params": [
+    { "name": "obj_id", "kind": "int", "sort": "u32" },
+    { "name": "prop_k", "kind": "int", "sort": "u32" }
+  ],
+  "returns": [
+    { "name": "r", "sort": "u32" }
+  ],
+  "requires": [],
+  "ensures": [
+    {
+      "op": "uge",
+      "a": { "op": "result", "name": "r" },
+      "b": { "op": "lit", "sort": "u32", "v": 32768 }
+    },
+    {
+      "op": "ule",
+      "a": { "op": "result", "name": "r" },
+      "b": { "op": "lit", "sort": "u32", "v": 65535 }
+    },
+    {
+      "op": "eq",
+      "a": {
+        "op": "bitand",
+        "a": { "op": "result", "name": "r" },
+        "b": { "op": "lit", "sort": "u32", "v": 15 }
+      },
+      "b": {
+        "op": "bitand",
+        "a": { "op": "param", "name": "prop_k" },
+        "b": { "op": "lit", "sort": "u32", "v": 15 }
+      }
+    },
+    {
+      "op": "eq",
+      "a": {
+        "op": "bitand",
+        "a": {
+          "op": "lshr",
+          "a": { "op": "result", "name": "r" },
+          "b": { "op": "lit", "sort": "u32", "v": 4 }
+        },
+        "b": { "op": "lit", "sort": "u32", "v": 511 }
+      },
+      "b": {
+        "op": "bitand",
+        "a": { "op": "param", "name": "obj_id" },
+        "b": { "op": "lit", "sort": "u32", "v": 511 }
+      }
+    }
+  ]
+}

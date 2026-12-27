@@ -1,0 +1,39 @@
+{
+  "schema": "zerolang-spec-v1",
+  "params": [
+    { "name": "entry", "kind": "int", "sort": "u32" },
+    { "name": "obj_id", "kind": "int", "sort": "u32" }
+  ],
+  "returns": [
+    { "name": "r", "sort": "u32" }
+  ],
+  "requires": [],
+  "ensures": [
+    {
+      "op": "eq",
+      "a": { "op": "result", "name": "r" },
+      "b": {
+        "op": "ite",
+        "cond": {
+          "op": "eq",
+          "a": {
+            "op": "lshr",
+            "a": { "op": "param", "name": "entry" },
+            "b": { "op": "lit", "sort": "u32", "v": 4 }
+          },
+          "b": {
+            "op": "bitor",
+            "a": { "op": "lit", "sort": "u32", "v": 2048 },
+            "b": {
+              "op": "bitand",
+              "a": { "op": "param", "name": "obj_id" },
+              "b": { "op": "lit", "sort": "u32", "v": 511 }
+            }
+          }
+        },
+        "then": { "op": "lit", "sort": "u32", "v": 1 },
+        "else": { "op": "lit", "sort": "u32", "v": 0 }
+      }
+    }
+  ]
+}

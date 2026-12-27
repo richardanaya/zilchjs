@@ -378,6 +378,7 @@ def emit_vm_gen_next(f: WasmFunc, L: dict, recv_slot_local: int, gid_local: int,
     f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().local_get(THIST).i32_store8()
     f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().local_get(THISV).f64_store()
     f.i32_const(GEN_CALL_ID).local_get(CSP).i32_add().local_get(gid_local).i32_store8()
+    f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
 
     # Restore generator frame at BP = recv_slot + 1
@@ -511,6 +512,7 @@ def emit_vm_for_of_gen(f: WasmFunc, L: dict, br_dispatch_fn):
     f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().local_get(THIST).i32_store8()
     f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().local_get(THISV).f64_store()
     f.i32_const(GEN_CALL_ID).local_get(CSP).i32_add().local_get(K).i32_store8()
+    f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
     # Restore generator frame at BP = SP
     f.local_get(SP).local_set(SSP)

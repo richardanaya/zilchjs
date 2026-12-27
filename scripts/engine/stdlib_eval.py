@@ -121,6 +121,7 @@ def emit_vm_eval(f: WasmFunc, L: dict, pop_a, push_val, br_dispatch_fn):
     f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().local_get(THIST).i32_store8()
     f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().local_get(THISV).f64_store()
     f.i32_const(GEN_CALL_ID).local_get(CSP).i32_add().i32_const(0xFF).i32_store8()
+    f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_const(0).i32_store8()
 
     f.local_get(CSP).i32_const(1).i32_add().local_set(CSP)
     f.local_get(SP).local_set(SSP)

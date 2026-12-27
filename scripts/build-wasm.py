@@ -133,6 +133,7 @@ from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt
 from engine.vm import build_vm_exec, build_eval
+from engine.opt_peephole import build_opt_peephole
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -352,6 +353,7 @@ def main():
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32
         ("vm_exec",              build_vm_exec(),              5),  # () -> i32
         ("eval",                 build_eval(),                 4),  # (i32, i32) -> i32
+        ("opt_peephole",         build_opt_peephole(),        24),  # (i32, i32) -> ()
     ]
 
     types = [
@@ -379,6 +381,7 @@ def main():
         ([I32, I32, I32, I32], []),         # 21
         ([I32, F64, I32], [F64]),           # 22
         ([I32, I32, F64, I32], [I32]),      # 23
+        ([I32, I32], []),                   # 24
     ]
     type_sec = bytearray(uleb(len(types)))
     for ps, rs in types:

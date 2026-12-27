@@ -28,6 +28,7 @@ from .layout import (
     CALL_RET_PC,
     CALL_THIS_TAG,
     CALL_THIS_VAL,
+    CALL_FAST_BASE,
     EXC_BP_BASE,
     EXC_CSP_BASE,
     EXC_PC_BASE,
@@ -124,6 +125,9 @@ def emit_vm_op_jmp_fin(
     f.end()
     read_u16()  # IDX = target_pc
     emit_vm_jmp_fin_hook(f, L, IDX, lambda: f.br(disp + 3))  # 3 hook ifs
+    f.local_get(IDX).local_get(PC).i32_lt_s().if_()
+    f.local_get(L.get("FUEL", 15)).i32_const(1).i32_sub().local_tee(L.get("FUEL", 15)).i32_eqz().if_().i32_const(-6).ret().end()
+    f.end()
     f.local_get(IDX).local_set(PC)
     f.br(disp)
 
@@ -175,6 +179,7 @@ def emit_vm_op_fin_end_jmp(f: WasmFunc, L: dict, push_val, num_ops: int) -> None
     f.br(disp + 1 + 3)  # $halt = disp + 1, plus 3 enclosing ifs
     f.end()
     f.local_get(CSP).i32_const(1).i32_sub().local_set(CSP)
+    f.i32_const(CALL_FAST_BASE).local_get(CSP).i32_add().i32_load8_u().i32_eqz().if_()
     # If CALL_IS_NEW[csp] && TA != TAG_OBJ: return (THIST, THISV)
     f.i32_const(CALL_IS_NEW).local_get(CSP).i32_add().i32_load8_u()
     f.local_get(TA).i32_const(TAG_OBJ).i32_ne().i32_and().if_()
@@ -184,6 +189,7 @@ def emit_vm_op_fin_end_jmp(f: WasmFunc, L: dict, push_val, num_ops: int) -> None
     f.i32_const(CALL_OLD_CLOS).local_get(CSP).i32_add().i32_load8_u().local_set(CLOS)
     f.i32_const(CALL_THIS_TAG).local_get(CSP).i32_add().i32_load8_u().local_set(THIST)
     f.i32_const(CALL_THIS_VAL).local_get(CSP).i32_const(3).i32_shl().i32_add().f64_load().local_set(THISV)
+    f.end()
     f.local_get(CSP).i32_const(2).i32_shl().local_set(IDX)
     f.i32_const(CALL_RET_PC).local_get(IDX).i32_add().i32_load().local_set(PC)
     f.i32_const(CALL_OLD_BP).local_get(IDX).i32_add().i32_load().local_set(SSP)
