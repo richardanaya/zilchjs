@@ -73,7 +73,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 205  # opcodes 0..204
+    NUM_OPS = 208  # opcodes 0..207
     L = dict(PC=PC, SP=SP, CSP=CSP, SSP=SSP, ESP=ESP, CLOS=CLOS, THIST=THIST, THISV=THISV,
              TA=TA, VA=VA, TB=TB, VB=VB, ARGC=ARGC, IDX=IDX, RESI=RESI, PSYM=PSYM, K=K)
     emit_vm_fin_init(f)
@@ -2608,12 +2608,16 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(K).f64_convert_i32_s().f64_store()
     br_dispatch(141)
 
-    # 142: OP_ARR_TOREV (arr -> new reversed arr)
+    # 142: OP_ARR_TOREV (arr/TypedArray -> new reversed receiver)
     f.end()
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.call(FN_STDLIB_ARR_TOREV).local_set(IDX)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_F32ARR).i32_eq().if_()
+    f.local_get(ARGC).call(FN_STDLIB_TA_TOREV).local_set(IDX)
+    f.else_()
+    f.local_get(ARGC).call(FN_STDLIB_ARR_TOREV).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.end()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(142)
 
@@ -2634,23 +2638,31 @@ def build_vm_exec() -> WasmFunc:
     f.end()
     br_dispatch(143)
 
-    # 144: OP_ARR_TOSORT (arr -> new sorted arr)
+    # 144: OP_ARR_TOSORT (arr/TypedArray -> new sorted receiver)
     f.end()
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.call(FN_STDLIB_ARR_TOSORT).local_set(IDX)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_F32ARR).i32_eq().if_()
+    f.local_get(ARGC).call(FN_STDLIB_TA_TOSORT).local_set(IDX)
+    f.else_()
+    f.local_get(ARGC).call(FN_STDLIB_ARR_TOSORT).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.end()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(144)
 
-    # 145: OP_ARR_WITH (arr, idx, val -> new arr)
+    # 145: OP_ARR_WITH (arr/TypedArray, idx, val -> new receiver)
     f.end()
     pop_a(); f.local_get(TA).local_set(TB); f.local_get(VA).local_set(VB)  # val
     pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)                # idx
     f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
-    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
-    f.local_get(K).local_get(TB).local_get(VB).call(FN_STDLIB_ARR_WITH).local_set(IDX)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_F32ARR).i32_eq().if_()
+    f.local_get(ARGC).local_get(K).local_get(VB).call(FN_STDLIB_TA_WITH).local_set(IDX)
+    f.else_()
+    f.local_get(ARGC).local_get(K).local_get(TB).local_get(VB).call(FN_STDLIB_ARR_WITH).local_set(IDX)
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
+    f.end()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(145)
 
@@ -3252,6 +3264,44 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_UNDEF).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
     br_dispatch(204)
+
+    # 205: OP_TA_HEX + u8 is_from (0=toHex, 1=fromHex)
+    f.end()
+    read_u8()  # IDX = is_from
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.local_get(IDX).if_()
+    f.local_get(ARGC).call(FN_STDLIB_TA_FROM_HEX).local_set(K)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_F32ARR).i32_store8()
+    f.else_()
+    f.local_get(ARGC).call(FN_STDLIB_TA_TO_HEX).local_set(K)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.end()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(K).f64_convert_i32_s().f64_store()
+    br_dispatch(205)
+
+    # 206: OP_DV_GET_F64 (dv, off, le -> f64)
+    f.end()
+    pop_a(); f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).local_set(TB)  # le
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)  # off
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(TB).call(FN_STDLIB_DV_GET_F64).local_set(VA)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_NUM).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    br_dispatch(206)
+
+    # 207: OP_DV_SET_F64 (dv, off, val, le -> undefined)
+    f.end()
+    pop_a(); f.local_get(TA).local_get(VA).call(FN_RT_IS_TRUTHY).local_set(ARGC)  # le
+    pop_a(); f.local_get(VA).local_set(VB)  # val (f64)
+    pop_a(); f.local_get(VA).i32_trunc_f64_s().local_set(K)   # off
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s()
+    f.local_get(K).local_get(VB).local_get(ARGC).call(FN_STDLIB_DV_SET_F64).drop()
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_UNDEF).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    br_dispatch(207)
 
     # $default (unknown opcode)
     f.end()

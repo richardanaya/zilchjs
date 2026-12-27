@@ -124,6 +124,15 @@ from engine.stdlib_ta_includes import build_stdlib_ta_includes
 from engine.stdlib_arr_includes_from import build_stdlib_arr_includes_from
 from engine.stdlib_dataview import build_stdlib_dv_get_i32, build_stdlib_dv_set_i32
 from engine.stdlib_str_raw import build_stdlib_str_to_codepoints
+from engine.stdlib_ta_es2023 import build_stdlib_ta_to_reversed, build_stdlib_ta_to_sorted
+from engine.stdlib_ta_with import build_stdlib_ta_with
+from engine.stdlib_ta_hex import build_stdlib_ta_to_hex, build_stdlib_ta_from_hex
+from engine.stdlib_math_f16 import build_leaf_math_f16round
+from engine.stdlib_dataview_ext import (
+    build_stdlib_dv_get_f64, build_stdlib_dv_set_f64,
+    build_stdlib_dv_get_u16, build_stdlib_dv_set_u16,
+)
+from engine.stdlib_obj_syms import build_stdlib_obj_get_own_syms
 from engine.stdlib_flat_depth import build_stdlib_arr_flat_depth
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
@@ -330,6 +339,17 @@ def main():
         ("stdlib_dv_get_i32",    build_stdlib_dv_get_i32(),          3),              # (i32, i32, i32) -> i32
         ("stdlib_dv_set_i32",    build_stdlib_dv_set_i32(),          8),              # (i32, i32, i32, i32) -> i32
         ("stdlib_str_cp_arr",    build_stdlib_str_to_codepoints(),   0),              # (i32) -> i32
+        ("stdlib_ta_torev",      build_stdlib_ta_to_reversed(),      0),              # (i32) -> i32
+        ("stdlib_ta_tosort",     build_stdlib_ta_to_sorted(),        0),              # (i32) -> i32
+        ("stdlib_ta_with",       build_stdlib_ta_with(),             9),              # (i32, i32, f64) -> i32
+        ("stdlib_ta_to_hex",     build_stdlib_ta_to_hex(),           0),              # (i32) -> i32
+        ("stdlib_ta_from_hex",   build_stdlib_ta_from_hex(),         0),              # (i32) -> i32
+        ("leaf_math_f16round",   build_leaf_math_f16round(),        10),              # (f64) -> f64
+        ("stdlib_dv_get_f64",    build_stdlib_dv_get_f64(),         11),              # (i32, i32, i32) -> f64
+        ("stdlib_dv_set_f64",    build_stdlib_dv_set_f64(),         23),              # (i32, i32, f64, i32) -> i32
+        ("stdlib_dv_get_u16",    build_stdlib_dv_get_u16(),          3),              # (i32, i32, i32) -> i32
+        ("stdlib_dv_set_u16",    build_stdlib_dv_set_u16(),          8),              # (i32, i32, i32, i32) -> i32
+        ("stdlib_obj_syms",      build_stdlib_obj_get_own_syms(),    0),              # (i32) -> i32
         ("lex",                  build_lex(),                  4),  # (i32, i32) -> i32
         ("parse_expr",           build_parse_expr(),           0),  # (i32) -> i32
         ("parse_stmt",           build_parse_stmt(),           5),  # () -> i32

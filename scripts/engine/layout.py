@@ -434,6 +434,9 @@ OP_IS_ERROR    = 201 # (x) -> bool via Error.isError
 OP_PROM_ANY    = 202 # (arr) -> Promise via Promise.any
 OP_DV_GET_I32  = 203 # (dv, off, le) -> i32 via DataView.getInt32
 OP_DV_SET_I32  = 204 # (dv, off, val, le) -> undefined via DataView.setInt32
+OP_TA_HEX      = 205 # + u8 is_from (0=toHex, 1=fromHex)
+OP_DV_GET_F64  = 206 # (dv, off, le) -> f64 via DataView.getFloat64
+OP_DV_SET_F64  = 207 # (dv, off, val, le) -> undefined via DataView.setFloat64
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -629,10 +632,21 @@ FN_STDLIB_ARR_INC_FROM     = 188
 FN_STDLIB_DV_GET_I32       = 189
 FN_STDLIB_DV_SET_I32       = 190
 FN_STDLIB_STR_CP_ARR       = 191
-FN_LEX                     = 192
-FN_PARSE_EXPR              = 193
-FN_PARSE_STMT              = 194
-FN_VM_EXEC                 = 195
-FN_EVAL                    = 196
+FN_STDLIB_TA_TOREV         = 192
+FN_STDLIB_TA_TOSORT        = 193
+FN_STDLIB_TA_WITH          = 194
+FN_STDLIB_TA_TO_HEX        = 195
+FN_STDLIB_TA_FROM_HEX      = 196
+FN_LEAF_MATH_F16ROUND      = 197
+FN_STDLIB_DV_GET_F64       = 198
+FN_STDLIB_DV_SET_F64       = 199
+FN_STDLIB_DV_GET_U16       = 200
+FN_STDLIB_DV_SET_U16       = 201
+FN_STDLIB_OBJ_GET_OWN_SYMS = 202
+FN_LEX                     = 203
+FN_PARSE_EXPR              = 204
+FN_PARSE_STMT              = 205
+FN_VM_EXEC                 = 206
+FN_EVAL                    = 207
 
 

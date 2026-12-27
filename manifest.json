@@ -2,11 +2,11 @@
   "schema": "zerolang-manifest-v2",
   "target": "wasm32-core",
   "abi": "zerolang-wasm32-leaf-v1",
-  "bundle_digest": "sha256:bb69602394823a7445df9bebe3371cd1ce7ac48c9e85e18e9f867a0e7354561a",
+  "bundle_digest": "sha256:35c831fe1a2cce0809221d3baba7ed31e9f0f3068cb853b3317d19b02fc69937",
   "mt_worker_digest": "sha256:968e3b928925c71ed25fab75b8f5b2a7ad6da449d4bb960d25cae1162ae5079d",
-  "tests_digest": "sha256:c9b96e6e1513b8043501a88ab12902e3df801402cf19faf40afcf814e1dda38e",
+  "tests_digest": "sha256:d17a446f1b97e868718c156499a863cda900888faf317a916115841d6d696410",
   "intent_digest": "sha256:69400bec5be3ec0e6a89384f02fe964224d0ab02155f89d514e08770bcef725e",
-  "project_digest": "sha256:17e125c5ba5fd48f99cc761ee7d8c8c4cc0e597d2c547b4d024d5b8023c10ee4",
+  "project_digest": "sha256:d1571bbb8261a41cec6f4405a6dd789dcec4242bd72ef7156498e9fad4b4e5b0",
   "verified_leaves": [
     {
       "name": "leaf_is_ws",
@@ -162,6 +162,11 @@
       "name": "leaf_clamp_i32",
       "bytes": 26,
       "sha256": "sha256:a8b8921926b23110131a2bbbb205383090f4b3d7e7c175d14aa7b7b0db434a8d"
+    },
+    {
+      "name": "leaf_math_f16round",
+      "bytes": 250,
+      "sha256": "sha256:b6b4d989bb040ad50d82b72358c66efe64e15f7da7fb63677c141731cdda2475"
     }
   ],
   "proved_leaves": [

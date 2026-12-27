@@ -384,6 +384,9 @@
     { "expr": "await Promise.any([Promise.resolve(42), 99])", "expect": 42 },
     { "expr": "let a = new Int32Array(4); a.set([30, 10, 40, 20]); a.sort(); a.join(\",\") === \"10,20,30,40\" && a.includes(30) && !a.includes(99)", "expect": true },
     { "expr": "let a = new Int32Array(5); a.set([1, 2, 3, 4, 5]); a.copyWithin(0, 3, 5); a.join(\",\")", "expect": "4,5,3,4,5" },
-    { "expr": "let buf = new ArrayBuffer(8); let dv = new DataView(buf); dv.setInt32(0, 0x12345678, false); dv.setInt32(4, 42, true); dv.getInt32(0, false) === 0x12345678 && dv.getInt32(4, true) === 42", "expect": true }
+    { "expr": "let buf = new ArrayBuffer(8); let dv = new DataView(buf); dv.setInt32(0, 0x12345678, false); dv.setInt32(4, 42, true); dv.getInt32(0, false) === 0x12345678 && dv.getInt32(4, true) === 42", "expect": true },
+    { "expr": "let a = new Int32Array(3); a.set([30, 10, 20]); a.toReversed().join(\",\") === \"20,10,30\" && a.toSorted().join(\",\") === \"10,20,30\" && a.with(1, 99).join(\",\") === \"30,99,20\" && a[1] === 10", "expect": true },
+    { "expr": "let u = Uint8Array.fromHex(\"deadbeef\"); u.length === 4 && u[0] === 222 && u.toHex() === \"deadbeef\"", "expect": true },
+    { "expr": "let buf = new ArrayBuffer(8); let dv = new DataView(buf); dv.setFloat64(0, 3.14159265, false); Math.abs(dv.getFloat64(0, false) - 3.14159265) < 1e-8", "expect": true }
   ]
 }
