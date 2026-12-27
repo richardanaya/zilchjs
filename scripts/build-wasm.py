@@ -389,7 +389,7 @@ def main():
     for _, _, tidx in funcs:
         func_sec.extend(uleb(tidx))
 
-    mem_sec = b"\x01\x01\x07\x80\x01"  # 6..128 pages (384 KB initial, grows dynamically up to 8 MB)
+    mem_sec = b"\x01\x01\x08\x80\x01"  # 6..128 pages (384 KB initial, grows dynamically up to 8 MB)
 
     exports = [
         (b"memory",     0x02, 0),
@@ -437,7 +437,7 @@ def main():
         wf.write(wasm)
 
     # Also emit build/js_vm_shared.wasm (imported shared memory 0x03 + atomic gc_mark)
-    imp_sec = b"\x01\x03env\x06memory\x02\x03\x07\x80\x01"
+    imp_sec = b"\x01\x03env\x06memory\x02\x03\x08\x80\x01"
     shared_exp = bytearray(uleb(3))
     for name, kind, idx in [(b"lex", 0x00, FN_LEX), (b"eval", 0x00, FN_EVAL), (b"gc_mark", 0x00, FN_GC_MARK)]:
         shared_exp.extend(uleb(len(name)) + name + bytes([kind]) + uleb(idx))

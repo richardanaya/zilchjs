@@ -2,7 +2,7 @@
   "schema": "zerolang-manifest-v2",
   "target": "wasm32-core",
   "abi": "zerolang-wasm32-leaf-v1",
-  "bundle_digest": "sha256:2ed99675c15e9b1ff1f55475262af1253ea2a7ed9a124f4939a72cde1b86535c",
+  "bundle_digest": "sha256:87d6a4cbbcfefdda7dbcdf7ca1984263e14bf83aa7796918099ae501d748efe1",
   "mt_worker_digest": "sha256:968e3b928925c71ed25fab75b8f5b2a7ad6da449d4bb960d25cae1162ae5079d",
   "tests_digest": "sha256:6ff9167a9c52c127a45de1771203b25e41cc3931c28864066b16ddedf4b01e25",
   "intent_digest": "sha256:69400bec5be3ec0e6a89384f02fe964224d0ab02155f89d514e08770bcef725e",

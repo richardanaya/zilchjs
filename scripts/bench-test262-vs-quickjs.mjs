@@ -85,10 +85,10 @@ const zPassedIdx = [];
 const t0 = performance.now();
 for (let i = 0; i < tests.length; i++) {
   const b = tests[i].bytes;
-  if (b.length >= 12000) continue;
-  u8.set(b, 0);
+  if (b.length >= 65000) continue;
+  u8.set(b, 0x70000);
   try {
-    const rc = jsEval(0, b.length);
+    const rc = jsEval(0x70000, b.length);
     const tag = dv.getInt32(0xFF00, true);
     const val = dv.getFloat64(0xFF08, true);
     if (rc === 0 && tag === 2 && val !== 0) {
