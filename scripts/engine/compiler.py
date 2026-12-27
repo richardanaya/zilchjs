@@ -235,8 +235,12 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(CIDX).i32_const(114).i32_eq().if_()  # round -> 5
     emit_u8_const(5)
     f.else_()
+    f.local_get(CIDX).i32_const(115).i32_eq()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(1).i32_add().i32_load8_u().i32_const(105).i32_eq().i32_and().if_()  # sign -> 6
+    emit_u8_const(6)
+    f.else_()
     emit_u8_const(3)  # sqrt -> 3
-    f.end().end().end().end().end()
+    f.end().end().end().end().end().end()
     f.end()
     f.br(2)
     f.end()
@@ -1016,6 +1020,28 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
     emit_u8_const(OP_STR_REPEAT)
+    f.br(2)
+    f.end()
+
+    # .charAt(i) (len=6,'c'=99, 2nd='h'=104) -> str.slice(i, i+1) via OP_STR_SLICE!
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq()
+    f.i32_const(SYM_LEN_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(6).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_load8_u().i32_const(99).i32_eq().i32_and()
+    f.i32_const(SYM_OFF_BASE).local_get(SYM).i32_const(2).i32_shl().i32_add().i32_load().i32_const(1).i32_add().i32_load8_u().i32_const(104).i32_eq().i32_and().if_()
+    advance()
+    f.i32_const(1).call(FN_PARSE_EXPR).if_().i32_const(-2).ret().end()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_RPAREN).i32_ne().if_().i32_const(-2).ret().end()
+    advance()
+    emit_u8_const(OP_DUP)
+    f.i32_const(ST_CONST_COUNT).i32_load().local_set(CIDX)
+    f.i32_const(CONST_BASE).local_get(CIDX).i32_const(3).i32_shl().i32_add().f64_const(1.0).f64_store()
+    f.i32_const(ST_CONST_COUNT).local_get(CIDX).i32_const(1).i32_add().i32_store()
+    emit_u8_const(OP_PUSH_NUM)
+    emit_u8(lambda: f.local_get(CIDX).i32_const(0xFF).i32_and())
+    emit_u8(lambda: f.local_get(CIDX).i32_const(8).i32_shr_u().i32_const(0xFF).i32_and())
+    emit_u8_const(OP_ADD)
+    emit_u8_const(OP_STR_SLICE)
     f.br(2)
     f.end()
 

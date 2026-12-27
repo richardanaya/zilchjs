@@ -1039,8 +1039,11 @@ def build_vm_exec() -> WasmFunc:
     f.local_get(IDX).i32_const(5).i32_eq().if_(F64)
     f.local_get(VA).f64_const(0.5).f64_add().f64_floor()
     f.else_()
+    f.local_get(IDX).i32_const(6).i32_eq().if_(F64)
+    f.local_get(VA).f64_const(0.0).f64_gt().if_(F64).f64_const(1.0).else_().local_get(VA).f64_const(0.0).f64_lt().if_(F64).f64_const(-1.0).else_().f64_const(0.0).end().end()
+    f.else_()
     f.local_get(VA).f64_sqrt()
-    f.end().end().end().end().end()
+    f.end().end().end().end().end().end()
     f.f64_store()
     br_dispatch(64)
 

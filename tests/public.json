@@ -216,6 +216,8 @@
     { "expr": "let a = [42, 10, 20]; let first = a.shift(); first === 42 && a.length === 2 && a[0] === 10;", "expect": true },
     { "expr": "\"ab\".repeat(3)", "expect": "ababab" },
     { "expr": "let a = 10, b = 32; let o = { a, b, }; o.a + o.b;", "expect": 42 },
-    { "expr": "let base = { x: 10 }; let ext = { ...base, y: 32 }; ext.x + ext.y;", "expect": 42 }
+    { "expr": "let base = { x: 10 }; let ext = { ...base, y: 32 }; ext.x + ext.y;", "expect": 42 },
+    { "expr": "Math.sign(-5) + Math.sign(0) + Math.sign(9)", "expect": 0 },
+    { "expr": "\"zero\".charAt(2)", "expect": "r" }
   ]
 }
