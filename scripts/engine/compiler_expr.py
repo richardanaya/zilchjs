@@ -3,6 +3,7 @@ from .layout import *
 from .compiler_obj_lit import emit_parse_obj_accessor, emit_parse_obj_computed, emit_parse_obj_method
 from .expr_wellknown_sym import emit_parse_symbol_dot
 from .expr_error_instanceof import emit_expr_error_instanceof
+from .expr_wrapper_calls import emit_expr_new_wrapper
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec
@@ -1257,11 +1258,14 @@ def build_parse_expr() -> WasmFunc:
     f.local_get(OP).i32_const(10).i32_eq().local_get(BC).i32_load8_u().i32_const(73).i32_eq().i32_and().if_()
     f.i32_const(2).local_set(CIDX)  # Int32Array
     f.end()
-    # new Number(x) / new String(x) / new Boolean(x) / new Date(ms) / new Object() / new Array()
-    f.local_get(OP).i32_const(6).i32_eq().local_get(BC).i32_load8_u().i32_const(78).i32_eq().i32_and()
-    f.local_get(OP).i32_const(4).i32_eq().local_get(BC).i32_load8_u().i32_const(68).i32_eq().i32_and().i32_or()
-    f.local_get(OP).i32_const(6).i32_eq().local_get(BC).i32_load8_u().i32_const(83).i32_eq().i32_and().i32_or()
-    f.local_get(OP).i32_const(7).i32_eq().local_get(BC).i32_load8_u().i32_const(66).i32_eq().i32_and().i32_or().if_()
+    # new Object / new Number / new Boolean / new String -> boxed wrapper object with valueOf/toString
+    emit_expr_new_wrapper(
+        f,
+        dict(MINP=MINP, TK=TK, CUR=CUR, PREC=PREC, OP=OP, P1=P1, P2=P2, BC=BC, CIDX=CIDX, SYM=SYM),
+        emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance,
+    )
+    # new Date(ms)
+    f.local_get(OP).i32_const(4).i32_eq().local_get(BC).i32_load8_u().i32_const(68).i32_eq().i32_and().if_()
     f.local_get(BC).i32_load8_u().local_set(SYM)
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()

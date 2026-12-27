@@ -36,6 +36,7 @@ function runExpr(expr) {
     case 1: return null;
     case 2: return val !== 0;
     case 3: return val;
+    case 11: return val;
     case 4: {
       const id = val | 0;
       const off = dv.getUint32(0x10000 + id * 4, true);

@@ -43,6 +43,8 @@ from .layout import (
     ST_BC_LEN,
     ST_FN_COUNT,
     FN_ARGC_BASE,
+    STR_OFF_BASE,
+    STR_DATA_BASE,
     TOPRIM_SCRATCH,
     OP_PUSH_UNDEF,
     OP_PUSH_NULL,
@@ -79,11 +81,18 @@ _STR_ID_FUNCTION = 10
 
 
 def _intern_ascii(f: WasmFunc, name: str, dst_local: int):
-    """Intern a short ASCII identifier via TOPRIM_SCRATCH + FN_INTERN_IDENT into `dst_local`."""
+    """Intern a short ASCII identifier permanently via STR_DATA_BASE + FN_INTERN_IDENT.
+
+    Copies the bytes into the permanent string pool via FN_STR_ALLOC first so
+    SYM_OFF_BASE never aliases the reusable TOPRIM_SCRATCH buffer.
+    """
     raw = name.encode("ascii")
     for idx, ch in enumerate(raw):
         f.i32_const(TOPRIM_SCRATCH + idx).i32_const(ch).i32_store8()
-    f.i32_const(TOPRIM_SCRATCH).i32_const(len(raw)).call(FN_INTERN_IDENT).local_set(dst_local)
+    f.i32_const(TOPRIM_SCRATCH).i32_const(len(raw)).call(FN_STR_ALLOC).local_set(dst_local)
+    f.i32_const(STR_OFF_BASE).local_get(dst_local).i32_const(2).i32_shl().i32_add().i32_load()
+    f.i32_const(STR_DATA_BASE).i32_add()
+    f.i32_const(len(raw)).call(FN_INTERN_IDENT).local_set(dst_local)
 
 
 def _emit_u16_const(emit_u8_const, val: int):
@@ -193,6 +202,20 @@ def emit_expr_new_wrapper(
     `valueOf`, and `toString`, and branches out of the `new` handler (`br 2`).
     """
     TK, BC, SYM, OP, CIDX = C["TK"], C["BC"], C["SYM"], C["OP"], C["CIDX"]
+
+    # new Object() / new Object(x) / new Object
+    _match_ident_lit(f, BC, OP, "Object")
+    f.if_()
+    peek_tk()
+    f.local_get(TK).i32_const(TK_LPAREN).i32_eq().if_()
+    emit_expr_object_call(
+        f, C, emit_u8, emit_u8_const, emit_u16_placeholder, patch_u16, peek_tk, advance
+    )
+    f.else_()
+    emit_u8_const(OP_NEW_OBJ)
+    f.end()
+    f.br(2)
+    f.end()
 
     _match_ident_lit(f, BC, OP, "Number")
     _match_ident_lit(f, BC, OP, "Boolean")

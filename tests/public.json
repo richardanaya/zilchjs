@@ -196,7 +196,7 @@
     { "expr": "let y = 0; try { y = 40; } finally { y += 2; } y;", "expect": 42 },
     { "expr": "new Number(40) + 2", "expect": 42 },
     { "expr": "new String(\"hi\") + \"!\"", "expect": "hi!" },
-    { "expr": "typeof new Object() === \"object\" && new Boolean(1) === true", "expect": true },
+    { "expr": "typeof new Object() === \"object\" && typeof new Boolean(1) === \"object\" && new Boolean(1).valueOf() === true", "expect": true },
     { "expr": ".5 + .25 + .25e1", "expect": 3.25 },
     { "expr": "function sum(a, ...rest) { return a + rest.reduce((x, y) => x + y, 0); } sum(10, 12, 20);", "expect": 42 },
     { "expr": "[1, 2, 3].reverse().join(\",\")", "expect": "3,2,1" },
