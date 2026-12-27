@@ -18,10 +18,11 @@ const NUM_WORKERS = 4;
 
 if (!isMainThread) {
   const { wasmBytes, payloadSab, offsets, lengths, ctrlSab, totalTests } = workerData;
-  const { instance } = await WebAssembly.instantiate(wasmBytes);
-  const { memory, eval: jsEval } = instance.exports;
-  const u8 = new Uint8Array(memory.buffer);
-  const dv = new DataView(memory.buffer);
+  const wasmMod = new WebAssembly.Module(wasmBytes);
+  let instance = new WebAssembly.Instance(wasmMod);
+  let { memory, eval: jsEval } = instance.exports;
+  let u8 = new Uint8Array(memory.buffer);
+  let dv = new DataView(memory.buffer);
   const payload = new Uint8Array(payloadSab);
   const nextIdx = new Int32Array(ctrlSab, 0, 1);
 
@@ -44,6 +45,10 @@ if (!isMainThread) {
         }
       } catch {
         traps++;
+        instance = new WebAssembly.Instance(wasmMod);
+        ({ memory, eval: jsEval } = instance.exports);
+        u8 = new Uint8Array(memory.buffer);
+        dv = new DataView(memory.buffer);
       }
     }
     return { pass, traps };
@@ -133,10 +138,11 @@ function isNaN(x) { return x !== x; }
   const nextIdx = new Int32Array(ctrlSab, 0, 1);
 
   // 1. Single-threaded baseline
-  const { instance: stInstance } = await WebAssembly.instantiate(wasmBytes);
-  const { memory: stMemory, eval: stEval } = stInstance.exports;
-  const stU8 = new Uint8Array(stMemory.buffer);
-  const stDv = new DataView(stMemory.buffer);
+  const stMod = new WebAssembly.Module(wasmBytes);
+  let stInstance = new WebAssembly.Instance(stMod);
+  let { memory: stMemory, eval: stEval } = stInstance.exports;
+  let stU8 = new Uint8Array(stMemory.buffer);
+  let stDv = new DataView(stMemory.buffer);
 
   function runSingleThreaded() {
     let pass = 0;
@@ -155,6 +161,10 @@ function isNaN(x) { return x !== x; }
         }
       } catch {
         traps++;
+        stInstance = new WebAssembly.Instance(stMod);
+        ({ memory: stMemory, eval: stEval } = stInstance.exports);
+        stU8 = new Uint8Array(stMemory.buffer);
+        stDv = new DataView(stMemory.buffer);
       }
     }
     const ms = performance.now() - t0;

@@ -1,7 +1,6 @@
 from .wasm_emit import WasmFunc, I32, F64
 from .layout import *
-from .expr_obj_lit_ext import emit_parse_obj_accessor
-from .expr_obj_computed import emit_parse_obj_computed, emit_parse_obj_method
+from .compiler_obj_lit import emit_parse_obj_accessor, emit_parse_obj_computed, emit_parse_obj_method
 
 def build_parse_expr() -> WasmFunc:
     # params: 0=min_prec

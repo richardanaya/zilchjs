@@ -73,24 +73,21 @@ from engine.stdlib_object import (
     build_stdlib_obj_prevent_ext, build_stdlib_obj_is_ext,
     build_stdlib_reflect_own_keys, build_stdlib_reflect_has,
     build_stdlib_obj_def_prop, build_stdlib_obj_get_desc, build_stdlib_is_proto_of,
+    build_stdlib_obj_def_props, build_stdlib_obj_get_descs,
+    build_stdlib_acc_new, build_stdlib_find_prim_method,
 )
-from engine.stdlib_obj_extra import build_stdlib_obj_def_props, build_stdlib_obj_get_descs
 from engine.stdlib_fn_bind import build_stdlib_fn_bind, build_stdlib_fn_bind_prep
 from engine.stdlib_proxy import build_proxy_new, build_proxy_find_trap, build_proxy_sym_to_str
-from engine.stdlib_accessor import build_stdlib_acc_new
-from engine.stdlib_regex_ext import (
+from engine.stdlib_regex import (
     build_leaf_ascii_lower, build_stdlib_regex_match_here_flags,
     build_stdlib_regex_alt_search, build_stdlib_regex_alt_test,
+    build_stdlib_regex_parse_flags, build_stdlib_regex_set_flags, build_stdlib_regex_split_flags,
 )
-from engine.stdlib_number_ext import build_stdlib_num_to_precision
-from engine.stdlib_toprimitive import build_stdlib_find_prim_method
+from engine.stdlib_string import build_stdlib_num_to_precision
 from engine.stdlib_generator import (
     build_gen_new, build_gen_result, build_gen_save, build_gen_restore,
 )
 from engine.stdlib_eval import build_stdlib_eval_compile
-from engine.regex_flags_wire import (
-    build_stdlib_regex_parse_flags, build_stdlib_regex_set_flags, build_stdlib_regex_split_flags,
-)
 from engine.lexer import build_lex
 from engine.compiler_expr import build_parse_expr
 from engine.compiler_stmt import build_parse_stmt

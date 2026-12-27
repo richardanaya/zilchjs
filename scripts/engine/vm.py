@@ -4,15 +4,13 @@ from .stdlib_proxy import (
     emit_vm_new_proxy, emit_vm_proxy_get, emit_vm_proxy_set,
     emit_vm_proxy_has, emit_vm_proxy_delete,
 )
-from .stdlib_accessor import emit_vm_acc_get, emit_vm_acc_set
-from .stdlib_toprimitive import emit_vm_prim_call
-from .expr_obj_lit_ext import emit_vm_init_acc
+from .stdlib_object import emit_vm_acc_get, emit_vm_acc_set, emit_vm_prim_call
+from .compiler_obj_lit import emit_vm_init_acc, emit_vm_init_prop_dyn
 from .stdlib_generator import (
     emit_vm_gen_call_intercept, emit_vm_gen_next,
     emit_vm_yield, emit_vm_gen_ret, emit_vm_for_of_gen,
 )
 from .stdlib_eval import emit_vm_eval
-from .expr_obj_computed import emit_vm_init_prop_dyn
 from .stmt_finally import (
     emit_vm_fin_init, emit_vm_throw_fin_hook, emit_vm_ret_fin_hook,
     emit_vm_op_fin_push, emit_vm_op_fin_enter, emit_vm_op_fin_end,

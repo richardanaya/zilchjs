@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 from engine.wasm_emit import uleb, I32, F64
 from engine.leaves_pure import (
@@ -17,6 +18,7 @@ from engine.leaves_pure import (
     build_leaf_u16_decode, build_leaf_align8, build_leaf_pages_for_bytes,
     build_leaf_hex_val, build_leaf_in_range, build_leaf_is_regex_quant,
     build_leaf_bit_word_off, build_leaf_bit_mask,
+    build_leaf_regex_flag_bit, build_leaf_clamp_i32,
 )
 from engine.stdlib_math import (
     build_leaf_math_clz32, build_leaf_math_imul, build_leaf_math_fround,
@@ -25,7 +27,7 @@ from engine.stdlib_math import (
 )
 from engine.stdlib_string import build_leaf_num_is_int, build_leaf_num_is_safe_int
 from engine.stdlib_date import build_stdlib_date_utc
-from engine.stdlib_regex_ext import build_leaf_ascii_lower
+from engine.stdlib_regex import build_leaf_ascii_lower
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERO = "/home/wizard/.zerolang/bin/zero"
@@ -88,6 +90,8 @@ def main():
         ("leaf_num_is_safe",      build_leaf_num_is_safe_int()),
         ("stdlib_date_utc",       build_stdlib_date_utc()),
         ("leaf_ascii_lower",      build_leaf_ascii_lower()),
+        ("leaf_regex_flag_bit",   build_leaf_regex_flag_bit()),
+        ("leaf_clamp_i32",        build_leaf_clamp_i32()),
     ]
 
     verified = []
@@ -96,18 +100,18 @@ def main():
     prove_failed = []
     spec_dir = os.path.join(ROOT, "specs")
     with tempfile.TemporaryDirectory() as td:
-        for name, fn in leaves:
+        def check_one(item):
+            name, fn = item
             wasm = pack_single_leaf(name, fn)
             p = os.path.join(td, f"{name}.wasm")
             with open(p, "wb") as f:
                 f.write(wasm)
             res = subprocess.run([ZERO, "verify-wasm-leaf", "--wasm", p], capture_output=True, text=True)
             data = json.loads(res.stdout)
-            if data.get("ok"):
-                verified.append({"name": name, "bytes": len(fn.encode_body()), "sha256": data["leaf"]["sha256"]})
-            else:
-                failed.append({"name": name, "code": data.get("code"), "message": data.get("message")})
+            v_ok = {"name": name, "bytes": len(fn.encode_body()), "sha256": data["leaf"]["sha256"]} if data.get("ok") else None
+            v_err = None if data.get("ok") else {"name": name, "code": data.get("code"), "message": data.get("message")}
 
+            p_ok, p_err = None, None
             spec_path = os.path.join(spec_dir, f"{name}.spec.json")
             if os.path.exists(spec_path):
                 hp = os.path.join(td, f"{name}.hex")
@@ -119,15 +123,23 @@ def main():
                 )
                 pdata = json.loads(pres.stdout) if pres.stdout.strip().startswith("{") else {"ok": False, "message": pres.stderr.strip()}
                 if pdata.get("ok") and pdata.get("verdict") == "PROVED":
-                    proved.append({
+                    p_ok = {
                         "name": name,
                         "solver": pdata.get("solver"),
                         "spec_sha256": pdata.get("spec_sha256"),
                         "vc_set_sha256": pdata.get("vc_set_sha256"),
                         "seal": pdata.get("seal"),
-                    })
+                    }
                 else:
-                    prove_failed.append({"name": name, "code": pdata.get("code"), "message": pdata.get("message")})
+                    p_err = {"name": name, "code": pdata.get("code"), "message": pdata.get("message")}
+            return v_ok, v_err, p_ok, p_err
+
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+            for v_ok, v_err, p_ok, p_err in ex.map(check_one, leaves):
+                if v_ok: verified.append(v_ok)
+                if v_err: failed.append(v_err)
+                if p_ok: proved.append(p_ok)
+                if p_err: prove_failed.append(p_err)
 
     print(f"zero verify-wasm-leaf: {len(verified)}/{len(leaves)} leaves verified")
     for f in failed:

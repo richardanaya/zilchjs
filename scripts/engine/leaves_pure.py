@@ -136,3 +136,37 @@ def build_leaf_bit_mask() -> WasmFunc:
     f = WasmFunc([I32], [I32], [])
     f.i32_const(1).local_get(0).i32_const(31).i32_and().i32_shl()
     return f
+
+
+def build_leaf_regex_flag_bit() -> WasmFunc:
+    """leaf_regex_flag_bit(ch: i32) -> i32: 'i'->1, 'g'->2, 'm'->4, 's'->8, else 0."""
+    f = WasmFunc([I32], [I32], [])
+    f.local_get(0).i32_const(105).i32_eq().if_(I32)
+    f.i32_const(1)
+    f.else_()
+    f.local_get(0).i32_const(103).i32_eq().if_(I32)
+    f.i32_const(2)
+    f.else_()
+    f.local_get(0).i32_const(109).i32_eq().if_(I32)
+    f.i32_const(4)
+    f.else_()
+    f.local_get(0).i32_const(115).i32_eq().if_(I32)
+    f.i32_const(8)
+    f.else_()
+    f.i32_const(0)
+    f.end().end().end().end()
+    return f
+
+
+def build_leaf_clamp_i32() -> WasmFunc:
+    """leaf_clamp_i32(x: i32, lo: i32, hi: i32) -> i32: clamps x to [lo, hi] (unsigned)."""
+    f = WasmFunc([I32, I32, I32], [I32], [])
+    f.local_get(0).local_get(1).i32_lt_u().if_(I32)
+    f.local_get(1)
+    f.else_()
+    f.local_get(0).local_get(2).i32_gt_u().if_(I32)
+    f.local_get(2)
+    f.else_()
+    f.local_get(0)
+    f.end().end()
+    return f
