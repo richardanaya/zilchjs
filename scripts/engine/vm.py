@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 115  # opcodes 0..114
+    NUM_OPS = 116  # opcodes 0..115
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1791,6 +1791,17 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_ARR).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(114)
+
+    # 115: OP_OBJ_CREATE (proto -> new obj with prototype = proto or -1 if null)
+    f.end()
+    pop_a()
+    f.local_get(TA).i32_const(TAG_OBJ).i32_eq().if_(I32)
+    f.local_get(VA).i32_trunc_f64_s()
+    f.else_()
+    f.i32_const(-1)
+    f.end().call(FN_LEAF_ALLOC_OBJ).local_set(IDX)
+    push_val(lambda: f.i32_const(TAG_OBJ), lambda: f.local_get(IDX).f64_convert_i32_s())
+    br_dispatch(115)
 
     # $default (unknown opcode)
     f.end()

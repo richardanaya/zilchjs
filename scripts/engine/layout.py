@@ -288,6 +288,7 @@ OP_USHR        = 111 # a >>> b
 OP_POW         = 112 # a ** b
 OP_JMP_NNULL   = 113 # + u16 target: if top is not null/undef, jump (keeping top); else pop
 OP_ARR_CONCAT  = 114 # (a, b) -> new array concatenating a and b
+OP_OBJ_CREATE  = 115 # (proto) -> new obj with OBJ_PROTO_BASE = proto (or -1 if null)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
