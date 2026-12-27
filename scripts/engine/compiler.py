@@ -584,8 +584,12 @@ def build_parse_expr() -> WasmFunc:
     f.br(2)
     f.end()
 
-    # new Error(msg) (len=5,'E'=69) -> OP_NEW_OBJ
-    f.local_get(OP).i32_const(5).i32_eq().local_get(BC).i32_load8_u().i32_const(69).i32_eq().i32_and().if_()
+    # new Error(msg) / ReferenceError / TypeError / RangeError / SyntaxError -> OP_NEW_OBJ
+    f.local_get(OP).i32_const(5).i32_eq().local_get(BC).i32_load8_u().i32_const(69).i32_eq().i32_and()
+    f.local_get(OP).i32_const(14).i32_eq().local_get(BC).i32_load8_u().i32_const(82).i32_eq().i32_and().i32_or()
+    f.local_get(OP).i32_const(9).i32_eq().local_get(BC).i32_load8_u().i32_const(84).i32_eq().i32_and().i32_or()
+    f.local_get(OP).i32_const(10).i32_eq().local_get(BC).i32_load8_u().i32_const(82).i32_eq().i32_and().i32_or()
+    f.local_get(OP).i32_const(11).i32_eq().local_get(BC).i32_load8_u().i32_const(83).i32_eq().i32_and().i32_or().if_()
     peek_tk()
     f.local_get(TK).i32_const(TK_LPAREN).i32_ne().if_().i32_const(-2).ret().end()
     advance()
