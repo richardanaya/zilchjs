@@ -422,6 +422,13 @@ OP_PROM_RACE   = 189 # (arr) -> Promise resolving to first element
 OP_DATE_UTCSTR = 190 # (ms) -> "DDD, DD MMM YYYY HH:MM:SS GMT" via stdlib_date_utcstr
 OP_SYM_FOR     = 191 # (key_str) -> global Symbol via stdlib_sym_for
 OP_SYM_KEY_FOR = 192 # (sym) -> key string or undefined via stdlib_sym_key_for
+OP_DATE_STR    = 193 # + u8 is_time (0=toDateString, 1=toTimeString)
+OP_REGEX_ESCAPE = 194 # (str) -> escaped str via RegExp.escape
+OP_MATH_SUM_PRECISE = 195 # (arr) -> f64 via Math.sumPrecise
+OP_REFLECT_GET = 196 # (obj, key_str) -> val
+OP_REFLECT_SET = 197 # (obj, key_str, val) -> bool
+OP_REFLECT_DEL = 198 # (obj, key_str) -> bool
+OP_BIGINT_ASN  = 199 # + u8 is_unsigned: (bits, val) -> TAG_BIGINT
 
 # Function indices
 FN_LEAF_IS_WS           = 0
@@ -591,10 +598,22 @@ FN_STDLIB_TA_REVERSE       = 162
 FN_STDLIB_TA_INDEXOF       = 163
 FN_STDLIB_SYM_FOR          = 164
 FN_STDLIB_SYM_KEY_FOR      = 165
-FN_LEX                     = 166
-FN_PARSE_EXPR              = 167
-FN_PARSE_STMT              = 168
-FN_VM_EXEC                 = 169
-FN_EVAL                    = 170
+FN_STDLIB_MAP_HAS          = 166
+FN_STDLIB_MAP_CLEAR        = 167
+FN_STDLIB_REGEX_FLAGS_STR  = 168
+FN_STDLIB_DATE_DATESTR     = 169
+FN_STDLIB_DATE_TIMESTR     = 170
+FN_STDLIB_TA_JOIN          = 171
+FN_STDLIB_REGEX_ESCAPE     = 172
+FN_STDLIB_MATH_SUM_PRECISE = 173
+FN_STDLIB_REFLECT_GET      = 174
+FN_STDLIB_REFLECT_SET      = 175
+FN_STDLIB_REFLECT_DEL      = 176
+FN_STDLIB_BIGINT_ASN       = 177
+FN_LEX                     = 178
+FN_PARSE_EXPR              = 179
+FN_PARSE_STMT              = 180
+FN_VM_EXEC                 = 181
+FN_EVAL                    = 182
 
 
