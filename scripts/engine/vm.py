@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 124  # opcodes 0..123
+    NUM_OPS = 125  # opcodes 0..124
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1968,6 +1968,28 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_BOOL).i32_store8()
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(123)
+
+    # 124: OP_AT (arr/str, idx -> elem or 1-char str, supports negative idx)
+    f.end()
+    pop_a()  # VA = idx
+    f.local_get(VA).i32_trunc_f64_s().local_set(K)
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_load8_u().i32_const(TAG_ARR).i32_eq().if_()
+    f.i32_const(ARR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.local_get(K).i32_const(0).i32_lt_s().if_().local_get(K).local_get(TB).i32_add().local_set(K).end()
+    f.i32_const(ARR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_get(K).i32_add().local_set(PSYM)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(ARR_ETAG_BASE).local_get(PSYM).i32_add().i32_load8_u().i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().i32_const(ARR_EVAL_BASE).local_get(PSYM).i32_const(3).i32_shl().i32_add().f64_load().f64_store()
+    f.else_()
+    f.i32_const(STR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().local_set(TB)
+    f.local_get(K).i32_const(0).i32_lt_s().if_().local_get(K).local_get(TB).i32_add().local_set(K).end()
+    f.i32_const(STR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_get(K).i32_add()
+    f.i32_const(1).call(FN_STR_ALLOC).local_set(IDX)
+    f.i32_const(TAG_STACK_BASE).local_get(RESI).i32_add().i32_const(TAG_STR).i32_store8()
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
+    f.end()
+    br_dispatch(124)
 
     # $default (unknown opcode)
     f.end()

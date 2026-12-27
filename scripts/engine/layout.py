@@ -298,6 +298,7 @@ OP_FROM_CCODE  = 120 # (code) -> 1-char string from char code
 OP_ARR_FILL    = 121 # (arr, val) -> fills all elements of arr with val, returns arr
 OP_OBJ_IS      = 122 # (a, b) -> SameValue (Object.is(NaN, NaN) === true)
 OP_HAS_OWN     = 123 # (obj, key_str) -> bool (own prop check)
+OP_AT          = 124 # (arr/str, idx) -> elem or 1-char str (supports negative idx)
 
 # Function indices
 FN_LEAF_IS_WS           = 0
