@@ -2707,6 +2707,21 @@ def build_eval() -> WasmFunc:
     f.i32_const(-1).ret()
     f.end()
 
+    # Global `var` hoisting pass: pre-initialize every `var <ident>` to TAG_UNDEF (not TAG_TDZ)
+    f.i32_const(0).local_set(I)
+    f.block().loop()
+    f.i32_const(TOK_KIND_BASE).local_get(I).i32_add().i32_load8_u().local_tee(RC)
+    f.i32_const(TK_EOF).i32_eq().br_if(1)
+    f.local_get(RC).i32_const(TK_VAR).i32_eq()
+    f.i32_const(TOK_KIND_BASE).local_get(I).i32_const(1).i32_add().i32_add().i32_load8_u().i32_const(TK_IDENT).i32_eq().i32_and().if_()
+    f.i32_const(TOK_AUX_BASE).local_get(I).i32_const(1).i32_add().i32_const(2).i32_shl().i32_add().i32_load().local_set(RC)
+    f.i32_const(VAR_TAG_BASE).local_get(RC).i32_add().i32_const(TAG_UNDEF).i32_store8()
+    f.i32_const(VAR_VAL_BASE).local_get(RC).i32_const(3).i32_shl().i32_add().f64_const(0.0).f64_store()
+    f.end()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+
     # Parse statements until EOF
     f.block()
     f.loop()
