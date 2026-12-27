@@ -224,6 +224,8 @@
     { "expr": "[10, 20, 30].includes(20) && ![10, 20].includes(99)", "expect": true },
     { "expr": "let a = [1, 2]; let b = [4, 5]; [a, 3, b].flat().join(\",\")", "expect": "1,2,3,4,5" },
     { "expr": "isNaN(Number.NaN) && !isFinite(Number.POSITIVE_INFINITY) && Number.MAX_VALUE > 1e300", "expect": true },
-    { "expr": "let a = new Array(10, 20, 12); a[0] + a[1] + a[2];", "expect": 42 }
+    { "expr": "let a = new Array(10, 20, 12); a[0] + a[1] + a[2];", "expect": 42 },
+    { "expr": "0b1010_10 + 0o10 - 0x0_8", "expect": 42 },
+    { "expr": "1_000 + 2_000", "expect": 3000 }
   ]
 }
