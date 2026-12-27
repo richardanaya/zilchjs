@@ -254,6 +254,7 @@ OP_STR_SPLIT   = 90 # (str, sep_str) -> Array of substrings
 OP_JSON_PARSE  = 91 # (str) -> parses JSON primitive/string/array/number
 OP_ARR_SORT    = 92 # (arr) -> sorts numeric array in-place, returns arr
 OP_IN          = 93 # (key_str, obj) -> bool (key in obj via intern + leaf_proto_lookup)
+OP_OBJ_VALUES  = 94 # (obj) -> Array of property values
 
 # Function indices
 FN_LEAF_IS_WS           = 0
