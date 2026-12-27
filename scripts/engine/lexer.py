@@ -187,6 +187,67 @@ def build_lex() -> WasmFunc:
     f.br(1)
     f.end()
 
+    # Template literals `...${expr}...` -> desugared at lex time to "" + expr + ""!
+    f.local_get(C).i32_const(96).i32_eq().if_()
+    f.local_get(I).i32_const(1).i32_add().local_tee(I).local_set(TSTART)
+    f.block().loop()
+    f.local_get(I).local_get(END).i32_ge_s().if_().i32_const(-1).ret().end()
+    f.local_get(I).i32_load8_u().local_tee(C2).i32_const(96).i32_eq().br_if(1)
+    # Check '${'
+    f.local_get(C2).i32_const(36).i32_eq()
+    f.local_get(I).i32_const(1).i32_add().local_get(END).i32_lt_s().i32_and().if_()
+    f.local_get(I).i32_const(1).i32_add().i32_load8_u().i32_const(123).i32_eq().if_()
+    # Emit string chunk before '${'
+    f.local_get(TSTART).local_get(I).local_get(TSTART).i32_sub().call(FN_STR_ALLOC).local_set(SYMID)
+    emit_tok(TK_STR, aux_local=SYMID)
+    emit_tok(TK_PLUS)
+    emit_tok(TK_LPAREN)
+    f.local_get(I).i32_const(2).i32_add().local_set(I)
+    # Note: closing '}' will be handled by a simple scan? No, let's scan simple expr inside ${...}
+    # Even cleaner: save template mode in ST_SYM_COUNT? No, just handle '}' in main loop if in template!
+    # Wait: if we lex the inner ident/expr directly by finding matching '}' and recursively calling nothing,
+    # let's use a 1-byte flag at 0xFE60 (in_template): when '}' is hit and in_template==1, emit ')' '+' and resume template!
+    f.i32_const(0xFE60).i32_const(1).i32_store8()
+    f.br(5)  # continue main lex loop to lex inner expr!
+    f.end().end()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+    f.local_get(TSTART).local_get(I).local_get(TSTART).i32_sub().call(FN_STR_ALLOC).local_set(SYMID)
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    emit_tok(TK_STR, aux_local=SYMID)
+    f.br(1)
+    f.end()
+
+    # If '}' (125) and in_template (0xFE60 == 1): close interpolation and resume template literal!
+    f.local_get(C).i32_const(125).i32_eq().i32_const(0xFE60).i32_load8_u().i32_and().if_()
+    f.i32_const(0xFE60).i32_const(0).i32_store8()
+    emit_tok(TK_RPAREN)
+    emit_tok(TK_PLUS)
+    f.local_get(I).i32_const(1).i32_add().local_tee(I).local_set(TSTART)
+    f.block().loop()
+    f.local_get(I).local_get(END).i32_ge_s().if_().i32_const(-1).ret().end()
+    f.local_get(I).i32_load8_u().local_tee(C2).i32_const(96).i32_eq().br_if(1)
+    f.local_get(C2).i32_const(36).i32_eq()
+    f.local_get(I).i32_const(1).i32_add().local_get(END).i32_lt_s().i32_and().if_()
+    f.local_get(I).i32_const(1).i32_add().i32_load8_u().i32_const(123).i32_eq().if_()
+    f.local_get(TSTART).local_get(I).local_get(TSTART).i32_sub().call(FN_STR_ALLOC).local_set(SYMID)
+    emit_tok(TK_STR, aux_local=SYMID)
+    emit_tok(TK_PLUS)
+    emit_tok(TK_LPAREN)
+    f.local_get(I).i32_const(2).i32_add().local_set(I)
+    f.i32_const(0xFE60).i32_const(1).i32_store8()
+    f.br(5)
+    f.end().end()
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    f.br(0)
+    f.end().end()
+    f.local_get(TSTART).local_get(I).local_get(TSTART).i32_sub().call(FN_STR_ALLOC).local_set(SYMID)
+    f.local_get(I).i32_const(1).i32_add().local_set(I)
+    emit_tok(TK_STR, aux_local=SYMID)
+    f.br(1)
+    f.end()
+
     # String literals "..." or '...' (handles backslash escapes)
     f.local_get(C).i32_const(34).i32_eq()
     f.local_get(C).i32_const(39).i32_eq().i32_or().if_()

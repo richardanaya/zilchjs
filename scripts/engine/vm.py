@@ -58,7 +58,7 @@ def build_vm_exec() -> WasmFunc:
         f.local_set(IDX)
         f.local_get(PC).i32_const(2).i32_add().local_set(PC)
 
-    NUM_OPS = 82  # opcodes 0..81
+    NUM_OPS = 83  # opcodes 0..82
     # Outer: block $halt -> loop $dispatch -> block $default -> block $op_{N-1} .. block $op_0
     f.block()  # $halt
     f.loop()   # $dispatch
@@ -1223,6 +1223,23 @@ def build_vm_exec() -> WasmFunc:
     f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(IDX).f64_convert_i32_s().f64_store()
     br_dispatch(81)
 
+    # 82: OP_STR_TRIM (str -> trimmed str)
+    f.end()
+    f.local_get(SP).i32_const(1).i32_sub().local_set(RESI)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().f64_load().i32_trunc_f64_s().local_set(ARGC)
+    f.i32_const(STR_OFF_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().i32_const(STR_DATA_BASE).i32_add().local_set(PSYM)
+    f.local_get(PSYM).i32_const(STR_LEN_BASE).local_get(ARGC).i32_const(2).i32_shl().i32_add().i32_load().i32_add().local_set(TB)
+    f.local_get(PSYM).local_get(TB).call(FN_LEAF_SKIP_WS_PTR).local_set(PSYM)
+    f.block().loop()
+    f.local_get(TB).local_get(PSYM).i32_le_s().br_if(1)
+    f.local_get(TB).i32_const(1).i32_sub().i32_load8_u().call(FN_LEAF_IS_WS).i32_eqz().br_if(1)
+    f.local_get(TB).i32_const(1).i32_sub().local_set(TB)
+    f.br(0)
+    f.end().end()
+    f.local_get(PSYM).local_get(TB).local_get(PSYM).i32_sub().call(FN_STR_ALLOC).f64_convert_i32_s().local_set(VA)
+    f.i32_const(VAL_STACK_BASE).local_get(RESI).i32_const(3).i32_shl().i32_add().local_get(VA).f64_store()
+    br_dispatch(82)
+
     # $default (unknown opcode)
     f.end()
     f.i32_const(-4).ret()
@@ -1256,6 +1273,7 @@ def build_eval() -> WasmFunc:
     f.i32_const(ST_JOB_TAIL).i32_const(0).i32_store()
     f.i32_const(ST_F32_COUNT).i32_const(0).i32_store()
     f.i32_const(ST_F32_PTR).i32_const(0).i32_store()
+    f.i32_const(0xFE60).i32_const(0).i32_store8()
 
     # Pre-register static strings as str_id 0..8:
     # 0="undefined"(9), 1="object"(6), 2="boolean"(7), 3="number"(6), 4="string"(6),

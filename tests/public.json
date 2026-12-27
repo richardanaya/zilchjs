@@ -146,6 +146,11 @@
     { "expr": "let k = Object.keys({ a: 1, b: 2 }); k.length === 2 && k[0] === \"a\" && k[1] === \"b\";", "expect": true },
     { "expr": "[1, 2, 3].join(\"-\")", "expect": "1-2-3" },
     { "expr": "\"zerolang\".slice(0, 4)", "expect": "zero" },
-    { "expr": "class A { constructor() {} } class B extends A { constructor() {} } let b = new B(); (b instanceof B) && (b instanceof A);", "expect": true }
+    { "expr": "class A { constructor() {} } class B extends A { constructor() {} } let b = new B(); (b instanceof B) && (b instanceof A);", "expect": true },
+
+    { "expr": "let n = 42; `val=${n}!`;", "expect": "val=42!" },
+    { "expr": "let { a, b } = { a: 10, b: 32 }; a + b;", "expect": 42 },
+    { "expr": "let [x, y] = [15, 27]; x + y;", "expect": 42 },
+    { "expr": "\"  hello  \".trim()", "expect": "hello" }
   ]
 }

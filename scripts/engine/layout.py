@@ -232,6 +232,7 @@ OP_OBJ_KEYS   = 78 # (obj) -> Array of key strings
 OP_ARR_JOIN   = 79 # (arr, sep_str) -> joined string
 OP_STR_SLICE  = 80 # (str, start, end) -> sliced string
 OP_INSTOF     = 81 # (obj, ctor_fn) -> bool (walks OBJ_PROTO_BASE == FN_PROTO_BASE[ctor])
+OP_STR_TRIM   = 82 # (str) -> trimmed string
 
 # Function indices
 FN_LEAF_IS_WS          = 0
